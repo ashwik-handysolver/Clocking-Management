@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { Bell, BellRing, ChevronDown, LogOut, Menu, Moon, Search, Square, Sun, Timer } from "lucide-react";
-import { useNow } from "../../hooks/useNow";
+import { Bell, BellRing, LogOut, Menu, Moon, Search, Square, Sun } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
+import { RunningClock } from "../work/ClockCard";
 import { navigate, openItem } from "../../lib/router";
-import { formatClock } from "../../lib/time";
-import { entrySeconds, runningEntryOf } from "../../store/model";
+import { runningEntryOf } from "../../store/model";
 import { useStore } from "../../store/store";
 import { useClock } from "../clock";
 import { useDialogs } from "../dialogs";
@@ -16,103 +15,39 @@ import { desktopNotificationsOn, desktopPermission, sendTestNotification, setDes
 
 const PAGE_TITLE = { my: "My work", dashboard: "Dashboard", account: "My account", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive" };
 
-/** HH:MM:SS where each digit rolls up when it changes. */
-function RollingClock({ seconds }) {
-  const text = formatClock(seconds);
-  return (
-    <span className="flex shrink-0 font-mono text-[15px] leading-none font-bold tabular-nums" aria-label={text}>
-      {[...text].map((ch, i) =>
-        ch === ":" ? (
-          <span key={i} className="px-px text-white/70">
-            :
-          </span>
-        ) : (
-          <span key={i} className="inline-block h-[1.1em] w-[1ch] overflow-hidden text-center" aria-hidden="true">
-            {/* Keyed by value: a new digit remounts and plays the roll-in. */}
-            <span key={ch} className="inline-block animate-digit motion-reduce:animate-none">
-              {ch}
-            </span>
-          </span>
-        ),
-      )}
-    </span>
-  );
-}
-
-/**
- * Timer icon with a soft radar ping and a ring that fills once a minute.
- * The ring moves one step per second with the clock (the header re-renders every second anyway),
- * rather than a CSS animation that would redraw it ~60 times a second for as long as you're clocked in.
- */
-function ClockBadge({ seconds }) {
-  const offset = 100 - ((Math.floor(seconds) % 60) / 60) * 100;
-  return (
-    <span className="relative hidden size-9 shrink-0 place-items-center sm:grid">
-      <span className="absolute inset-0 animate-ping-soft rounded-full bg-white/40 motion-reduce:animate-none" />
-      <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
-        <circle cx="18" cy="18" r="15.5" pathLength="100" className="fill-white/15 stroke-white/25" strokeWidth="3" />
-        <circle
-          cx="18"
-          cy="18"
-          r="15.5"
-          pathLength="100"
-          strokeDasharray="100"
-          strokeLinecap="round"
-          strokeWidth="3"
-          strokeDashoffset={offset}
-          className="fill-none stroke-white"
-        />
-      </svg>
-      <Timer className="relative size-4" strokeWidth={2.5} />
-    </span>
-  );
-}
-
-/** The current user's clock-in state. Big, orange and animated while a timer runs. */
+/** The one live timer: what you're clocked in on, for how long, and Stop. Dark in both themes. */
 function TimerPill() {
-  const { state, index, me } = useStore();
+  const { state, allIndex, me } = useStore();
   const { clockOut, busyElsewhere } = useClock();
   const { toast } = useDialogs();
   const running = runningEntryOf(state.entries, me.id);
-  const now = useNow(Boolean(running));
-
   if (!running) return null;
 
-  const sub = index.get(running.subtaskId);
-  const elapsed = entrySeconds(running, now);
+  const sub = allIndex.get(running.subtaskId);
   return (
     <div
       key={running.id}
       role="status"
       aria-label={`Clocked in on ${sub?.name}`}
-      className="flex min-w-0 animate-clock-in items-center gap-1 rounded-full bg-gradient-to-r from-brand-500 to-brand-600 p-1 text-white shadow-glow ring-4 ring-brand-500/15 motion-reduce:animate-none"
+      className="flex shrink-0 animate-clock-in items-center gap-2 rounded-full border border-[var(--line)] bg-zinc-900/90 px-3 py-1.5 font-mono text-xs text-white tabular-nums motion-reduce:animate-none dark:bg-zinc-800/90"
     >
-      <button
-        type="button"
-        onClick={() => openItem(running.subtaskId)}
-        title={`Open “${sub?.name}”`}
-        className="flex min-w-0 items-center gap-2 rounded-full py-0.5 pr-2 pl-2.5 transition-colors hover:bg-white/10 sm:gap-2.5 sm:pr-2.5 sm:pl-0.5"
-      >
-        {/* Phones: a pulsing dot instead of the full badge, to fit the header. */}
-        <span className="relative size-2.5 shrink-0 sm:hidden">
-          <span className="absolute inset-0 animate-ping-soft rounded-full bg-surface motion-reduce:animate-none" />
-          <span className="absolute inset-0 rounded-full bg-surface" />
+      <button type="button" onClick={() => openItem(running.subtaskId)} title={`Open “${sub?.name}”`} className="flex min-w-0 items-center gap-2 rounded-full">
+        <span className="relative flex size-2 shrink-0">
+          <span className="absolute inset-0 animate-ping-soft rounded-full bg-accent motion-reduce:animate-none" />
+          <span className="relative size-2 rounded-full bg-accent" />
         </span>
-        <ClockBadge seconds={elapsed} />
-        <span className="hidden min-w-0 text-left leading-tight lg:block">
-          <span className="block text-[10px] font-extrabold tracking-widest text-white/75 uppercase">Clocked in</span>
-          <span className="block max-w-36 truncate text-xs font-semibold">{sub?.name}</span>
-        </span>
-        <RollingClock seconds={elapsed} />
+        <span className="hidden max-w-40 truncate font-sans text-zinc-300 md:block">{sub?.name}</span>
+        <RunningClock entry={running} className="font-medium" />
       </button>
       <button
         type="button"
         aria-label="Stop timer"
         title={busyElsewhere ? "Stop timer (running in another tab or device)" : "Stop timer"}
         onClick={() => clockOut() && toast("Timer stopped and time logged")}
-        className="grid size-8 place-items-center rounded-full bg-surface text-brand-600 shadow-sm transition hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 sm:size-9"
+        className="-mr-1.5 inline-flex h-6 items-center gap-1.5 rounded-full bg-orange-500/20 px-2 font-sans font-medium text-orange-300 transition-colors hover:bg-orange-500/35 hover:text-orange-200"
       >
-        <Square className="size-3.5" fill="currentColor" />
+        <Square className="size-2.5" fill="currentColor" />
+        <span className="max-sm:hidden">Stop</span>
       </button>
     </div>
   );
@@ -123,8 +58,8 @@ function ClockingAccent() {
   const { state, me } = useStore();
   if (!runningEntryOf(state.entries, me.id)) return null;
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] animate-fade-in overflow-hidden rounded-full bg-brand-500/15">
-      <span className="block h-full w-1/4 animate-sweep rounded-full bg-gradient-to-r from-transparent via-brand-500 to-transparent motion-reduce:animate-none" />
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] animate-fade-in overflow-hidden rounded-full bg-accent/15">
+      <span className="block h-full w-1/4 animate-sweep rounded-full bg-gradient-to-r from-transparent via-accent to-transparent motion-reduce:animate-none" />
     </span>
   );
 }
@@ -180,7 +115,8 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
         <button type="button" onClick={onOpenMenu} aria-label="Open menu" className="grid size-10 shrink-0 place-items-center rounded-xl text-stone-600 hover:bg-stone-100 lg:hidden">
           <Menu className="size-5" />
         </button>
-        <div className="min-w-0 flex-1">
+        {/* Clocked in on a phone: the timer takes the place of the page name and search. */}
+        <div className={cx("min-w-0 flex-1", clocking && "hidden sm:block")}>
           <PageName selectedId={selectedId} page={page} />
         </div>
 
@@ -189,7 +125,7 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search"
-            className="flex h-10 items-center gap-2 rounded-xl bg-stone-100/80 px-3 text-sm text-stone-400 transition hover:bg-stone-100 hover:text-stone-600 xl:w-64"
+            className={cx("h-10 items-center gap-2 rounded-xl bg-stone-100/80 px-3 text-sm text-stone-400 transition hover:bg-stone-100 hover:text-stone-600 xl:w-64", clocking ? "hidden sm:flex" : "flex")}
           >
             <Search className="size-4" />
             <span className="hidden flex-1 text-left xl:block">Search work…</span>
@@ -197,8 +133,10 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
           </button>
           <TimerPill />
           {/* The app's one Add button: a menu of what you may add, aware of the page you're on. */}
-          <AddMenu contextId={selectedId} />
-          <NotificationBell />
+          <AddMenu contextId={selectedId} page={page} />
+          <span className={cx(clocking && "max-[359px]:hidden")}>
+            <NotificationBell />
+          </span>
           <ProfileMenu />
         </div>
       </header>
@@ -246,7 +184,7 @@ function ProfileMenu() {
         <>
           {/* Banner: picture, name, email, role and clock status — nothing overlaps */}
           <div className="relative overflow-hidden border-b border-brand-100 bg-gradient-to-br from-brand-100 via-brand-50 to-surface p-4">
-            <div className="pointer-events-none absolute -top-16 -right-10 size-44 rounded-full bg-[radial-gradient(closest-side,rgb(249_115_22/0.25),transparent)]" />
+            <div className="pointer-events-none absolute -top-16 -right-10 size-44 rounded-full bg-[radial-gradient(closest-side,var(--accent-glow),transparent)]" />
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(120_53_15/0.07)_1px,transparent_1px)] [background-size:14px_14px]" />
             <div className="relative flex items-center gap-3">
               <Avatar member={me} size="lg" className="shadow-soft ring-2 ring-surface" />
@@ -279,7 +217,7 @@ function ProfileMenu() {
                   {notify === "on" ? <BellRing className="size-4 text-brand-500" /> : <Bell className="size-4 text-stone-400" />}
                   <span className="flex-1">Push notifications</span>
                   {/* switch */}
-                  <span className={cx("relative h-5 w-9 shrink-0 rounded-full transition-colors", notify === "on" ? "bg-brand-500" : "bg-stone-300")}>
+                  <span className={cx("relative h-5 w-9 shrink-0 rounded-full transition-colors", notify === "on" ? "bg-brand-500 dark:bg-orange-600" : "bg-stone-300")}>
                     <span className={cx("absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform", notify === "on" && "translate-x-4")} />
                   </span>
                 </button>

@@ -4,7 +4,7 @@ import { cx } from "./ui";
 
 /*
  * Small hand-built charts (no chart library).
- * Two series everywhere: billable (chart-billable, orange) and non-billable (chart-non, blue).
+ * Two series everywhere: billable (chart-billable) and non-billable (chart-non, blue).
  * The pair is validated for colour-blind separation in light and dark (see index.css).
  * Every chart has a legend, hover/focus tooltips with exact values, and a 2px gap between segments.
  */
@@ -16,12 +16,12 @@ export const SERIES = [
 
 export function Legend({ values }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-stone-500">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
       {SERIES.map((s) => (
         <span key={s.key} className="flex items-center gap-1.5">
           <span className={cx("size-2.5 rounded-sm", s.swatch)} />
           {s.label}
-          {values && <span className="font-bold text-stone-800 tabular-nums">{formatHours(values[s.key])}</span>}
+          {values && <span className="font-mono font-bold text-stone-800 tabular-nums">{formatHours(values[s.key])}</span>}
         </span>
       ))}
     </div>
@@ -36,11 +36,11 @@ function Tooltip({ title, values }) {
         <span key={s.key} className="flex items-center gap-2">
           <span className={cx("size-2 rounded-sm", s.swatch)} />
           <span className="flex-1 text-white/75">{s.label}</span>
-          <span className="font-bold tabular-nums">{formatHours(values[s.key])}</span>
+          <span className="font-mono font-bold tabular-nums">{formatHours(values[s.key])}</span>
         </span>
       ))}
       <span className="mt-1 flex justify-between gap-4 border-t border-white/15 pt-1 text-white/75">
-        Total <span className="font-bold text-white tabular-nums">{formatHours(values.billable + values.non)}</span>
+        Total <span className="font-mono font-bold text-white tabular-nums">{formatHours(values.billable + values.non)}</span>
       </span>
     </span>
   );
@@ -71,13 +71,13 @@ export function StackedBars({ rows }) {
               {r.lead}
               <Label
                 {...(r.onClick && { type: "button", onClick: r.onClick })}
-                className={cx("min-w-0 flex-1 truncate text-left text-sm font-bold text-stone-800", r.onClick && "hover:text-brand-700")}
+                className={cx("min-w-0 flex-1 truncate text-left text-sm font-medium text-stone-900", r.onClick && "hover:text-brand-700")}
               >
                 {r.label}
               </Label>
-              <span className="shrink-0 text-sm font-bold text-stone-900 tabular-nums">{formatHours(total)}</span>
+              <span className="shrink-0 font-mono text-sm font-bold text-stone-900 tabular-nums">{formatHours(total)}</span>
             </div>
-            <div className="h-2.5 rounded-full bg-stone-100" aria-label={`${r.label}: ${formatHours(r.billable)} billable, ${formatHours(r.non)} non-billable`}>
+            <div className="h-2 rounded-full bg-slate-100 dark:bg-zinc-800" aria-label={`${r.label}: ${formatHours(r.billable)} billable, ${formatHours(r.non)} non-billable`}>
               {/* The coloured part grows in from the left */}
               <div className="flex h-full origin-left animate-grow-x gap-[2px]">
                 {r.billable > 0 && <div className="h-full rounded-l-full bg-chart-billable" style={{ width: `${(r.billable / max) * 100}%`, borderRadius: r.non ? undefined : 9999 }} />}

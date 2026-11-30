@@ -481,7 +481,7 @@ function Viewer({ shot, url, info, onPrev, onNext, onClose }) {
 
   const nav = "grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30";
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Screenshot" className="fixed inset-0 z-50 flex flex-col bg-stone-950/90 p-4 backdrop-blur" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Screenshot" className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4" onClick={onClose}>
       <div className="flex items-center gap-3 text-white" onClick={(e) => e.stopPropagation()}>
         <Avatar member={info.person} size="sm" />
         <div className="min-w-0 flex-1">

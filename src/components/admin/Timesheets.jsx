@@ -5,11 +5,12 @@ import {
 import { useNow } from "../../hooks/useNow";
 import { openItem } from "../../lib/router";
 import { addDays, formatDate, formatHours, formatTime, startOfWeek, timeAgo } from "../../lib/time";
-import { BILLING_LABEL, billingOf, entryBilling, entrySeconds, pathLabel, workingMembers } from "../../store/model";
+import { BILLING_LABEL, billingOf, entryBilling, entrySeconds, workingMembers } from "../../store/model";
 import { useStore } from "../../store/store";
 import { useDialogs } from "../dialogs";
 import { Avatar, Button, Card, EmptyState, Select, cx } from "../ui";
 import { AdminPage, Pager, Segmented } from "./AdminPage";
+import { ItemContext } from "../work/ContextBadges";
 
 /*
  * Admin timesheets: one week of team clockings at a time, filtered by person and billing,
@@ -26,6 +27,7 @@ export default function Timesheets() {
     <AdminPage title="Timesheets">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
+          size="sm"
           label="View"
           value={tab}
           onChange={setTab}
@@ -98,7 +100,7 @@ function Entries() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" iconOnly icon={ChevronLeft} aria-label="Previous week" onClick={() => reset(setWeek)(week - 1)} />
-          <span className="min-w-36 text-center text-sm font-bold text-stone-800">
+          <span className="min-w-36 text-center font-mono text-sm font-medium text-stone-900 tabular-nums">
             {formatDate(from)} – {formatDate(addDays(to, -1))}
           </span>
           <Button size="sm" variant="ghost" iconOnly icon={ChevronRight} aria-label="Next week" disabled={week >= 0} onClick={() => reset(setWeek)(week + 1)} />
@@ -108,13 +110,13 @@ function Entries() {
             </Button>
           )}
         </div>
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ml-auto grid w-full grid-cols-2 gap-2 sm:w-80">
           <Select
             aria-label="Team member"
             value={who}
             onChange={(e) => reset(setWho)(e.target.value)}
             options={[{ value: "", label: "Everyone" }, ...team.map((m) => ({ value: m.id, label: m.name }))]}
-            className="!h-9 min-w-36 text-xs"
+            className="!h-9 text-xs"
           />
           <Select
             aria-label="Billing"
@@ -125,14 +127,14 @@ function Entries() {
               { value: "billable", label: "Billable" },
               { value: "non-billable", label: "Non-billable" },
             ]}
-            className="!h-9 min-w-32 text-xs"
+            className="!h-9 text-xs"
           />
         </div>
       </div>
 
-      <p className="mb-3 text-sm text-stone-500">
-        <span className="font-extrabold text-stone-900">{formatHours(total)}</span> in {rows.length} clocking{rows.length === 1 ? "" : "s"} ·{" "}
-        {formatHours(billable)} billable · {formatHours(total - billable)} non-billable
+      <p className="mb-3 text-xs text-stone-500 [&>span]:font-mono [&>span]:tabular-nums">
+        <span className="font-bold text-stone-900">{formatHours(total)}</span> in {rows.length} clocking{rows.length === 1 ? "" : "s"} ·{" "}
+        <span>{formatHours(billable)}</span> billable · <span>{formatHours(total - billable)}</span> non-billable
       </p>
 
       {!shown.length ? (
@@ -141,7 +143,7 @@ function Entries() {
         <div className="relative -mx-2 overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead>
-              <tr className="text-[11px] font-bold tracking-wide text-stone-400 uppercase">
+              <tr className="text-xs text-stone-500 [&>th]:font-medium">
                 <th className="px-2 pb-2">Member</th>
                 <th className="px-2 pb-2">Subtask</th>
                 <th className="w-36 px-2 pb-2">When</th>
@@ -164,14 +166,14 @@ function Entries() {
                     <td className="px-2 py-2.5">
                       <span className="flex items-center gap-2">
                         {m && <Avatar member={m} size="xs" />}
-                        <span className="truncate font-semibold text-stone-800">{m?.name.split(" ")[0] ?? "—"}</span>
+                        <span className="truncate text-stone-800">{m?.name.split(" ")[0] ?? "—"}</span>
                       </span>
                     </td>
                     <td className="max-w-0 px-2 py-2.5">
                       <button type="button" onClick={() => sub && openItem(sub.id)} className="block w-full truncate text-left font-semibold text-stone-800 hover:text-brand-700">
                         {sub?.name ?? "Deleted subtask"}
                       </button>
-                      <span className="flex items-center gap-1.5 truncate text-xs text-stone-400">
+                      <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap text-stone-400">
                         {e.source === "manual" && (
                           <span title="Logged manually" className="inline-flex items-center gap-0.5 text-stone-500">
                             <PencilLine className="size-3" /> Manual ·
@@ -182,13 +184,13 @@ function Entries() {
                             <History className="size-3" /> Edited ·
                           </span>
                         )}
-                        <span className="truncate">{sub ? pathLabel(index, sub.id).replaceAll(" / ", " › ") : ""}</span>
+                        {sub && <ItemContext id={sub.id} />}
                       </span>
                     </td>
-                    <td className="px-2 py-2.5 whitespace-nowrap text-stone-600">
+                    <td className="px-2 py-2.5 font-mono text-xs whitespace-nowrap text-stone-600 tabular-nums">
                       {formatDate(e.start)} · {formatTime(e.start)}–{live ? "now" : formatTime(e.end)}
                     </td>
-                    <td className="px-2 py-2.5 text-right whitespace-nowrap tabular-nums">
+                    <td className="px-2 py-2.5 text-right font-mono text-xs whitespace-nowrap tabular-nums">
                       {live && <span className="mr-1.5 inline-block size-2 animate-pulse-dot rounded-full bg-emerald-500" />}
                       <span className="font-bold text-stone-900">{formatHours(entrySeconds(e, now))}</span>
                     </td>
@@ -220,8 +222,8 @@ export function BillingPill({ billing, moved, onClick }) {
       onClick={onClick}
       title={`${moved ? "Moved by admin. " : ""}Move to ${billing === "billable" ? "non-billable" : "billable"}`}
       className={cx(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition",
-        billing === "billable" ? "bg-brand-50 text-brand-700 hover:bg-brand-100" : "bg-stone-100 text-stone-600 hover:bg-stone-200",
+        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors",
+        billing === "billable" ? "border-stone-200 bg-stone-100 text-stone-800 hover:bg-stone-200" : "border-stone-200 text-stone-500 hover:bg-stone-100",
       )}
     >
       {billing === "billable" ? <BadgeDollarSign className="size-3" /> : <CircleSlash className="size-3" />}
@@ -277,12 +279,12 @@ function ChangeHistory() {
                 {by ? <Avatar member={by} size="sm" /> : <span className="size-7" />}
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                    <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-bold", KIND_TONE[a.kind])}>{KIND_LABEL[a.kind] ?? a.kind}</span>
-                    <span className="font-bold text-stone-900">{by?.name ?? "Someone"}</span>
+                    <span className={cx("rounded-md px-2 py-0.5 text-xs font-medium", KIND_TONE[a.kind])}>{KIND_LABEL[a.kind] ?? a.kind}</span>
+                    <span className="font-semibold text-stone-900">{by?.name ?? "Someone"}</span>
                     <span className="text-stone-500">changed {owner ? `${owner.name}'s` : "a"} time</span>
                   </p>
                   <p className="mt-0.5 text-sm text-stone-700">{a.text}</p>
-                  <p className="truncate text-xs text-stone-400">
+                  <p className="truncate text-xs text-stone-500">
                     {sub ? `${sub.name} · ` : ""}
                     {timeAgo(a.at, now)} · {new Date(a.at).toLocaleString()}
                   </p>

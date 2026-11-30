@@ -8,7 +8,7 @@ import { useStore } from "../../store/store";
 import { Card, IconChip, Select, cx } from "../ui";
 
 /*
- * Billing cycles (admin dashboard, full width): billable hours clocked in each of one client's
+ * Billing cycles (Reports, and each client in Clients & Projects): billable hours clocked in each of one client's
  * billing cycles, as bars against the client's hours (dashed target line). Pick the client above
  * the chart. One series in the brand hue; over-target bars switch to red and say "over".
  */
@@ -28,7 +28,8 @@ function niceMax(max) {
   return Math.max(step, Math.ceil((max * 1.12) / step) * step); // headroom for the labels on the tallest bar
 }
 
-export default function ClientCyclesCard({ entries, now }) {
+/** `clientId`: just that client, as a plain section (its page) instead of a card with a client picker. */
+export default function ClientCyclesCard({ entries, now, clientId = null }) {
   const { allIndex: index, state, me } = useStore();
   const today = todayKey();
   // Team members: only clients they're assigned work in (the admin sees every client).
@@ -46,7 +47,7 @@ export default function ClientCyclesCard({ entries, now }) {
     .filter((i) => i.type === "client" && !i.archived && i.budgetHours && (!myClientIds || myClientIds.has(i.id)))
     .sort((a, b) => a.name.localeCompare(b.name));
   const [pickedId, setPickedId] = useState(null);
-  const client = clients.find((c) => c.id === pickedId) ?? clients[0];
+  const client = clientId ? clients.find((c) => c.id === clientId) : clients.find((c) => c.id === pickedId) ?? clients[0];
   const [hover, setHover] = useState(null);
 
   const cycles = useMemo(() => {
@@ -55,8 +56,9 @@ export default function ClientCyclesCard({ entries, now }) {
     return cycleHistory({ client, entries: mine, index, now, today });
   }, [client, entries, index, now, today]);
 
-  if (!clients.length) return null; // no client has hours set
+  if (!client) return null; // no hours set
 
+  const Frame = clientId ? "section" : Card;
   const target = client.budgetHours * 3600;
   const top = niceMax(Math.max(target, ...cycles.map((c) => c.seconds)) / 3600) * 3600;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top);
@@ -67,14 +69,14 @@ export default function ClientCyclesCard({ entries, now }) {
   const months = client.cycleMonths || 1;
 
   return (
-    <Card className="bg-gradient-to-br from-brand-50/60 via-surface to-surface p-5">
+    <Frame className={clientId ? "px-4 py-4" : "p-5"}>
       {/* Title, client picker, summary */}
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h2 className="flex items-center gap-2.5 text-base font-extrabold tracking-tight text-stone-900">
+        <h2 className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-heading">
           <IconChip icon={BarChart3} tone="brand" size="sm" />
           Billing cycles
         </h2>
-        {clients.length > PILLS_MAX ? (
+        {clientId ? null : clients.length > PILLS_MAX ? (
           <Select
             value={client.id}
             onChange={(e) => setPickedId(e.target.value)}
@@ -90,8 +92,8 @@ export default function ClientCyclesCard({ entries, now }) {
                 aria-pressed={c.id === client.id}
                 onClick={() => setPickedId(c.id)}
                 className={cx(
-                  "rounded-full px-3 py-1 text-xs font-bold transition",
-                  c.id === client.id ? "bg-surface text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800",
+                  "rounded-full px-3 py-1 text-xs font-medium transition",
+                  c.id === client.id ? "tab-on bg-surface text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800",
                 )}
               >
                 {c.name}
@@ -102,17 +104,17 @@ export default function ClientCyclesCard({ entries, now }) {
         <dl className="ml-auto flex flex-wrap gap-x-5 gap-y-1 text-xs">
           <div>
             <dt className="font-semibold text-stone-400">Client hours</dt>
-            <dd className="font-extrabold text-stone-900">
+            <dd className="font-mono font-bold text-stone-900 tabular-nums">
               {client.budgetHours}h <span className="font-semibold text-stone-400">/ {months === 1 ? "month" : `${months} months`}</span>
             </dd>
           </div>
           <div>
             <dt className="font-semibold text-stone-400">Average per cycle</dt>
-            <dd className="font-extrabold text-stone-900">{avg == null ? "—" : formatHours(avg)}</dd>
+            <dd className="font-mono font-bold text-stone-900 tabular-nums">{avg == null ? "—" : formatHours(avg)}</dd>
           </div>
           <div>
             <dt className="font-semibold text-stone-400">Cycles over</dt>
-            <dd className={cx("font-extrabold", overCount ? "text-red-600" : "text-stone-900")}>
+            <dd className={cx("font-mono font-bold tabular-nums", overCount ? "text-red-600" : "text-stone-900")}>
               {finished.length ? `${overCount} of ${finished.length}` : "—"}
             </dd>
           </div>
@@ -122,7 +124,7 @@ export default function ClientCyclesCard({ entries, now }) {
       {/* Chart: y-axis, recessive grid, dashed target line, one bar per cycle with its hours on top.
           pt-8 keeps the top labels clear of the header. */}
       <div className="flex gap-2 pt-8">
-        <div className="relative w-9 shrink-0 text-right text-[11px] font-semibold text-stone-400" style={{ height: PLOT_H }}>
+        <div className="relative w-9 shrink-0 text-right font-mono text-[11px] text-stone-400" style={{ height: PLOT_H }}>
           {ticks.map((t) => (
             <span key={t} className="absolute right-0 -translate-y-1/2 tabular-nums" style={{ bottom: `${pct(t)}%` }}>
               {Math.round(t / 3600)}h
@@ -136,7 +138,7 @@ export default function ClientCyclesCard({ entries, now }) {
                 <div key={t} aria-hidden="true" className={cx("absolute inset-x-0 border-t", t ? "border-transparent" : "border-stone-300")} style={{ bottom: `${pct(t)}%` }} />
               ))}
               {/* Target */}
-              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed border-stone-500" style={{ bottom: `${pct(target)}%` }}>
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed border-target" style={{ bottom: `${pct(target)}%` }}>
                 <span className="absolute -top-5 right-0 rounded-md bg-surface/90 px-1.5 text-[11px] font-bold text-stone-600">Target {client.budgetHours}h</span>
               </div>
               <div className="absolute inset-0 flex items-end gap-3 px-1 sm:gap-5">
@@ -155,14 +157,14 @@ export default function ClientCyclesCard({ entries, now }) {
                       <div
                         className={cx(
                           "absolute inset-x-0 bottom-0 mx-auto w-full max-w-14 origin-bottom animate-grow-y rounded-t-[4px] transition-[filter]",
-                          over ? "bg-red-500" : c.current ? "bg-brand-300" : "bg-brand-500",
+                          over ? "bg-red-500" : c.current ? "bg-stone-300" : "bg-stone-500",
                           hover === i && "brightness-110",
                         )}
                         style={{ height: c.seconds ? `${Math.max(1.5, pct(c.seconds))}%` : "2px", animationDelay: `${i * 60}ms` }}
                       />
                       {/* Hours just above the bar (the plot keeps headroom for it); appear once the bar has grown */}
                       <span
-                        className={cx("absolute inset-x-0 animate-fade-in text-center text-xs font-extrabold tabular-nums", over ? "text-red-600" : "text-stone-800")}
+                        className={cx("absolute inset-x-0 animate-fade-in text-center font-mono text-xs font-bold tabular-nums", over ? "text-red-600" : "text-stone-800")}
                         style={{ bottom: `calc(${pct(c.seconds)}% + 4px)`, animationDelay: `${300 + i * 60}ms` }}
                       >
                         {formatHours(c.seconds)}
@@ -179,10 +181,10 @@ export default function ClientCyclesCard({ entries, now }) {
                             {formatDate(c.start, { day: "numeric", month: "short", year: "numeric" })} – {formatDate(c.end, { day: "numeric", month: "short", year: "numeric" })}
                           </p>
                           <p className="mt-0.5">
-                            <b>{formatHours(c.seconds)}</b> of {client.budgetHours}h · {Math.round((c.seconds / target) * 100)}%
+                            <b className="font-mono tabular-nums">{formatHours(c.seconds)}</b> of {client.budgetHours}h · {Math.round((c.seconds / target) * 100)}%
                             {over && <span className="ml-1 font-bold text-red-300">over</span>}
                           </p>
-                          {c.nonBillable > 0 && <p className="text-white/60">+ {formatHours(c.nonBillable)} non-billable</p>}
+                          {c.nonBillable > 0 && <p className="text-white/60">+ <span className="font-mono tabular-nums">{formatHours(c.nonBillable)}</span> non-billable</p>}
                           {c.current && <p className="text-white/60">In progress</p>}
                         </div>
                       )}
@@ -194,7 +196,7 @@ export default function ClientCyclesCard({ entries, now }) {
             {/* Cycle labels */}
             <div className="mt-2 flex gap-3 px-1 sm:gap-5">
               {cycles.map((c) => (
-                <span key={c.start} className={cx("flex-1 text-center text-[11px] leading-tight font-bold", c.current ? "text-brand-600" : "text-stone-400")}>
+                <span key={c.start} className={cx("flex-1 text-center font-mono text-[11px] leading-tight", c.current ? "text-stone-900" : "text-stone-500")}>
                   {cycleLabel(c, months)}
                   {c.current && <span className="block font-semibold">now</span>}
                   {c.upcoming && <span className="block font-semibold">starts soon</span>}
@@ -207,14 +209,16 @@ export default function ClientCyclesCard({ entries, now }) {
 
       {/* Legend */}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-stone-100 pt-3 text-xs text-stone-500">
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-brand-500" /> Billable hours clocked</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-brand-300" /> Current cycle (so far)</span>
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-stone-500" /> Billable hours clocked</span>
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-stone-300" /> Current cycle (so far)</span>
         <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-red-500" /> Over client hours</span>
-        <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-stone-500" /> Client hours</span>
-        <button type="button" onClick={() => openItem(client.id)} className="ml-auto font-bold text-brand-700 hover:underline">
-          Open {client.name}
-        </button>
+        <span className="flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-target" /> Client hours</span>
+        {!clientId && (
+          <button type="button" onClick={() => openItem(client.id)} className="ml-auto font-medium text-stone-600 hover:text-stone-900">
+            Open {client.name}
+          </button>
+        )}
       </div>
-    </Card>
+    </Frame>
   );
 }

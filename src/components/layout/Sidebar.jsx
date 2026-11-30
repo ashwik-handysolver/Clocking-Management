@@ -1,16 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Archive, CalendarRange, Camera, CircleUserRound, FileBarChart, ChevronsUpDown, FolderKanban, LayoutDashboard, ListTodo, LogOut, Pin, PinOff, Users, X,
+  Archive, CalendarRange, Camera, CircleUserRound, FileBarChart, FolderKanban, LayoutDashboard, ListTodo, Pin, PinOff, Users, X,
 } from "lucide-react";
-import { useNow } from "../../hooks/useNow";
-import { ADMIN_PAGES, openItem, useRoute } from "../../lib/router";
+import { ADMIN_PAGES, useRoute } from "../../lib/router";
 import { isAdmin } from "../../store/permissions";
-import { formatClock } from "../../lib/time";
-import { entrySeconds } from "../../store/model";
-import { supabase } from "../../lib/supabase";
 import { useStore } from "../../store/store";
-import { useDialogs } from "../dialogs";
-import { Avatar, Popover, cx } from "../ui";
+import { cx } from "../ui";
 
 // Items without a `page` aren't built yet.
 const NAV = [
@@ -39,63 +34,17 @@ const ADMIN_NAV = [
 const fade = (expanded) =>
   cx("transition-opacity ease-smooth", expanded ? "opacity-100 delay-150 duration-300" : "duration-150 lg:pointer-events-none lg:opacity-0");
 
-export function Logo({ compact, dark, labelClass }) {
+function Logo({ labelClass }) {
   return (
     <div className="flex items-center gap-3">
       {/* The HandySolver "hs" mark (same file as the favicon) */}
-      <img src="/favicon.svg" alt="HandySolver" className={cx("size-10 shrink-0 rounded-[8px] shadow-soft", dark && "ring-1 ring-white/15")} />
-      {!compact && (
-        <span className={cx("leading-tight whitespace-nowrap", labelClass)}>
-          <span className={cx("block text-[17px] font-extrabold tracking-tight", dark ? "text-white" : "text-stone-900")}>
-            Clock<span className="text-brand-500">work</span>
-          </span>
-          <span className={cx("block text-[11px] font-semibold", dark ? "text-white/50" : "text-stone-400")}>by HandySolver</span>
+      <img src="/favicon.svg" alt="HandySolver" className="size-10 shrink-0 rounded-[8px] dark:ring-1 dark:ring-white/15" />
+      <span className={cx("leading-tight whitespace-nowrap", labelClass)}>
+        <span className="block text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-zinc-100">
+          Clock<span className="text-accent">work</span>
         </span>
-      )}
-    </div>
-  );
-}
-
-/** Your own running timer (others' time is private) — ticks every second. */
-function OnTheClock({ expanded }) {
-  const { entries, index, memberById } = useStore();
-  const live = entries.filter((e) => e.end == null);
-  const now = useNow(live.length > 0);
-
-  return (
-    <div className="mt-6">
-      <p className={cx("mb-2 flex items-center gap-2 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-stone-500 uppercase", fade(expanded))}>
-        Your timer
-      </p>
-      {live.length === 0 && <p className={cx("px-4 text-xs whitespace-nowrap text-stone-500", fade(expanded))}>Not clocked in.</p>}
-      <ul className="space-y-1">
-        {live.map((e) => {
-          const m = memberById.get(e.memberId);
-          const sub = index.get(e.subtaskId);
-          return (
-            <li key={e.id}>
-              <button
-                type="button"
-                onClick={() => openItem(e.subtaskId)}
-                title={`${m?.name} — ${sub?.name}`}
-                className="flex w-full items-center gap-3 overflow-hidden rounded-2xl py-2 pr-2 pl-4 text-left transition-colors hover:bg-white/5"
-              >
-                <span className="relative shrink-0">
-                  <Avatar member={m} size="sm" />
-                  <span className="absolute -right-0.5 -bottom-0.5 size-2.5 animate-pulse-dot rounded-full bg-emerald-400 ring-2 ring-stone-950" />
-                </span>
-                <span className={cx("min-w-0 flex-1", fade(expanded))}>
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-semibold text-stone-200">{m?.name.split(" ")[0]}</span>
-                    <span className="font-mono text-[11px] text-emerald-400 tabular-nums">{formatClock(entrySeconds(e, now))}</span>
-                  </span>
-                  <span className="block truncate text-[11px] text-stone-500">{sub?.name}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+        <span className="block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">by HandySolver</span>
+      </span>
     </div>
   );
 }
@@ -110,18 +59,18 @@ function NavLink({ icon: Icon, label, page, active, showLabels, onClick }) {
       aria-disabled={!page || undefined}
       onClick={onClick}
       className={cx(
-        "flex h-11 items-center gap-3 overflow-hidden rounded-2xl pr-3 pl-5 text-sm font-semibold whitespace-nowrap transition-colors duration-300",
+        "group flex h-11 items-center gap-3 overflow-hidden rounded-lg border border-l-2 border-transparent pr-3 pl-[18px] text-sm font-semibold whitespace-nowrap transition-colors duration-300",
         active
-          ? "bg-brand-500 text-white shadow-glow"
+          ? "border-y-slate-200/80 border-r-slate-200/80 border-l-orange-500 bg-white font-semibold text-slate-900 shadow-xs dark:border-y-orange-500/20 dark:border-r-orange-500/20 dark:bg-orange-500/10 dark:font-medium dark:text-orange-400 dark:shadow-[0_0_12px_rgba(255,91,20,0.12)]"
           : page
-            ? "text-stone-300 hover:bg-white/10 hover:text-white"
-            : "cursor-default text-stone-500 hover:bg-white/[0.03]",
+            ? "text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-zinc-100"
+            : "cursor-default text-slate-400",
       )}
     >
-      <Icon className="size-[19px] shrink-0" />
+      <Icon className={cx("size-[19px] shrink-0", !active && page && "dark:text-zinc-400 dark:group-hover:text-zinc-200")} />
       <span className={cx("flex flex-1 items-center justify-between gap-2", fade(showLabels))}>
         {label}
-        {!page && <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[10px] font-bold text-stone-500">Soon</span>}
+        {!page && <span className="rounded-md bg-slate-200/60 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-white/5">Soon</span>}
       </span>
     </a>
   );
@@ -179,7 +128,7 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
       <div
         onClick={onCloseMobile}
         className={cx(
-          "palette-fixed fixed inset-0 z-40 bg-stone-950/40 backdrop-blur-sm transition-opacity duration-300 lg:hidden",
+          "palette-fixed fixed inset-0 z-40 bg-slate-900/20 dark:bg-black/60 transition-opacity duration-300 lg:hidden",
           mobileOpen ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -190,28 +139,27 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
         onMouseLeave={() => setHover(false, 160)}
         className={cx(
           // Attached to the screen edge, full height: part of the frame, not a floating card.
-          "palette-fixed fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden overscroll-contain bg-stone-950 p-3 text-stone-300",
-          "bg-[radial-gradient(120%_60%_at_0%_0%,rgb(255_107_26/0.18),transparent_60%)]",
+          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden overscroll-contain border-r border-slate-200/70 bg-white p-3 dark:border-white/[0.06] dark:bg-[#0d0d10]",
           "transition-[width,transform] duration-[450ms] ease-smooth [contain:layout_paint]",
           expanded ? "lg:w-64" : "lg:w-[84px]",
           mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+1.5rem)] lg:translate-x-0",
         )}
       >
         <div className="flex h-12 items-center justify-between pl-2.5">
-          <Logo dark labelClass={fade(showLabels)} />
-          <button type="button" onClick={onCloseMobile} aria-label="Close menu" className="grid size-9 place-items-center rounded-xl text-stone-400 hover:bg-white/10 lg:hidden">
+          <Logo labelClass={fade(showLabels)} />
+          <button type="button" onClick={onCloseMobile} aria-label="Close menu" className="grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-200/60 lg:hidden dark:text-zinc-400 dark:hover:bg-white/10">
             <X className="size-5" />
           </button>
         </div>
 
-        <nav className="mt-6 flex flex-col gap-1">
-          <p className={cx("mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-stone-500 uppercase", fade(showLabels))}>Workspace</p>
+        <nav className="mt-6 flex min-h-0 flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-thin">
+          <p className={cx("mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-slate-500 uppercase dark:text-zinc-400", fade(showLabels))}>Workspace</p>
           {NAV.map((item) => (
             <NavLink key={item.label} {...item} active={item.page === currentPage} showLabels={showLabels} onClick={onCloseMobile} />
           ))}
           {isAdmin(me) && (
             <>
-              <p className={cx("mt-4 mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-stone-500 uppercase", fade(showLabels))}>Admin</p>
+              <p className={cx("mt-4 mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-slate-500 uppercase dark:text-zinc-400", fade(showLabels))}>Admin</p>
               {ADMIN_NAV.map((item) => (
                 <NavLink key={item.label} {...item} active={item.page === currentPage} showLabels={showLabels} onClick={onCloseMobile} />
               ))}
@@ -219,10 +167,7 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
           )}
         </nav>
 
-        {/* overscroll-contain: touch scrolling past the end doesn't carry on into the page */}
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-thin">
-          <OnTheClock expanded={showLabels} />
-        </div>
+        <div className="flex-1" />
 
         <div className="space-y-2 pt-3">
           <button
@@ -233,7 +178,7 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
               setHovered(false);
             }}
             title={pinnedOpen ? "Collapse sidebar (opens on hover)" : "Keep sidebar open"}
-            className="hidden h-9 w-full items-center gap-3 overflow-hidden rounded-xl pl-[22px] text-xs font-semibold whitespace-nowrap text-stone-500 transition-colors hover:bg-white/5 hover:text-stone-300 lg:flex"
+            className="hidden h-9 w-full items-center gap-3 overflow-hidden rounded-xl pl-[22px] text-xs font-semibold whitespace-nowrap text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-800 lg:flex dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-300"
           >
             {pinnedOpen ? <PinOff className="size-4 shrink-0" /> : <Pin className="size-4 shrink-0" />}
             <span className={fade(showLabels)}>{pinnedOpen ? "Unpin sidebar" : "Keep sidebar open"}</span>

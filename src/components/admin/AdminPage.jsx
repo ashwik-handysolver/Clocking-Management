@@ -79,7 +79,7 @@ export function Segmented({ value, options, onChange, label, size = "md" }) {
       {pill && (
         <span
           aria-hidden="true"
-          className={cx("absolute rounded-full bg-surface shadow-sm", size === "sm" ? "inset-y-0.5" : "inset-y-1", glide && "transition-[left,width] duration-300 ease-smooth")}
+          className={cx("tab-on absolute rounded-full bg-surface shadow-sm", size === "sm" ? "inset-y-0.5" : "inset-y-1", glide && "transition-[left,width] duration-300 ease-smooth")}
           style={pill}
         />
       )}
@@ -92,8 +92,8 @@ export function Segmented({ value, options, onChange, label, size = "md" }) {
           className={cx(
             "relative rounded-full text-xs font-bold transition-colors",
             size === "sm" ? "px-3 py-1" : "px-3.5 py-1.5",
-            value === key ? "text-stone-900" : "text-stone-500 hover:text-stone-800",
-            !pill && value === key && "bg-surface shadow-sm", // before the highlight is measured
+            value === key ? "text-stone-900 dark:font-medium" : "text-stone-600 hover:text-stone-900",
+            !pill && value === key && "tab-on bg-surface shadow-sm", // before the highlight is measured
           )}
         >
           {text}

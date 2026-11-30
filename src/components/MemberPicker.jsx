@@ -86,7 +86,7 @@ export default function MemberPicker({ value = [], onChange, variant = "field", 
                   </span>
                   <span className="block truncate text-xs text-stone-400">{m.role}</span>
                 </span>
-                <span className={cx("grid size-5 place-items-center rounded-md ring-1", on ? "bg-brand-500 text-white ring-brand-500" : "ring-stone-300")}>
+                <span className={cx("grid size-5 place-items-center rounded-md ring-1", on ? "bg-brand-500 dark:bg-orange-600 text-white ring-brand-500" : "ring-stone-300")}>
                   {on && <Check className="size-3.5" strokeWidth={3} />}
                 </span>
               </button>

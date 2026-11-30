@@ -158,7 +158,7 @@ function Tabs({ page, className }) {
           aria-current={page === key ? "page" : undefined}
           className={cx(
             "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold whitespace-nowrap transition",
-            page === key ? "bg-surface text-brand-700 shadow-sm ring-1 ring-stone-900/5" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800",
+            page === key ? "tab-on bg-surface text-brand-700 shadow-sm ring-1 ring-stone-900/5" : "text-stone-500 hover:bg-stone-100 hover:text-stone-800",
           )}
         >
           <Icon className="size-4" />

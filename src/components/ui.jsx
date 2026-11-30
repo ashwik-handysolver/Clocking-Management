@@ -9,9 +9,9 @@ export { cx };
 /* ---------- Buttons ---------- */
 
 const BTN_VARIANT = {
-  primary: "bg-brand-500 text-white shadow-glow hover:bg-brand-600 active:transtone-y-px",
+  primary: "bg-brand-500 text-white shadow-glow hover:bg-brand-600 dark:bg-orange-600 dark:shadow-sm dark:hover:bg-orange-500",
   secondary: "bg-surface text-stone-700 ring-1 ring-stone-200 shadow-sm hover:bg-stone-50 hover:ring-stone-300",
-  soft: "bg-brand-50 text-brand-700 hover:bg-brand-100",
+  soft: "bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20",
   ghost: "text-stone-500 hover:bg-stone-900/5 hover:text-stone-900",
   dark: "palette-fixed bg-stone-900 text-white hover:bg-stone-800",
   danger: "bg-red-600 text-white shadow-sm hover:bg-red-700",
@@ -29,7 +29,7 @@ export function Button({ variant = "secondary", size = "md", icon: Icon, iconOnl
     <button
       type="button"
       className={cx(
-        "inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none",
+        "inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none",
         BTN_VARIANT[variant],
         BTN_SIZE[size],
         iconOnly && "aspect-square !px-0",
@@ -45,9 +45,19 @@ export function Button({ variant = "secondary", size = "md", icon: Icon, iconOnl
 
 /* ---------- Status & priority ---------- */
 
+/** Half-filled disc: under way. Same box and line as the lucide circles beside it. */
+function HalfCircle({ strokeWidth = 2, ...props }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} role="img" {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export const STATUS_STYLE = {
-  "To do": { pill: "bg-stone-100 text-stone-600", dot: "bg-stone-400", icon: Circle, color: "text-stone-400" },
-  "In progress": { pill: "bg-brand-50 text-brand-700", dot: "bg-brand-500", icon: CircleDot, color: "text-brand-500" },
+  "To do": { pill: "bg-stone-100 text-stone-600", dot: "bg-stone-400", icon: Circle, color: "text-zinc-400" },
+  "In progress": { pill: "bg-sky-50 text-sky-700", dot: "bg-sky-500", icon: HalfCircle, color: "text-sky-500" },
   "In review": { pill: "bg-violet-50 text-violet-700", dot: "bg-violet-500", icon: Eye, color: "text-violet-500" },
   Blocked: { pill: "bg-red-50 text-red-700", dot: "bg-red-500", icon: CircleAlert, color: "text-red-500" },
   Completed: { pill: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500", icon: CircleCheck, color: "text-emerald-500" },
@@ -168,9 +178,9 @@ export function AvatarStack({ members, max = 4, size = "sm", ringClass = "ring-s
 
 /* ---------- Layout bits ---------- */
 
-/** A section container: a hairline border, no shadow. Use one per section; never nest them. */
+/** A section container with a hairline edge. Use one per section; never nest them. */
 export function Card({ className, ...props }) {
-  return <div className={cx("rounded-2xl bg-surface ring-1 ring-stone-200", className)} {...props} />;
+  return <div className={cx("card-edge rounded-2xl bg-surface", className)} {...props} />;
 }
 
 /* ---------- Decorated cards: icon chip + tinted background + watermark icon ---------- */
@@ -538,7 +548,7 @@ export function Select({ options, className, value, onChange, disabled, ...props
 
 /* ---------- Overlays ---------- */
 
-export function Modal({ title, subtitle, icon: Icon, onClose, children, footer, size = "md", as: Tag = "div", ...rest }) {
+export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, children, footer, size = "md", as: Tag = "div", ...rest }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const panelRef = useRef(null);
@@ -561,7 +571,7 @@ export function Modal({ title, subtitle, icon: Icon, onClose, children, footer, 
   // "fixed" position relative to the page instead of the screen, so the dialog could open out of view.
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-900/20 dark:bg-black/60 animate-veil motion-reduce:animate-none sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <Tag
@@ -569,7 +579,7 @@ export function Modal({ title, subtitle, icon: Icon, onClose, children, footer, 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cx("flex max-h-[92vh] w-full animate-pop flex-col rounded-t-3xl bg-surface shadow-float sm:rounded-3xl", width)}
+        className={cx("flex max-h-[92vh] dialog-edge w-full animate-dialog flex-col rounded-t-3xl bg-surface motion-reduce:animate-none sm:rounded-3xl", width)}
         {...rest}
       >
         <div className="flex items-start gap-3 px-6 pt-5 pb-4">
@@ -582,10 +592,11 @@ export function Modal({ title, subtitle, icon: Icon, onClose, children, footer, 
             <h2 className="text-lg font-extrabold tracking-tight text-stone-900">{title}</h2>
             {subtitle && <p className="mt-0.5 truncate text-xs text-stone-500">{subtitle}</p>}
           </div>
+          {headerExtra}
           <Button variant="ghost" size="sm" iconOnly icon={X} onClick={onClose} aria-label="Close" />
         </div>
         <div className="overflow-y-auto px-6 pb-5 scrollbar-thin">{children}</div>
-        {footer && <div className="flex justify-end gap-2 rounded-b-3xl border-t border-stone-100 bg-stone-50/60 px-6 py-4">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 rounded-b-3xl border-t border-stone-100 bg-stone-50/60 px-6 py-4">{footer}</div>}
       </Tag>
     </div>,
     document.body,
@@ -593,7 +604,8 @@ export function Modal({ title, subtitle, icon: Icon, onClose, children, footer, 
 }
 
 /** Small dropdown anchored to its trigger. `children` receives a close() fn. */
-export function Popover({ trigger, children, align = "right", side = "bottom", className }) {
+/** `fit`: opens on whichever side has more room, never taller than it, and stays within the window. */
+export function Popover({ trigger, children, align = "right", side = "bottom", fit = false, className }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
@@ -604,6 +616,17 @@ export function Popover({ trigger, children, align = "right", side = "bottom", c
     const place = () => {
       const r = ref.current?.getBoundingClientRect();
       if (!r) return;
+      if (fit) {
+        const below = window.innerHeight - r.bottom - 16;
+        const above = r.top - 16;
+        const up = below < 360 && above > below;
+        const width = panelRef.current?.offsetWidth ?? 0;
+        return setPos({
+          ...(up ? { bottom: window.innerHeight - r.top + 8 } : { top: r.bottom + 8 }),
+          left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
+          ...(fit === "content" ? { maxHeight: up ? above : below } : { height: Math.min(460, up ? above : below) }),
+        });
+      }
       setPos({
         ...(side === "top" ? { bottom: window.innerHeight - r.top + 8 } : { top: r.bottom + 8 }),
         ...(align === "right" ? { right: window.innerWidth - r.right } : { left: r.left }),
@@ -616,7 +639,13 @@ export function Popover({ trigger, children, align = "right", side = "bottom", c
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open, side, align]);
+  }, [open, side, align, fit]);
+  // Once drawn, its width is known: nudge it back inside the window.
+  const placed = Boolean(pos);
+  useLayoutEffect(() => {
+    const w = panelRef.current?.offsetWidth;
+    if (fit && placed && w) setPos((p) => p && { ...p, left: Math.max(8, Math.min(p.left, window.innerWidth - w - 8)) });
+  }, [fit, placed]);
   useEffect(() => {
     if (!open) return;
     const onDown = (e) => !ref.current?.contains(e.target) && !panelRef.current?.contains(e.target) && setOpen(false);
@@ -639,7 +668,7 @@ export function Popover({ trigger, children, align = "right", side = "bottom", c
             style={pos}
             // Portal clicks still bubble through React parents (e.g. clickable rows); keep them here.
             onClick={(e) => e.stopPropagation()}
-            className={cx("fixed z-[1000] animate-pop rounded-2xl bg-surface p-1.5 text-stone-800 shadow-float", className)}
+            className={cx("fixed z-[1000] animate-pop rounded-2xl bg-surface p-1.5 text-stone-800 shadow-float", fit && "card-edge flex flex-col overflow-hidden !shadow-float", className)}
           >
             {children(() => setOpen(false))}
           </div>,

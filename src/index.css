@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: follows the app's own theme switch (html.dark), not the system setting. */
+@custom-variant dark (&:where(html.dark, html.dark *));
+
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -16,11 +19,67 @@
   --color-brand-900: #7f2c0f;
 
   /* Chart series: billable vs non-billable. Validated for colour-blind separation in both themes. */
-  --color-chart-billable: #eb6834;
+  --color-chart-billable: #475569;
   --color-chart-non: #2a78d6;
   --color-chart-todo: #1f9e89; /* 3rd series (workload: To do); validated with the two above */
 
-  --color-canvas: #f4f1ec;
+  /* Orange with one meaning: you're clocked in (the live timer, Stop, today's bar). Never decoration. */
+  --color-accent: #ff5b14;
+  --color-accent-strong: #e84c08;
+  /* Brand text gets its own tokens: where brand fills turn neutral, brand text must turn light, not dark. */
+  --text-color-brand-500: var(--color-brand-500);
+  --text-color-brand-600: var(--color-brand-600);
+  /* Same for greys and status colours: dark mode lightens the text without touching fills of the same name. */
+  --text-color-stone-300: var(--color-stone-300);
+  --text-color-stone-400: var(--color-stone-400);
+  --text-color-stone-500: var(--color-stone-500);
+  --text-color-stone-600: var(--color-stone-600);
+  --text-color-stone-700: var(--color-stone-700);
+  --text-color-stone-800: var(--color-stone-800);
+  --text-color-stone-900: var(--color-stone-900);
+  --text-color-red-500: var(--color-red-500);
+  --text-color-red-600: var(--color-red-600);
+  --text-color-red-700: var(--color-red-700);
+  --text-color-red-800: var(--color-red-800);
+  --text-color-amber-500: var(--color-amber-500);
+  --text-color-amber-600: var(--color-amber-600);
+  --text-color-amber-700: var(--color-amber-700);
+  --text-color-amber-800: var(--color-amber-800);
+  --text-color-amber-900: var(--color-amber-900);
+  --text-color-emerald-500: var(--color-emerald-500);
+  --text-color-emerald-600: var(--color-emerald-600);
+  --text-color-emerald-700: var(--color-emerald-700);
+  --text-color-emerald-800: var(--color-emerald-800);
+  --text-color-sky-500: var(--color-sky-500);
+  --text-color-sky-600: var(--color-sky-600);
+  --text-color-sky-700: var(--color-sky-700);
+  --text-color-violet-500: var(--color-violet-500);
+  --text-color-violet-600: var(--color-violet-600);
+  --text-color-violet-700: var(--color-violet-700);
+  --text-color-heading: var(--color-stone-900); /* card headings */
+  --color-track: #e2e8f0; /* the unfilled part of a ring */
+  --color-target: #94a3b8; /* dashed target lines */
+
+  /* Projects on the day ribbon, in this order. Validated for colour-blind separation in both themes. */
+  --color-series-1: #2a78d6;
+  --color-series-2: #008300;
+  --color-series-3: #e87ba4;
+  --color-series-4: #4a3aa7;
+
+  /* The app's greys are cool slate; the class names stay "stone" so every component follows. */
+  --color-stone-50: #f8fafc;
+  --color-stone-100: #f1f5f9;
+  --color-stone-200: #e2e8f0;
+  --color-stone-300: #cbd5e1;
+  --color-stone-400: #94a3b8;
+  --color-stone-500: #64748b;
+  --color-stone-600: #475569;
+  --color-stone-700: #334155;
+  --color-stone-800: #1e293b;
+  --color-stone-900: #0f172a;
+  --color-stone-950: #020617;
+
+  --color-canvas: #f8f9fb;
   /* Card / panel background. Use bg-surface (not bg-white) so dark mode can swap it. */
   --color-surface: #ffffff;
 
@@ -34,6 +93,15 @@
   @keyframes pulse-dot {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: .4; transform: scale(.75); }
+  }
+  /* Dialogs snap open; the veil behind them only fades. */
+  --animate-dialog: dialog .15s ease-out backwards;
+  @keyframes dialog {
+    from { opacity: 0; transform: scale(.98); }
+  }
+  --animate-veil: veil .15s ease-out backwards;
+  @keyframes veil {
+    from { opacity: 0; }
   }
   --animate-pop: pop .16s ease-out;
   @keyframes pop {
@@ -170,10 +238,52 @@
 }
 
 @layer components {
-  .page-glow {
-    background-image:
-      radial-gradient(60rem 30rem at 100% -10%, rgb(255 107 26 / 0.1), transparent 60%),
-      radial-gradient(40rem 24rem at -10% 110%, rgb(255 168 113 / 0.1), transparent 60%);
+  /* The edge of every card: a hairline, and in dark mode a faint highlight along the top. */
+  .card-edge {
+    border: 1px solid var(--line);
+    box-shadow: var(--card-shadow);
+  }
+
+  /* Dialogs: a wide soft shadow for height, a tight one for the edge. */
+  .dialog-edge {
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.18), 0 4px 16px rgb(0 0 0 / 0.06);
+  }
+  html.dark .dialog-edge {
+    border-color: rgb(255 255 255 / 0.08);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.7);
+  }
+
+  /* Context badges (ContextBadges.jsx): a colour per level, so the hierarchy reads at a glance. */
+  .badge-client {
+    border: 1px solid rgb(255 91 20 / 0.25);
+    background: rgb(255 91 20 / 0.08);
+    color: #b03a05;
+  }
+  .badge-project {
+    border: 1px solid rgb(14 165 233 / 0.25);
+    background: rgb(14 165 233 / 0.08);
+    color: #0369a1;
+  }
+  .badge-task {
+    border: 1px solid #e2e8f0;
+    background: #f1f5f9;
+    color: #475569;
+  }
+  html.dark .badge-client {
+    border-color: color-mix(in srgb, var(--color-orange-500) 25%, transparent);
+    background: color-mix(in srgb, var(--color-orange-500) 10%, transparent);
+    color: var(--color-orange-300);
+  }
+  html.dark .badge-project {
+    border-color: color-mix(in srgb, var(--color-sky-500) 20%, transparent);
+    background: color-mix(in srgb, var(--color-sky-500) 10%, transparent);
+    color: var(--color-sky-300);
+  }
+  html.dark .badge-task {
+    border-color: rgb(63 63 70 / 0.6);
+    background: rgb(39 39 42 / 0.8);
+    color: #e4e4e7;
   }
 
   /* Page content makes room for the floating sidebar. The sidebar sets data-sidebar on <html>. */
@@ -347,47 +457,122 @@
  * Stone greys flip (light text, dark fills), pale tints become deep tints, deep text shades lighten.
  * Elements that are dark in both themes (sidebar, toasts, overlays) add .palette-fixed to keep the originals.
  */
+:root {
+  --line: rgb(226 232 240 / 0.8);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+  --accent-glow: rgb(255 107 26 / 0.2);
+  --hero-glow: rgb(249 115 22 / 0.55);
+}
+
+/* Accent discipline on the dashboard: brand tints go neutral, so only --color-accent is orange. */
+html:not(.dark) .calm {
+  --color-brand-50: #f8fafc;
+  --color-brand-100: #f1f5f9;
+  --color-brand-200: #e2e8f0;
+  --color-brand-300: #cbd5e1;
+  --color-brand-400: #94a3b8;
+  --color-brand-500: #475569;
+  --color-brand-600: #334155;
+  --color-brand-700: #334155;
+  --color-brand-800: #1e293b;
+  --text-color-brand-500: #475569;
+  --text-color-brand-600: #334155;
+  --color-chart-billable: #475569;
+}
+
 html.dark {
   color-scheme: dark;
 
-  --color-canvas: #121010;
-  --color-surface: #1c1917;
-  --color-chart-billable: #d95926;
+  /* Layers: page, then cards. */
+  --color-canvas: #09090b;
+  --color-surface: #121215;
+  --line: rgb(255 255 255 / 0.08);
+  --color-track: rgb(255 255 255 / 0.1);
+  --color-target: #52525b;
+
+  /* Text: primary zinc-100, secondary zinc-300, metadata zinc-400. */
+  --text-color-stone-300: #71717a;
+  --text-color-stone-400: #a1a1aa;
+  --text-color-stone-500: #a1a1aa;
+  --text-color-stone-600: #d4d4d8;
+  --text-color-stone-700: #d4d4d8;
+  --text-color-stone-800: #f4f4f5;
+  --text-color-stone-900: #f4f4f5;
+  --text-color-heading: #d4d4d8;
+  --text-color-red-500: var(--color-red-400);
+  --text-color-red-600: var(--color-red-400);
+  --text-color-red-700: var(--color-red-400);
+  --text-color-red-800: var(--color-red-400);
+  --text-color-amber-500: var(--color-amber-400);
+  --text-color-amber-600: var(--color-amber-400);
+  --text-color-amber-700: var(--color-amber-400);
+  --text-color-amber-800: var(--color-amber-400);
+  --text-color-amber-900: var(--color-amber-400);
+  --text-color-emerald-500: var(--color-emerald-400);
+  --text-color-emerald-600: var(--color-emerald-400);
+  --text-color-emerald-700: var(--color-emerald-400);
+  --text-color-emerald-800: var(--color-emerald-400);
+  --text-color-sky-500: var(--color-sky-400);
+  --text-color-sky-600: var(--color-sky-400);
+  --text-color-sky-700: var(--color-sky-400);
+  --text-color-violet-500: var(--color-violet-400);
+  --text-color-violet-600: var(--color-violet-400);
+  --text-color-violet-700: var(--color-violet-400);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 0 rgb(255 255 255 / 0.04);
+  --accent-glow: transparent;
+  --hero-glow: rgb(255 255 255 / 0.08);
+
+  --color-chart-billable: #c4c4cc;
   --color-chart-non: #3987e5;
-  --color-chart-todo: #2aa894;
+  --color-series-1: #3987e5;
+  --color-series-2: #008300;
+  --color-series-3: #d55181;
+  --color-series-4: #8a3fd1;
 
-  --color-stone-50: #24201d;
-  --color-stone-100: #2d2926;
-  --color-stone-200: #3b3633;
-  --color-stone-300: #57514c;
-  --color-stone-400: #8f8882;
-  --color-stone-500: #a8a29e;
-  --color-stone-600: #c4beb8;
-  --color-stone-700: #d6d1cc;
-  --color-stone-800: #e7e4e0;
-  --color-stone-900: #f5f3f1;
-  --color-stone-950: #fafaf9;
+  /* Zinc greys, flipped. */
+  --color-stone-50: #1a1a20;
+  --color-stone-100: #202027;
+  --color-stone-200: #2e2e37;
+  --color-stone-300: #3f3f48;
+  --color-stone-400: #7d7d88;
+  --color-stone-500: #a1a1aa;
+  --color-stone-600: #c4c4cc;
+  --color-stone-700: #d4d4d8;
+  --color-stone-800: #e4e4e7;
+  --color-stone-900: #f4f4f5;
+  --color-stone-950: #fafafa;
 
-  --color-brand-50: #2b1b11;
-  --color-brand-100: #3d2414;
-  --color-brand-200: #5c311a;
-  --color-brand-700: #ffa871;
-  --color-brand-800: #ffcca8;
+  /* Brand is neutral here too; orange is left to --color-accent. */
+  --color-brand-50: #1d1d24;
+  --color-brand-100: #26262e;
+  --color-brand-200: #34343d;
+  --color-brand-300: #52525b;
+  --color-brand-400: #63636e;
+  --color-brand-500: #52525b;
+  --color-brand-600: #63636e;
+  --color-brand-700: #d4d4d8;
+  --color-brand-800: #e4e4e7;
+  --text-color-brand-500: #c4c4cc;
+  --text-color-brand-600: #d4d4d8;
 
-  --color-red-50: #2c1515;
-  --color-red-100: #3f1b1b;
+  --color-red-50: #2a1418;
+  --color-red-100: #3b1a20;
   --color-red-700: #fca5a5;
-  --color-emerald-50: #11261d;
-  --color-emerald-100: #153526;
+  --color-red-800: #fecaca;
+  --color-emerald-50: #0f231c;
+  --color-emerald-100: #133226;
   --color-emerald-700: #6ee7b7;
-  --color-amber-50: #2a2111;
-  --color-amber-100: #3b2d13;
+  --color-emerald-800: #a7f3d0;
+  --color-amber-50: #272010;
+  --color-amber-100: #382c12;
   --color-amber-700: #fcd34d;
-  --color-violet-50: #1f1930;
-  --color-violet-100: #2b2244;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-violet-50: #1d1930;
+  --color-violet-100: #292244;
   --color-violet-700: #c4b5fd;
-  --color-sky-50: #10222f;
-  --color-sky-100: #133248;
+  --color-sky-50: #0f202d;
+  --color-sky-100: #123046;
   --color-sky-700: #7dd3fc;
 
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.5);
@@ -395,24 +580,46 @@ html.dark {
 }
 
 html.dark .palette-fixed {
-  --color-stone-50: #fafaf9;
-  --color-stone-100: #f5f5f4;
-  --color-stone-200: #e7e5e4;
-  --color-stone-300: #d6d3d1;
-  --color-stone-400: #a8a29e;
-  --color-stone-500: #78716c;
-  --color-stone-600: #57534e;
-  --color-stone-700: #44403c;
-  --color-stone-800: #292524;
-  --color-stone-900: #1c1917;
-  --color-stone-950: #0c0a09;
+  --color-surface: #ffffff;
+  --color-stone-50: #fafafa;
+  --color-stone-100: #f4f4f5;
+  --color-stone-200: #e4e4e7;
+  --color-stone-300: #d4d4d8;
+  --color-stone-400: #a1a1aa;
+  --color-stone-500: #7d7d88;
+  --color-stone-600: #52525b;
+  --color-stone-700: #3f3f46;
+  --color-stone-800: #27272a;
+  --color-stone-900: #1c1c22;
+  --color-stone-950: #09090b;
+  --text-color-stone-300: #d4d4d8;
+  --text-color-stone-400: #a1a1aa;
+  --text-color-stone-500: #a1a1aa;
+  --text-color-stone-600: #8b8b96;
+  --text-color-stone-700: #3f3f46;
+  --text-color-stone-800: #27272a;
+  --text-color-stone-900: #1c1c22;
 }
 
-/* The sidebar sits on the dark canvas in dark mode; a hairline keeps its edge visible. */
-html.dark aside.palette-fixed {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), var(--shadow-float);
+/* The sign-in artwork keeps the brand colours in both themes. */
+html.dark .brand-fixed {
+  --color-brand-500: #ff6b1a;
+  --color-brand-600: #f05306;
 }
 
-html.dark .page-glow {
-  opacity: 0.6;
+/* The picked tab in a segmented control sits proud of its track. (Inset line, so nothing shifts.) */
+html.dark .tab-on {
+  background-color: rgb(63 63 70 / 0.9);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(82 82 91 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color: #f4f4f5;
+  font-weight: 500;
 }
+
+html.dark .shadow-glow:not([class*="dark:shadow"]) {
+  --tw-shadow: 0 0 #0000;
+}
+
+html.dark :focus-visible {
+  outline-color: var(--color-stone-500);
+}
+

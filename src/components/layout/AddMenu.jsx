@@ -1,27 +1,48 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
-import { canCreate } from "../../store/permissions";
+import { canCreate, isAdmin } from "../../store/permissions";
 import { useStore } from "../../store/store";
-import AddWizard from "../AddSubtaskWizard";
+import { recentClient } from "../quickadd/places";
+import QuickAdd from "../quickadd/QuickAdd";
 import { useDialogs } from "../dialogs";
 import { TYPE_ICON } from "../ItemForm";
 import { Button, Popover, cx } from "../ui";
 
 /*
- * The app's one Add button (header, everyone). It opens a short menu of what you may add, always in
- * the same order (Subtask, Task, then Project and Client for the admin). Picking one opens the
- * step-by-step popup with the places the current page already tells it ticked
- * (they can still be changed there).
+ * The app's one Add button (header, everyone). Team members go straight to the quick-add dialog; the
+ * admin first picks from a menu, since they can also add projects and clients.
  */
 
 const KINDS = ["subtask", "task", "project", "client"];
 const LABEL = { client: "Client", project: "Project", task: "Task", subtask: "Subtask" };
 
-export default function AddMenu({ contextId }) {
-  const { me } = useStore();
-  const { toast } = useDialogs();
+/** Typing, choosing from a list, or inside a dialog: letters mean something else there. */
+const busyTyping = (el) =>
+  el?.isContentEditable || el?.closest?.("input, textarea, select, [role=listbox], [role=menu]") || document.querySelector('[role="dialog"]');
+
+export default function AddMenu({ contextId: routeId, page }) {
+  const { me, index, entries, teamEntries } = useStore();
+  // Clients & Projects with nothing opened shows the latest client, so that's the one you're looking at.
+  const contextId = routeId ?? (page === "work" ? recentClient(index, entries, isAdmin(me) ? teamEntries : entries)?.id : undefined);
+  const { openItemForm } = useDialogs();
   const [adding, setAdding] = useState(null); // kind being added
   const kinds = KINDS.filter((k) => canCreate(me, k));
+  const quick = kinds.filter((k) => k === "subtask" || k === "task");
+  // Subtasks and tasks: the one-screen dialog. Clients and projects (admin): their form.
+  const add = (k) => (quick.includes(k) ? setAdding(k) : openItemForm({ type: k, lockType: true, contextId }));
+
+  // C: quick add, from anywhere.
+  const canQuick = quick.includes("subtask");
+  useEffect(() => {
+    if (!canQuick) return;
+    const onKey = (e) => {
+      if (e.key.toLowerCase() !== "c" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || e.isComposing || e.defaultPrevented || busyTyping(e.target)) return;
+      e.preventDefault(); // or the "c" lands in the title box
+      setAdding("subtask");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canQuick]);
 
   return (
     <>
@@ -33,10 +54,11 @@ export default function AddMenu({ contextId }) {
             variant="primary"
             iconOnly
             icon={Plus}
-            onClick={toggle}
+            onClick={() => (quick.length === kinds.length ? setAdding("subtask") : toggle())}
             aria-label="Add"
             aria-expanded={open}
-            title="Add"
+            title="Add (C)"
+            aria-keyshortcuts="c"
             // The + turns into an × while the menu is open.
             className={cx("[&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-smooth", open && "[&_svg]:rotate-[135deg]")}
           />
@@ -54,7 +76,7 @@ export default function AddMenu({ contextId }) {
                       type="button"
                       onClick={() => {
                         close();
-                        setAdding(k);
+                        add(k);
                       }}
                       className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-brand-50"
                     >
@@ -71,7 +93,7 @@ export default function AddMenu({ contextId }) {
           </div>
         )}
       </Popover>
-      {adding && <AddWizard kind={adding} contextId={contextId} onClose={() => setAdding(null)} toast={toast} />}
+      {adding && <QuickAdd kind={adding} contextId={contextId} onClose={() => setAdding(null)} />}
     </>
   );
 }

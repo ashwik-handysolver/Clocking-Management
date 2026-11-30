@@ -139,7 +139,7 @@ export function AttachmentList({ files, onRemove, busy }) {
                 onRemove(f.path);
               }}
               aria-label={`Remove ${f.name}`}
-              className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-stone-900/70 text-white opacity-90 transition hover:bg-stone-900"
+              className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-black/70 text-white opacity-90 transition hover:bg-black"
             >
               <X className="size-3" />
             </button>

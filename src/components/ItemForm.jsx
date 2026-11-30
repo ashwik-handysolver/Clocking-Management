@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Building, Folder, ListChecks, CircleDot } from "lucide-react";
 import { openItem } from "../lib/router";
-import { BILLING, BILLING_LABEL, PARENT_TYPE, PRIORITIES, billingOf, statusChoices, TYPES, TYPE_LABEL, ancestry, clientCycle, dueLimits, dueProblem, pathLabel } from "../store/model";
+import { BILLING, BILLING_LABEL, PARENT_TYPE, billingOf, statusChoices, TYPES, TYPE_LABEL, ancestry, clientCycle, dueLimits, dueProblem, pathLabel } from "../store/model";
 import { shortDate, todayKey } from "../lib/time";
 import { DEFAULT_SNAPSHOT_MINUTES, MAX_SNAPSHOT_MINUTES, MIN_SNAPSHOT_MINUTES, snapshotMinutesFor } from "../config";
 import MemberPicker from "./MemberPicker";
@@ -50,7 +50,7 @@ function initialValues(item, type, me) {
  * `parentId` presets the parent (and hides its picker). `embedded` renders just the form,
  * for use inside another dialog, with a Back button that calls `onBack`.
  */
-export default function ItemForm({ id, type: initialType = "client", contextId, parentId: presetParent, assignees: presetAssignees, billing: billingProp, lockType, embedded, onBack, backLabel = "Back", onClose, toast }) {
+export default function ItemForm({ id, type: initialType = "client", contextId, parentId: presetParent, assignees: presetAssignees, billing: billingProp, name: presetName, due: presetDue, billingStart, lockType, embedded, onBack, backLabel = "Back", onClose, toast }) {
   const { state, items, index, actions, me } = useStore();
   const editing = id ? index.get(id) : null;
   const [type, setType] = useState(editing?.type ?? initialType);
@@ -58,7 +58,9 @@ export default function ItemForm({ id, type: initialType = "client", contextId, 
     const v = initialValues(editing, editing?.type ?? initialType, me);
     if (!editing) v.parentId = presetParent || resolveParent(index, contextId, initialType);
     if (!editing && presetAssignees) v.assignees = presetAssignees; // e.g. "Assign a subtask" from someone's profile
-    v.billing = (editing && billingOf(index, editing.id)) || billingProp || (contextId && billingOf(index, contextId)) || "billable";
+    if (!editing && presetName) v.name = presetName; // carried over from quick add
+    if (!editing && presetDue) v.due = presetDue;
+    v.billing = (editing && billingOf(index, editing.id)) || billingProp || (contextId && billingOf(index, contextId)) || billingStart || "billable";
     return v;
   });
   // Work stays in its billing category: fixed when editing, or when opened from a category.
@@ -190,7 +192,7 @@ export default function ItemForm({ id, type: initialType = "client", contextId, 
                 onClick={() => changeType(t)}
                 className={cx(
                   "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition",
-                  type === t ? "bg-brand-500 text-white shadow-glow" : "text-stone-500 hover:text-stone-800",
+                  type === t ? "bg-brand-500 dark:bg-orange-600 text-white shadow-glow" : "text-stone-500 hover:text-stone-800",
                 )}
               >
                 <Icon className="size-3.5" />

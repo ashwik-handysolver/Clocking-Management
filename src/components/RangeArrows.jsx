@@ -22,7 +22,7 @@ export function stepRange(kind, from, dir) {
 export default function RangeArrows({ kind, from, to, onStep }) {
   const atToday = to >= toDateKey(Date.now());
   const btn =
-    "grid size-8 place-items-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 disabled:pointer-events-none disabled:opacity-30";
+    "grid size-8 place-items-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 disabled:pointer-events-none disabled:opacity-50";
   const go = (dir) => {
     const r = stepRange(kind, from, dir);
     if (r) onStep(r);

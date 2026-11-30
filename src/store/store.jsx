@@ -2,7 +2,7 @@ import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useM
 import AuthPage from "../components/AuthPage";
 import { navigate } from "../lib/router";
 import { openedFromRecoveryLink, supabase, supabaseConfigured } from "../lib/supabase";
-import { loadAll, myClientAccess, pushChanges, subscribeAll } from "./db";
+import { loadAll, myClientAccess, pushChanges, subscribeAll, saveEntryNote } from "./db";
 
 // Client accounts get their own view-only app, loaded only for them.
 const ClientPortal = lazy(() => import("../components/client/ClientPortal"));
@@ -408,6 +408,18 @@ export function StoreProvider({ children }) {
       archiveItem: (id, archived = true) => send({ type: "archiveItem", id, archived }),
       updateEntry: (id, changes) => send({ type: "updateEntry", id, changes }),
       deleteEntry: (id) => send({ type: "deleteEntry", id }),
+      // Confirmed by the database first, then shown; rejects if it wasn't kept. After any writes already on their way.
+      setEntryNote(id, note) {
+        const job = queue.catch(() => {}).then(async () => {
+          await saveEntryNote(id, note);
+          const state = latest.current;
+          const next = { ...state, entries: state.entries.map((e) => (e.id === id ? { ...e, note } : e)) };
+          latest.current = next;
+          dispatch({ type: "replace", state: next });
+        });
+        queue = job.catch(() => {});
+        return job;
+      },
       addMember(fields) {
         const member = { ...fields, id: uid("m") };
         send({ type: "addMember", member });
@@ -502,7 +514,7 @@ function StoreStatus({ status, problem, onRetry }) {
         {(text || problem) && <p className="mt-1.5 text-sm text-stone-500">{status === "error" ? problem : text}</p>}
         {(status === "error" || status === "noMember") && (
           <div className="mt-4 flex justify-center gap-2">
-          <button type="button" onClick={onRetry} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700">
+          <button type="button" onClick={onRetry} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 dark:bg-orange-600 dark:hover:bg-orange-500">
             Try again
           </button>
           <button type="button" onClick={() => supabase.auth.signOut({ scope: "local" })} className="rounded-xl px-4 py-2 text-sm font-bold text-stone-600 hover:bg-stone-100">

@@ -28,28 +28,26 @@ export default function ArchivePage() {
 
   return (
     <AdminPage title="Archive">
-      <Card className="p-4 @md:p-5">
+      <Card className="overflow-hidden">
         {!archived.length ? (
           <EmptyState icon={Archive} title="Nothing archived" />
         ) : (
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-stone-200/60">
             {archived.map((item) => {
               const Icon = item.type === "client" ? Building : Folder;
               const inside = descendants(index, item.id).length - 1;
               return (
-                <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-stone-100 text-stone-500">
-                    <Icon className="size-4" />
-                  </span>
+                <li key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 transition-colors hover:bg-stone-50">
+                  <Icon className="size-4 shrink-0 text-stone-500" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-stone-800">{item.name}</p>
-                    <p className="truncate text-xs text-stone-400">
+                    <p className="truncate text-sm font-semibold text-stone-900">{item.name}</p>
+                    <p className="truncate text-xs text-stone-500">
                       {item.type === "client" ? "Client" : `Project in ${pathLabel(index, item.id)}`} · {inside} item{inside === 1 ? "" : "s"} ·{" "}
-                      {formatHours(seconds.get(item.id) ?? 0)} logged
+                      <span className="font-mono tabular-nums">{formatHours(seconds.get(item.id) ?? 0)}</span> logged
                     </p>
                   </div>
                   <span className="flex gap-1">
-                    <Button size="sm" variant="soft" icon={ArchiveRestore} onClick={() => restore(item)}>
+                    <Button size="sm" variant="secondary" icon={ArchiveRestore} onClick={() => restore(item)}>
                       Restore
                     </Button>
                     <Button size="sm" variant="dangerGhost" iconOnly icon={Trash} aria-label={`Delete ${item.name} permanently`} title="Delete permanently" onClick={() => destroy(item)} />

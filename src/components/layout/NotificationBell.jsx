@@ -77,7 +77,7 @@ export default function NotificationBell() {
           {unread > 0 && (
             <span
               key={unread} // pops whenever the count changes
-              className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] animate-badge-pop place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-extrabold text-white ring-2 ring-surface"
+              className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] animate-badge-pop place-items-center rounded-full bg-brand-500 dark:bg-orange-600 px-1 text-[10px] font-extrabold text-white ring-2 ring-surface"
             >
               {unread > 9 ? "9+" : unread}
             </span>
@@ -116,7 +116,7 @@ export default function NotificationBell() {
                         {n.body && <span className="mt-0.5 block truncate text-xs text-stone-400">{n.body}</span>}
                         <span className="mt-1 block text-[11px] font-semibold text-stone-400">{timeAgo(Date.parse(n.created_at))}</span>
                       </span>
-                      {isNew && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-500" aria-label="New" />}
+                      {isNew && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-500 dark:bg-orange-600" aria-label="New" />}
                     </button>
                   </li>
                 );

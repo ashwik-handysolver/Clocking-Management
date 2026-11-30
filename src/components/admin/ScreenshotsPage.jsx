@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ImageOff, Search, Trash, X } from "lucide-react";
+import { Camera, Check, ChevronDown, Search, Trash, X } from "lucide-react";
 import { addDays, formatDate, formatTime, fromDateKey, startOfWeek, toDateKey } from "../../lib/time";
 import { navigate, openItem, useRoute } from "../../lib/router";
 import { ancestry, assigneesOf, pathLabel, workingMembers } from "../../store/model";
@@ -10,7 +9,15 @@ import { isAdmin } from "../../store/permissions";
 import { useStore } from "../../store/store";
 import { Avatar, Card, EmptyState, Popover, Select, cx, inputClass } from "../ui";
 import { AdminPage, Pager, Segmented } from "./AdminPage";
+import DateRangePicker from "../DateRangePicker";
 import RangeArrows from "../RangeArrows";
+import { snapshotMinutesFor } from "../../config";
+import { useNow } from "../../hooks/useNow";
+import ActivityStrip, { ActivityLegend } from "../shots/ActivityStrip";
+import { activitySlots, stillStretches } from "../shots/activity";
+import Lightbox from "../shots/Lightbox";
+import Thumb, { SHOT_TILE } from "../shots/Thumb";
+import { ItemContext } from "../work/ContextBadges";
 
 /*
  * Screenshots (admin only): filter by client, team member and date range, or open it for one task
@@ -50,7 +57,8 @@ function durationLabel(ms) {
 }
 
 export default function ScreenshotsPage() {
-  const { state, teamEntries, allIndex: index, memberById, me } = useStore();
+  const { state, teamEntries, allIndex: index, memberById, me, activity } = useStore();
+  const now = useNow(true, 60_000); // running sessions' strips grow
   // The admin sees (and can delete) everyone's; a team member sees only their own (the database enforces this too).
   const admin = isAdmin(me);
   const clients = state.items.filter((i) => i.type === "client").sort((a, b) => a.name.localeCompare(b.name));
@@ -221,6 +229,12 @@ export default function ScreenshotsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleKey]);
 
+  const stillByMember = useMemo(() => {
+    const ids = new Set(sessions.map((x) => x.memberId));
+    return new Map([...ids].map((id) => [id, stillStretches(activity, id)]));
+  }, [sessions, activity]);
+  const addUrls = (paths) => snapshotUrls(paths).then((m) => setUrls((old) => new Map([...old, ...m]))).catch(() => {});
+
   const toggle = (key) =>
     setExpanded((old) => {
       const next = new Set(old);
@@ -238,11 +252,12 @@ export default function ScreenshotsPage() {
     <AdminPage title={admin ? "Screenshots" : "My screenshots"} everyone>
       <Card className="p-3 @md:p-4">
         {scope && (
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-brand-50 px-3 py-2 text-sm">
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-stone-100 px-3 py-2 text-sm">
             <span className="font-semibold text-stone-600">{scope.type === "task" ? "Task" : "Subtask"}:</span>
             <button type="button" onClick={() => openItem(scope.id)} className="min-w-0 truncate font-bold text-brand-700 hover:underline">
-              {pathLabel(index, scope.id, { includeSelf: true }).replaceAll(" / ", " › ")}
+              {scope.name}
             </button>
+            <ItemContext id={scope.id} />
             <button
               type="button"
               onClick={() => navigate("screenshots")}
@@ -256,6 +271,7 @@ export default function ScreenshotsPage() {
             No labels: each control's own text says what it is ("All clients", "Everyone"). */}
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
+            size="sm"
             label="Date range"
             value={range}
             onChange={pickRange}
@@ -307,26 +323,37 @@ export default function ScreenshotsPage() {
               <Select aria-label="Team member" value={memberId} onChange={resetPage(setMemberId)} options={[{ value: "", label: "Everyone" }, ...team.map((m) => ({ value: m.id, label: m.name }))]} className="!h-9" />
             </div>
           )}
-          <span className="flex items-center gap-1.5 text-xs text-stone-500">
-            <input type="date" aria-label="From" value={range === "all" ? "" : from} max={to} onChange={resetPage((v) => (setFrom(v), setRange("custom")))} className={cx(inputClass, "!h-9 w-auto")} />
-            to
-            <input type="date" aria-label="To" value={range === "all" ? "" : to} min={from} onChange={resetPage((v) => (setTo(v), setRange("custom")))} className={cx(inputClass, "!h-9 w-auto")} />
-          </span>
+          <DateRangePicker
+            from={from}
+            to={to}
+            all={range === "all"}
+            onChange={([f, t]) => {
+              setFrom(f);
+              setTo(t);
+              setRange("custom");
+              setPage(0);
+            }}
+          />
         </div>
       </Card>
 
       <Card className="p-4 @md:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-bold text-stone-700">
+          <p className="text-sm font-medium text-stone-700">
             {shots == null
               ? "Loading…"
               : `${filtered.length} screenshot${filtered.length === 1 ? "" : "s"} · ${sessions.length} session${sessions.length === 1 ? "" : "s"}`}
           </p>
           <div className="flex items-center gap-2">
-            <Segmented label="Thumbnail size" value={density} onChange={pickDensity} options={[["compact", "Compact"], ["large", "Large"]]} />
+            <Segmented size="sm" label="Thumbnail size" value={density} onChange={pickDensity} options={[["compact", "Compact"], ["large", "Large"]]} />
             <Pager page={page} total={sessions.length} perPage={SESSIONS_PER_PAGE} onPage={setPage} />
           </div>
         </div>
+        {sessions.length > 0 && (
+          <div className="mb-4">
+            <ActivityLegend />
+          </div>
+        )}
         {error && <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {shots == null ? (
           // Loading: pale placeholders shaped like a couple of sessions
@@ -351,10 +378,10 @@ export default function ScreenshotsPage() {
           <div className="stagger space-y-6">
             {days.map(({ day, sessions: list }) => (
               <section key={day}>
-                <h3 className="mb-2 text-xs font-extrabold tracking-widest text-stone-400 uppercase">
+                <h3 className="mb-2 text-xs font-medium text-stone-600">
                   {formatDate(day, { weekday: "short", day: "numeric", month: "short" })}
                 </h3>
-                <ul className="divide-y divide-stone-100">
+                <ul className="divide-y divide-stone-200/60">
                   {list.map((x) => {
                     const member = memberById.get(x.memberId);
                     const isOpen = expanded.has(x.key);
@@ -365,22 +392,28 @@ export default function ScreenshotsPage() {
                         {/* Session: who, what (subtask + project), when, how long, how many */}
                         <button type="button" onClick={() => toggle(x.key)} aria-expanded={isOpen} className="group mb-2.5 flex w-full items-center gap-3 text-left">
                           <Avatar member={member} size="sm" />
-                          <span className="min-w-0 flex-1" title={x.client ? `${x.client.name} › ${x.project?.name ?? ""} › ${x.subtask?.name ?? ""}` : undefined}>
-                            <span className="block truncate text-sm font-bold text-stone-800">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-stone-900">
                               {admin && <span className="text-stone-500">{member?.name ?? "Someone"} · </span>}
                               {x.subtask?.name ?? "Deleted subtask"}
-                              {x.project && <span className="font-medium text-stone-500"> ({x.project.name})</span>}
                             </span>
-                            <span className="block truncate text-xs text-stone-500">
+                            {x.subtask && <ItemContext id={x.subtask.id} className="my-1" />}
+                            <span className="block truncate font-mono text-xs text-stone-500 tabular-nums">
                               {formatTime(x.start)}–{x.end ? formatTime(x.end) : "now"} · {durationLabel((x.end ?? Date.now()) - x.start)}
                               {x.end == null && <span className="ml-1.5 inline-block size-1.5 animate-pulse-dot rounded-full bg-emerald-500 align-middle" />}
                             </span>
                           </span>
-                          <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-stone-600 ring-1 ring-stone-200">
+                          <span className="shrink-0 rounded-md px-1.5 py-1 font-mono text-xs text-stone-500">
                             {x.shots.length} <Camera className="mb-0.5 inline size-3.5 text-stone-400" />
                           </span>
                           <ChevronDown className={cx("size-4 shrink-0 text-stone-400 transition-transform group-hover:text-stone-700", isOpen && "rotate-180")} />
                         </button>
+                        {x.entry && (
+                          <ActivityStrip
+                            className="mb-2.5"
+                            slots={activitySlots({ start: x.start, end: x.end ?? now, shots: x.shots, still: stillByMember.get(x.memberId) ?? [], everyMin: snapshotMinutesFor(x.project) })}
+                          />
+                        )}
                         <ul className={cx("grid gap-2", GRID[density])}>
                           {shown.map((s, i) => {
                             const last = !isOpen && hidden > 0 && i === shown.length - 1;
@@ -400,16 +433,16 @@ export default function ScreenshotsPage() {
                                 )}
                                 <button
                                   type="button"
-                                  onClick={() => (last ? toggle(x.key) : setOpen({ key: x.key, i: x.shots.indexOf(s) }))}
-                                  className="group relative block w-full overflow-hidden rounded-xl bg-stone-100 text-left transition hover:opacity-90"
+                                  onClick={() => setOpen({ key: x.key, i: x.shots.indexOf(s) })}
+                                  aria-label={`Screenshot at ${formatTime(s.takenAt)}`}
+                                  className={SHOT_TILE}
                                 >
                                   <Thumb url={urls.get(s.path)} />
                                   {last ? (
-                                    // The last preview tile opens the rest of the session.
-                                    <span className="absolute inset-0 grid place-items-center bg-stone-900/60 text-white">
+                                    // The last preview tile stands for the rest; the viewer has them all.
+                                    <span className="absolute inset-0 grid place-items-center bg-black/60 text-white">
                                       <span className="text-center leading-tight">
-                                        <span className="block text-lg font-extrabold">+{hidden + 1}</span>
-                                        <span className="text-[11px] font-semibold">Show all</span>
+                                        <span className="block font-mono text-lg font-bold">+{hidden + 1}</span>
                                       </span>
                                     </span>
                                   ) : (
@@ -443,19 +476,20 @@ export default function ScreenshotsPage() {
       </Card>
 
       {viewingShot && (
-        <Viewer
-          shot={viewingShot}
-          url={urls.get(viewingShot.path)}
-          member={memberById.get(viewingShot.memberId)}
+        <Lightbox
+          shots={viewing.shots}
+          index={open.i}
+          onIndex={(i) => setOpen({ ...open, i })}
           onClose={() => setOpen(null)}
-          onPrev={open.i > 0 ? () => setOpen({ ...open, i: open.i - 1 }) : null}
-          onNext={open.i < viewing.shots.length - 1 ? () => setOpen({ ...open, i: open.i + 1 }) : null}
-          needUrl={(path) => !urls.has(path) && snapshotUrls([path]).then((m) => setUrls((old) => new Map([...old, ...m])))}
+          urls={urls}
+          needUrls={addUrls}
+          subtask={viewing.subtask}
+          member={memberById.get(viewingShot.memberId)}
           onDelete={
             admin
-              ? () => {
+              ? (s) => {
                   setOpen(null); // close the viewer so the confirmation shows on top
-                  askDelete(viewingShot);
+                  askDelete(s);
                 }
               : null
           }
@@ -511,7 +545,7 @@ function SubtaskPicker({ value, options, index, onChange }) {
                   <button type="button" onClick={() => choose(s.id)} className={row}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-stone-800">{s.name}</span>
-                      <span className="block truncate text-xs text-stone-400">{path}</span>
+                      <ItemContext id={s.id} className="mt-1" />
                     </span>
                     {value === s.id && <Check className="size-4 shrink-0 text-brand-600" />}
                   </button>
@@ -526,62 +560,3 @@ function SubtaskPicker({ value, options, index, onChange }) {
   );
 }
 
-function Thumb({ url }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <span className="relative block aspect-video bg-stone-200/60">
-      {url && !failed ? (
-        <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover transition group-hover:scale-[1.03]" />
-      ) : (
-        <span className="absolute inset-0 grid place-items-center text-stone-400">{failed ? <ImageOff className="size-5" /> : <Camera className="size-5 animate-pulse" />}</span>
-      )}
-    </span>
-  );
-}
-
-/** One screenshot, large, with previous/next (arrow keys too). */
-function Viewer({ shot, url, member, onClose, onPrev, onNext, needUrl, onDelete }) {
-  useEffect(() => {
-    needUrl(shot.path);
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft" && onPrev) onPrev();
-      if (e.key === "ArrowRight" && onNext) onNext();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-  const arrow = "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25 disabled:opacity-30";
-  return createPortal( // on top of the whole screen, wherever the page is scrolled
-    <div role="dialog" aria-modal="true" aria-label="Screenshot" className="palette-fixed fixed inset-0 z-[80] flex flex-col bg-black/85 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="mb-3 flex items-center gap-3 text-white">
-        <Avatar member={member} size="sm" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">
-            {member?.name ?? "Someone"} · {shot.client?.name ?? "Unknown client"}
-          </p>
-          <p className="truncate text-xs text-white/60">
-            {shot.subtask?.name ?? "Subtask"}
-            {shot.project ? ` (${shot.project.name})` : ""} · {formatDate(shot.takenAt, { weekday: "short", day: "numeric", month: "short" })} {formatTime(shot.takenAt)}
-          </p>
-        </div>
-        {onDelete && <button type="button" onClick={onDelete} aria-label="Delete screenshot" title="Delete screenshot" className="grid size-10 place-items-center rounded-full bg-white/10 text-red-300 hover:bg-red-600 hover:text-white">
-          <Trash className="size-5" />
-        </button>}
-        <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
-          <X className="size-5" />
-        </button>
-      </div>
-      <div className="relative grid min-h-0 flex-1 place-items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        {url ? <img src={url} alt={`Screenshot from ${member?.name ?? "team member"}`} className="max-h-full max-w-full rounded-xl object-contain shadow-float" /> : <Camera className="size-8 animate-pulse text-white/50" />}
-        <button type="button" aria-label="Previous" disabled={!onPrev} onClick={onPrev ?? undefined} className={cx(arrow, "left-2")}>
-          <ChevronLeft className="size-6" />
-        </button>
-        <button type="button" aria-label="Next" disabled={!onNext} onClick={onNext ?? undefined} className={cx(arrow, "right-2")}>
-          <ChevronRight className="size-6" />
-        </button>
-      </div>
-    </div>,
-    document.body,
-  );
-}

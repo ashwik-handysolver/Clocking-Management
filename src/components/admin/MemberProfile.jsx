@@ -8,18 +8,20 @@ import { navigate, openItem } from "../../lib/router";
 import {
   DAY, dueInfo, formatDate, formatHours, formatTime, fromDateKey, startOfDay, startOfWeek, timeAgo, toDateKey, todayKey,
 } from "../../lib/time";
-import { ancestry, assigneesOf, entryBilling, entrySeconds, isDone, pathLabel } from "../../store/model";
+import { ancestry, assigneesOf, entryBilling, entrySeconds, isDone } from "../../store/model";
 import { listSnapshots, snapshotUrls } from "../../store/db";
 import { useStore } from "../../store/store";
-import AddWizard from "../AddSubtaskWizard";
+import QuickAdd from "../quickadd/QuickAdd";
+import DateRangePicker from "../DateRangePicker";
 import { Legend, StackedBars } from "../charts";
 import { useDialogs } from "../dialogs";
 import { CountUp, DoneName, useReveal } from "../motion";
 import { Avatar, Button, Card, EmptyState, IconChip, Popover, Select, StatusIcon, cx, inputClass } from "../ui";
-import { Hero, StatStrip, StatTile } from "../work/DashboardParts";
+import { StatStrip, StatTile } from "../work/DashboardParts";
 import { loadSameScreenCounts } from "../../lib/sameScreen";
 import { AdminPage, Segmented } from "./AdminPage";
 import { EditMember, sortedTeam, useMemberActions } from "./TeamPage";
+import { ItemContext } from "../work/ContextBadges";
 
 /*
  * One team member's profile (admin, from the Team page): who they are, their hours (this week,
@@ -62,7 +64,7 @@ function secondsBetween(entries, from, to, now) {
 function SectionTitle({ icon, title, children }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2.5 text-base font-extrabold tracking-tight text-stone-900">
+      <h2 className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-heading">
         <IconChip icon={icon} tone="brand" size="sm" />
         {title}
       </h2>
@@ -89,12 +91,12 @@ export default function MemberProfile({ memberId }) {
   useEffect(() => {
     let alive = true;
     loadSameScreenCounts(Date.now() - 30 * 86_400_000)
-      .then((m) => alive && setSameScreen(m.get(member.id) ?? 0))
+      .then((m) => alive && setSameScreen(m.get(memberId) ?? 0))
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [member.id]);
+  }, [memberId]);
   const [editing, setEditing] = useState(false);
   const revealRef = useReveal();
 
@@ -200,7 +202,7 @@ export default function MemberProfile({ memberId }) {
                 className="!h-9 w-48"
                 aria-label="Switch person"
               />
-              <span className="hidden shrink-0 text-xs font-semibold whitespace-nowrap text-stone-400 tabular-nums sm:inline">
+              <span className="hidden shrink-0 font-mono text-xs whitespace-nowrap text-stone-500 tabular-nums sm:inline">
                 {at + 1} of {team.length}
               </span>
               <Button size="sm" variant="ghost" iconOnly icon={ChevronRight} disabled={!next} onClick={() => next && navigate("team", next.id)} aria-label={next ? `Next: ${next.name}` : "Next"} title={next?.name} />
@@ -209,18 +211,18 @@ export default function MemberProfile({ memberId }) {
         </div>
 
         {/* Who they are */}
-        <Hero
-          name={member.name}
-          greeting={false}
-          title={
-            <span className="flex flex-wrap items-center gap-2">
-              <span>{role}</span>
-              {member.isAdmin && <Crown className="size-5" />}
-            </span>
-          }
-          lead={<Avatar member={member} size="xl" className="ring-4 ring-white/30" />}
-          details={
-            <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Card className="flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
+          <span className="relative shrink-0">
+            <Avatar member={member} size="lg" />
+            {live && <span title="Clocked in" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-surface" />}
+          </span>
+          <div className="min-w-0 flex-1 basis-72">
+            <h1 className="flex flex-wrap items-center gap-2 text-base font-semibold tracking-tight text-stone-900">
+              {member.name}
+              <span className="text-sm font-normal text-stone-500">{role}</span>
+              {member.isAdmin && <Crown className="size-4 text-stone-500" aria-label="Admin" />}
+            </h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-600 [&_svg]:text-stone-500">
               <span className="flex min-w-0 items-center gap-1.5">
                 <Mail className="size-4 shrink-0" /> <span className="truncate">{member.email}</span>
                 <button
@@ -233,7 +235,7 @@ export default function MemberProfile({ memberId }) {
                   }
                   aria-label="Copy email"
                   title="Copy email"
-                  className="grid size-6 shrink-0 place-items-center rounded-md text-white/60 hover:bg-white/15 hover:text-white"
+                  className="grid size-6 shrink-0 place-items-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-900"
                 >
                   <Copy className="size-3.5" />
                 </button>
@@ -250,23 +252,23 @@ export default function MemberProfile({ memberId }) {
                 </span>
               )}
               <span className="flex items-center gap-1.5">
-                <span className={cx("size-2 rounded-full", live ? "animate-pulse-dot bg-emerald-400" : "bg-white/50")} />
+                <span className={cx("size-2 rounded-full", live ? "animate-pulse-dot bg-emerald-500" : "bg-stone-300")} />
                 {live
                   ? `Clocked in now on ${index.get(live.subtaskId)?.name ?? "a subtask"}`
                   : lastWorked
                     ? `Last worked ${timeAgo(lastWorked, now)}`
                     : "Hasn't clocked in yet"}
               </span>
-            </span>
-          }
-        >
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
           {/* Quick actions */}
           {canAssign && (
-            <Button variant="primary" icon={Plus} onClick={() => setAssigning(true)}>
+            <Button size="sm" variant="primary" icon={Plus} onClick={() => setAssigning(true)}>
               Assign subtask
             </Button>
           )}
-          <Button variant="secondary" icon={Clock} onClick={() => openEntryForm({ memberId })}>
+          <Button size="sm" variant="secondary" icon={Clock} onClick={() => openEntryForm({ memberId })}>
             Log time
           </Button>
           {/* Manage: the same actions as on the Team list */}
@@ -274,7 +276,7 @@ export default function MemberProfile({ memberId }) {
             align="right"
             className="w-60"
             trigger={({ toggle, open }) => (
-              <Button variant="secondary" icon={Settings2} onClick={toggle} aria-expanded={open}>
+              <Button size="sm" variant="secondary" icon={Settings2} onClick={toggle} aria-expanded={open}>
                 Manage
               </Button>
             )}
@@ -309,17 +311,14 @@ export default function MemberProfile({ memberId }) {
               );
             }}
           </Popover>
-        </Hero>
+          </div>
+        </Card>
 
         {/* Hours in the chosen range */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-end gap-2">
             {range === "custom" && (
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-500">
-                <input type="date" aria-label="From" value={customFrom} max={customTo} onChange={(e) => e.target.value && setCustomFrom(e.target.value)} className={cx(inputClass, "!h-9 w-auto")} />
-                to
-                <input type="date" aria-label="To" value={customTo} min={customFrom} onChange={(e) => e.target.value && setCustomTo(e.target.value)} className={cx(inputClass, "!h-9 w-auto")} />
-              </span>
+              <DateRangePicker from={customFrom} to={customTo} onChange={([f, t]) => (setCustomFrom(f), setCustomTo(t))} />
             )}
             <Segmented label="Period" value={range} onChange={setRange} options={RANGES} size="sm" />
           </div>
@@ -330,7 +329,7 @@ export default function MemberProfile({ memberId }) {
         </div>
 
         {/* Last 14 days beside one tabbed card: where the time went, their subtasks, their latest clockings */}
-        <div className="grid gap-4 xl:grid-cols-[1.3fr_1fr]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.3fr_1fr]">
           {/* Clicking a month shows that month in the numbers above */}
           <HoursChart
             entries={mine}
@@ -341,7 +340,7 @@ export default function MemberProfile({ memberId }) {
             }}
           />
           <Card className="p-5">
-            <div className="mb-4">
+            <div className="mb-4 flex min-h-8 items-center">
               <Segmented
                 label="Show"
                 value={detailTab}
@@ -375,13 +374,13 @@ export default function MemberProfile({ memberId }) {
                   const due = dueInfo(s.due, isDone(s));
                   return (
                     <li key={s.id}>
-                      <button type="button" onClick={() => openItem(s.id)} className="group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-brand-50/70">
+                      <button type="button" onClick={() => openItem(s.id)} className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-stone-50">
                         <StatusIcon status={s.status} className="size-[18px] shrink-0" />
                         <span className="min-w-0 flex-1">
-                          <span className={cx("block truncate text-sm font-bold text-stone-800 group-hover:text-brand-700", isDone(s) && "!text-stone-400")}>
+                          <span className={cx("block truncate text-sm font-semibold text-stone-900", isDone(s) && "!text-stone-400")}>
                             <DoneName item={s}>{s.name}</DoneName>
                           </span>
-                          <span className="block truncate text-xs text-stone-400">{pathLabel(index, s.id).replaceAll(" / ", " › ")}</span>
+                          <ItemContext id={s.id} className="mt-1" />
                         </span>
                         {s.due && <span className={cx("shrink-0 text-xs font-semibold", due.tone === "danger" ? "text-red-600" : "text-stone-500")}>{due.label}</span>}
                       </button>
@@ -403,8 +402,8 @@ export default function MemberProfile({ memberId }) {
                     <li key={e.id}>
                       <button type="button" onClick={() => sub && openItem(sub.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-stone-800">{sub?.name ?? "Deleted subtask"}</span>
-                          <span className="block truncate text-xs text-stone-400">
+                          <span className="block truncate text-sm font-semibold text-stone-900">{sub?.name ?? "Deleted subtask"}</span>
+                          <span className="block truncate font-mono text-xs text-stone-500 tabular-nums">
                             {formatDate(e.start)} · {formatTime(e.start)}–{e.end ? formatTime(e.end) : "now"}
                             {e.source === "manual" && (
                               <>
@@ -414,7 +413,7 @@ export default function MemberProfile({ memberId }) {
                             )}
                           </span>
                         </span>
-                        <span className="shrink-0 text-sm font-bold text-stone-900 tabular-nums">
+                        <span className="shrink-0 font-mono text-xs font-bold text-stone-900 tabular-nums">
                           {e.end == null && <span className="mr-1.5 inline-block size-2 animate-pulse-dot rounded-full bg-emerald-500" />}
                           {formatHours(entrySeconds(e, now))}
                         </span>
@@ -436,7 +435,7 @@ export default function MemberProfile({ memberId }) {
 
       </div>
 
-      {assigning && <AddWizard kind="subtask" assignees={[member.id]} onClose={() => setAssigning(false)} toast={toast} />}
+      {assigning && <QuickAdd assignees={[member.id]} onClose={() => setAssigning(false)} />}
       {editing && <EditMember member={member} onClose={() => setEditing(false)} />}
     </AdminPage>
   );
@@ -480,13 +479,13 @@ function ShotsPreview({ member }) {
                 type="button"
                 disabled={!s}
                 onClick={() => s && navigate("screenshots", null, { member: member.id, date: toDateKey(s.takenAt) })}
-                className="group block w-full overflow-hidden rounded-xl bg-stone-100 text-left ring-1 ring-stone-900/5 transition hover:-translate-y-0.5 hover:shadow-soft"
+                className="relative block w-full overflow-hidden rounded-lg border border-[var(--line)] bg-stone-100 text-left shadow-sm transition-all hover:border-accent/50 hover:shadow-md"
               >
                 <span className={cx("relative block aspect-video bg-stone-200/70", !s && "animate-skeleton")}>
                   {s && urls.get(s.path) && <img src={urls.get(s.path)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
                 </span>
                 {s && (
-                  <span className="block px-2.5 py-1.5 text-[11px] font-semibold text-stone-500">
+                  <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white tabular-nums">
                     {formatDate(s.takenAt)} · {formatTime(s.takenAt)}
                   </span>
                 )}
@@ -506,22 +505,22 @@ function CompareCard({ name, mine, team }) {
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-3 bg-surface p-4">
       <div>
-        <p className="text-xs font-bold tracking-wide text-stone-600 uppercase">{name} · per day</p>
-        <p className="text-3xl font-black tracking-tight text-stone-900 tabular-nums">
+        <p className="text-xs text-stone-500">{name} · per day</p>
+        <p className="mt-1.5 font-mono text-xl font-bold tracking-tight text-stone-900 tabular-nums">
           <CountUp text={formatHours(mine)} />
         </p>
       </div>
       <span
         className={cx(
-          "rounded-full px-3 py-1 text-sm font-extrabold tabular-nums",
-          flat ? "bg-stone-100 text-stone-600" : diff > 0 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800",
+          "rounded-md border px-2 py-0.5 font-mono text-xs font-medium tabular-nums",
+          flat ? "border-stone-200 bg-stone-100 text-stone-600" : diff > 0 ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-700" : "border-amber-400/20 bg-amber-400/10 text-amber-800",
         )}
       >
         {flat ? "=" : `${diff > 0 ? "+" : "−"}${formatHours(Math.abs(diff))}`}
       </span>
       <div>
-        <p className="text-xs font-bold tracking-wide text-stone-600 uppercase">Team · per day</p>
-        <p className="text-3xl font-black tracking-tight text-stone-400 tabular-nums">
+        <p className="text-xs text-stone-500">Team · per day</p>
+        <p className="mt-1.5 font-mono text-xl font-bold tracking-tight text-stone-500 tabular-nums">
           <CountUp text={formatHours(team)} />
         </p>
       </div>
@@ -573,7 +572,7 @@ function HoursChart({ entries, onPick }) {
         </div>
       </SectionTitle>
 
-      <div key={`${span}-${customFrom}-${customTo}`} className="flex h-48 items-end gap-3 border-b border-stone-200 sm:gap-6">
+      <div key={`${span}-${customFrom}-${customTo}`} className="mt-7 flex h-40 items-end gap-3 sm:gap-6">
         {months.map((m, i) => {
           const current = m.start === thisMonth;
           return (
@@ -584,14 +583,15 @@ function HoursChart({ entries, onPick }) {
               aria-label={`${formatDate(m.start, { month: "long", year: "numeric" })}: ${formatHours(m.secs)}`}
               className="group relative h-full min-w-0 flex-1 outline-none"
             >
+              <span aria-hidden="true" className="absolute inset-0 mx-auto w-3 rounded-full bg-zinc-200/60 dark:bg-zinc-800/60" />
               <span
                 className={cx(
-                  "absolute inset-x-0 bottom-0 mx-auto w-full max-w-16 origin-bottom animate-grow-y rounded-t-md transition group-hover:brightness-110 group-focus-visible:ring-2 group-focus-visible:ring-brand-300",
-                  current ? "bg-brand-300" : "bg-brand-500",
+                  "absolute inset-x-0 bottom-0 mx-auto w-3 origin-bottom animate-grow-y rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-stone-400",
+                  current ? "bg-accent" : "bg-zinc-400 group-hover:bg-zinc-500 dark:bg-zinc-600 dark:group-hover:bg-zinc-500",
                 )}
-                style={{ height: m.secs ? `${Math.max(2, (m.secs / top) * 100)}%` : "2px", animationDelay: `${i * 60}ms` }}
+                style={{ height: m.secs ? `max(${(m.secs / top) * 100}%, 12px)` : "0px", animationDelay: `${i * 60}ms` }}
               />
-              <span className="absolute inset-x-0 text-center text-sm font-extrabold text-stone-800 tabular-nums" style={{ bottom: `calc(${(m.secs / top) * 100}% + 4px)` }}>
+              <span className="absolute inset-x-0 bottom-full mb-2 truncate text-center font-mono text-xs font-bold text-stone-900 tabular-nums">
                 {formatHours(m.secs)}
               </span>
             </button>
@@ -600,7 +600,7 @@ function HoursChart({ entries, onPick }) {
       </div>
       <div className="mt-2 flex gap-3 sm:gap-6">
         {months.map((m) => (
-          <span key={m.start} className={cx("min-w-0 flex-1 truncate text-center text-xs font-bold", m.start === thisMonth ? "text-brand-600" : "text-stone-500")}>
+          <span key={m.start} className={cx("min-w-0 flex-1 truncate text-center font-mono text-xs", m.start === thisMonth ? "font-medium text-stone-900" : "text-stone-500")}>
             {formatDate(m.start, { month: "short", ...(months.length > 1 && new Date(m.start).getMonth() === 0 && { year: "numeric" }) })}
           </span>
         ))}

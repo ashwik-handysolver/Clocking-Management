@@ -138,7 +138,11 @@ export async function pushChanges(prev, next) {
   for (const item of [...items.added].sort(byRank)) check(await supabase.from("items").insert(itemTo(item)));
   await updateEach("items", items.changed, itemTo);
 
-  await updateEach("time_entries", entries.changed, entryTo); // e.g. the previous timer stops first
+  // e.g. the previous timer stops first. Only the columns that changed: a tab with an old copy of the row
+  // mustn't write back, say, an old note when it stops the timer.
+  const before = new Map(prev.entries.map((e) => [e.id, entryTo(e)]));
+  const changedOnly = (e) => Object.fromEntries(Object.entries(entryTo(e)).filter(([k, v]) => v !== before.get(e.id)[k]));
+  await updateEach("time_entries", entries.changed.filter((e) => Object.keys(changedOnly(e)).length), changedOnly);
   if (entries.added.length) check(await supabase.from("time_entries").insert(entries.added.map(entryTo)));
   if (entries.removed.length) await deleteAll("time_entries", entries.removed);
 
@@ -147,6 +151,18 @@ export async function pushChanges(prev, next) {
 
   if (activity.length) check(await supabase.from("activity").insert(activity.map(activityTo)));
   if (audit.length) check(await supabase.from("audit_log").insert(audit.map(auditTo)));
+}
+
+/** Whether members may write notes yet (docs/member-notes.sql has been run). */
+export async function memberNotesEnabled() {
+  const { data, error } = await supabase.rpc("member_notes_enabled");
+  return !error && data === true;
+}
+
+/** Save a clocking's note, and make sure the database kept it: its guard puts back notes it doesn't allow, without an error. */
+export async function saveEntryNote(id, note) {
+  const rows = check(await supabase.from("time_entries").update({ note }).eq("id", id).select("note"));
+  if (rows[0]?.note !== note) throw new Error("the note wasn't saved");
 }
 
 /** Calls `onChange` whenever any table changes (Supabase Realtime over a WebSocket). Returns an unsubscribe function. */
@@ -193,6 +209,18 @@ export async function listSnapshots({ memberId, from, to, limit = 2000 } = {}) {
   if (from) q = q.gte("taken_at", iso(from));
   if (to) q = q.lt("taken_at", iso(to));
   return check(await q).map((r) => ({ id: r.id, memberId: r.member_id, entryId: r.entry_id, takenAt: ms(r.taken_at), path: r.storage_path }));
+}
+
+/** One clocking's screenshots, oldest first. */
+export async function listEntrySnapshots(entryId) {
+  const rows = check(await supabase.from("snapshots").select("*").eq("entry_id", entryId).order("taken_at"));
+  return rows.map((r) => ({ id: r.id, memberId: r.member_id, entryId: r.entry_id, takenAt: ms(r.taken_at), path: r.storage_path }));
+}
+
+/** The newest screenshots taken during these clockings, newest first. */
+export async function latestSnapshotsFor(entryIds, limit) {
+  const rows = check(await supabase.from("snapshots").select("*").in("entry_id", entryIds).order("taken_at", { ascending: false }).limit(limit));
+  return rows.map((r) => ({ id: r.id, memberId: r.member_id, entryId: r.entry_id, takenAt: ms(r.taken_at), path: r.storage_path }));
 }
 
 /** Short-lived links to view the images (the bucket is private). Returns Map(path → url). */

@@ -2,16 +2,19 @@ import { useMemo, useState } from "react";
 import { BadgeDollarSign, ChevronDown, CircleSlash, Clock, Download, FileBarChart, Folder, Users } from "lucide-react";
 import { useNow } from "../../hooks/useNow";
 import { openItem } from "../../lib/router";
-import { addDays, decimalHours, formatHours, formatTime, fromDateKey, startOfWeek, toDateKey } from "../../lib/time";
+import { addDays, decimalHours, formatDate, formatHours, formatTime, fromDateKey, startOfWeek, toDateKey } from "../../lib/time";
 import { BILLING_LABEL, ancestry, entryBilling, entrySeconds, workingMembers } from "../../store/model";
 import { useStore } from "../../store/store";
 import { useDialogs } from "../dialogs";
-import { Avatar, AvatarStack, Button, Card, EmptyState, Field, IconChip, Modal, Select, cx, inputClass } from "../ui";
+import { Avatar, AvatarStack, Button, Card, EmptyState, Field, Modal, Select, cx } from "../ui";
+import ClientCyclesCard from "../work/ClientCyclesCard";
+import DateRangePicker from "../DateRangePicker";
+import { StatStrip, StatTile } from "../work/DashboardParts";
 import { AdminPage, Segmented } from "./AdminPage";
 
 /*
  * Reports (admin): who worked how long on what, for a client, billing type, member and period.
- * Breaks down by team member (â†’ their tasks) or by project (â†’ tasks).
+ * Breaks down by team member (→ their tasks) or by project (→ tasks).
  * The CSV export carries billable hours only; non-billable time is shown on screen, never exported.
  */
 
@@ -19,8 +22,15 @@ export default function Reports() {
   return (
     <AdminPage title="Reports">
       <Report />
+      <Cycles />
     </AdminPage>
   );
+}
+
+function Cycles() {
+  const { teamEntries } = useStore();
+  const now = useNow(teamEntries.some((e) => e.end == null), 60_000);
+  return <ClientCyclesCard entries={teamEntries} now={now} />;
 }
 
 /* ---------- Filters and data ---------- */
@@ -252,16 +262,13 @@ function Report() {
             <Select value={memberId} onChange={(e) => setMemberId(e.target.value)} options={[{ value: "", label: "Everyone" }, ...team.map((m) => ({ value: m.id, label: m.name }))]} />
           </Field>
         </div>
-        <div className="mt-3 flex flex-wrap items-end gap-3">
-          <Segmented label="Period" value={period} onChange={setPeriod} options={PERIODS} />
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Segmented size="sm" label="Period" value={period} onChange={setPeriod} options={PERIODS} />
           {period === "custom" ? (
-            <div className="flex gap-2">
-              <input type="date" aria-label="From" value={custom[0]} max={custom[1]} onChange={(e) => setCustom(([, b]) => [e.target.value, b])} className={cx(inputClass, "!h-9 w-40 text-sm")} />
-              <input type="date" aria-label="To" value={custom[1]} min={custom[0]} onChange={(e) => setCustom(([a]) => [a, e.target.value])} className={cx(inputClass, "!h-9 w-40 text-sm")} />
-            </div>
+            <DateRangePicker from={custom[0]} to={custom[1]} onChange={setCustom} />
           ) : (
-            <span className="pb-2 text-xs text-stone-400">
-              {fromKey} to {toKey}
+            <span className="font-mono text-xs text-stone-500 tabular-nums">
+              {formatDate(fromKey)} – {formatDate(toKey)}
             </span>
           )}
           <Button
@@ -294,17 +301,18 @@ function Report() {
         </Card>
       ) : (
         <>
-          <div className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-4">
-            <Tile icon={Clock} tone="brand" label="Total hours" value={formatHours(sum.secs)} sub={`${sum.count} clocking${sum.count === 1 ? "" : "s"}`} />
-            <Tile icon={BadgeDollarSign} tone="violet" label="Billable" value={formatHours(sum.billable)} sub={sum.secs ? `${Math.round((sum.billable / sum.secs) * 100)}% of hours` : ""} />
-            <Tile icon={CircleSlash} tone="stone" label="Non-billable" value={formatHours(sum.non)} sub="Shown here only, not exported" />
-            <Tile icon={Users} tone="emerald" label="Team members" value={new Set(lines.map((l) => l.member?.id)).size} sub="With time in this report" />
-          </div>
+          <StatStrip className="@lg:grid-cols-2 @4xl:grid-cols-4">
+            <StatTile bare icon={Clock} tone="brand" label="Total hours" value={formatHours(sum.secs)} sub={`${sum.count} clocking${sum.count === 1 ? "" : "s"}`} />
+            <StatTile bare icon={BadgeDollarSign} tone="violet" label="Billable" value={formatHours(sum.billable)} sub={sum.secs ? `${Math.round((sum.billable / sum.secs) * 100)}% of hours` : ""} />
+            <StatTile bare icon={CircleSlash} tone="stone" label="Non-billable" value={formatHours(sum.non)} sub="Shown here only, not exported" />
+            <StatTile bare icon={Users} tone="emerald" label="Team members" value={new Set(lines.map((l) => l.member?.id)).size} sub="With time in this report" />
+          </StatStrip>
 
           <Card className="p-4 @md:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-extrabold text-stone-900">Breakdown</h2>
+              <h2 className="text-sm font-semibold tracking-tight text-heading">Breakdown</h2>
               <Segmented
+                size="sm"
                 label="Group by"
                 value={by}
                 onChange={setBy}
@@ -327,22 +335,9 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const BILLING_FILTER_LABEL ={ all: "All billing types", billable: "Billable only", "non-billable": "Non-billable only" };
 
-function Tile({ icon, tone, label, value, sub }) {
-  return (
-    <Card className="flex items-center gap-3 p-4">
-      <IconChip icon={icon} tone={tone} />
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-stone-500">{label}</p>
-        <p className="truncate text-2xl font-extrabold tracking-tight text-stone-900 tabular-nums">{value}</p>
-        {sub && <p className="truncate text-xs text-stone-500">{sub}</p>}
-      </div>
-    </Card>
-  );
-}
-
 function Legend() {
   return (
-    <div className="mb-3 flex gap-4 text-xs font-semibold text-stone-500">
+    <div className="mb-3 flex gap-4 text-xs text-stone-500">
       <span className="flex items-center gap-1.5">
         <span className="size-2.5 rounded-sm bg-chart-billable" /> Billable
       </span>
@@ -356,7 +351,7 @@ function Legend() {
 /** Billable / non-billable split as one bar, scaled to `max`. */
 function SplitBar({ billable, non, max, title }) {
   return (
-    <div className="flex h-2 gap-[2px] overflow-hidden rounded-full bg-stone-100" title={title}>
+    <div className="flex h-2 gap-[2px] overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800" title={title}>
       {billable > 0 && <div className="h-full bg-chart-billable" style={{ width: `${(billable / max) * 100}%` }} />}
       {non > 0 && <div className="h-full bg-chart-non" style={{ width: `${(non / max) * 100}%` }} />}
     </div>
@@ -367,8 +362,8 @@ function BillingTag({ billing }) {
   return (
     <span
       className={cx(
-        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap",
-        billing === "billable" ? "bg-brand-50 text-brand-700" : billing === "mixed" ? "bg-amber-50 text-amber-700" : "bg-stone-100 text-stone-600",
+        "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        billing === "billable" ? "bg-stone-100 text-stone-800" : billing === "mixed" ? "bg-amber-50 text-amber-700" : "bg-stone-100 text-stone-600",
       )}
     >
       {billing === "mixed" ? "Mixed" : BILLING_LABEL[billing]}
@@ -382,9 +377,10 @@ const billingOfGroup = (g) => (g.billable && g.non ? "mixed" : g.billable ? "bil
 /** Numbers column shared by every breakdown row. */
 function Figures({ g }) {
   return (
-    <span className="flex shrink-0 items-baseline gap-3 text-right tabular-nums">
-      <span className="hidden w-28 text-xs whitespace-nowrap text-stone-500 @lg:block">{formatHours(g.billable)} billable</span>
-      <span className="w-16 text-sm font-extrabold text-stone-900">{formatHours(g.secs)}</span>    </span>
+    <span className="flex shrink-0 items-baseline gap-3 text-right font-mono tabular-nums">
+      <span className="hidden w-32 text-xs whitespace-nowrap text-stone-500 @lg:block">{formatHours(g.billable)} billable</span>
+      <span className="w-20 text-xs font-bold whitespace-nowrap text-stone-900">{formatHours(g.secs)}</span>
+    </span>
   );
 }
 

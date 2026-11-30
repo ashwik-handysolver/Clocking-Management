@@ -85,7 +85,7 @@ export default function ClientAccessDialog({ client, onClose }) {
         </form>
         {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-        <div className="flex items-center gap-2 rounded-2xl bg-stone-50 px-3 py-2.5 text-xs text-stone-600 ring-1 ring-stone-900/5">
+        <div className="flex items-center gap-2 rounded-lg bg-stone-100 px-3 py-2.5 text-xs text-stone-600">
           <span className="min-w-0 flex-1">
             They sign up at <span className="font-bold text-stone-800">{appUrl}</span> with that email.
           </span>

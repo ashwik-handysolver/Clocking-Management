@@ -140,7 +140,7 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
 
       <div className="relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-surface shadow-float ring-1 ring-stone-900/5 md:grid-cols-[1.05fr_1fr]">
         {/* Brand panel (wide screens) */}
-        <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-orange-700 p-9 text-white md:flex md:flex-col">
+        <aside className="brand-fixed relative hidden overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-orange-700 p-9 text-white md:flex md:flex-col">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.12)_1px,transparent_1px)] [background-size:18px_18px]" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[40px] border-white/10" />
           <div className="relative flex items-center gap-3">
@@ -190,7 +190,7 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
                   onClick={() => switchMode(key)}
                   className={cx(
                     "rounded-xl py-2 text-sm font-bold transition-colors",
-                    mode === key ? "bg-surface text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800",
+                    mode === key ? "tab-on bg-surface text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800",
                   )}
                 >
                   {label}

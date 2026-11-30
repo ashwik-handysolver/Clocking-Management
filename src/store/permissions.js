@@ -13,6 +13,13 @@ export const canSeeEntry = (user, entry) => isAdmin(user) || entry.memberId === 
 /** Only the admin edits or deletes time (anyone's; every change is recorded). Team members only start and stop their timer. */
 export const canEditEntry = (user) => isAdmin(user);
 
+/**
+ * Your own clocking's note: while it runs and for 12 hours after (docs/member-notes.sql applies the same rule
+ * in the database). Nothing else about it can be changed this way.
+ */
+export const canWriteNote = (user, entry, now = Date.now()) =>
+  entry?.memberId === user.id && (isAdmin(user) || entry.end == null || now - entry.end < 12 * 3600_000);
+
 /** Only the admin stops someone else's running timer (e.g. they forgot to clock out). */
 export const canStopOthersTimer = (user) => isAdmin(user);
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Crown, Pencil, RotateCcw, Trash, UserMinus, Users } from "lucide-react";
+import { ChevronDown, Crown, Pencil, RotateCcw, Trash, UserMinus, Users } from "lucide-react";
 import { formatHours, startOfDay } from "../../lib/time";
 import { navigate, useRoute } from "../../lib/router";
 import { supabase } from "../../lib/supabase";
@@ -10,6 +10,7 @@ import { useStore } from "../../store/store";
 import { useDialogs } from "../dialogs";
 import { Avatar, Button, Card, EmptyState, Field, Modal, cx, inputClass } from "../ui";
 import { AdminPage } from "./AdminPage";
+import ItemMenu from "../work/ItemMenu";
 import MemberProfile from "./MemberProfile";
 
 /** Same-screen alerts per person in the last 30 days: Map(memberId → count). Empty until loaded. */
@@ -42,7 +43,9 @@ export const sortedTeam = (members) => members.filter((m) => !m.removedAt).sort(
 /** Team (admin): the member list, or one member's profile at #/team/<memberId>. */
 export default function TeamPage() {
   const { id } = useRoute();
-  return id ? <MemberProfile memberId={id} /> : <TeamList />;
+  const { memberById } = useStore();
+  // Keyed on whether they exist, so the page starts fresh after a link to someone deleted
+  return id ? <MemberProfile key={String(memberById.has(id))} memberId={id} /> : <TeamList />;
 }
 
 function TeamList() {
@@ -163,9 +166,9 @@ export function useMemberActions() {
 function TeamListView({ active, removed, adminCount, statsFor, showRemoved, setShowRemoved, editing, setEditing, askRemove, askDelete, allowBack, me }) {
   return (
     <AdminPage title="Team">
-      <Card className="p-4 @md:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-bold text-stone-700">
+      <Card className="overflow-hidden">
+        <div className="border-b border-[var(--line)] bg-stone-50 px-4 py-1.5">
+          <p className="text-xs font-medium text-stone-600">
             {active.length} {active.length === 1 ? "person" : "people"}
           </p>
         </div>
@@ -173,28 +176,28 @@ function TeamListView({ active, removed, adminCount, statsFor, showRemoved, setS
         {!active.length ? (
           <EmptyState icon={Users} title="No team members yet" />
         ) : (
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-stone-200/60">
             {active.map((m) => {
               const s = statsFor(m);
               const self = m.id === me.id;
               return (
-                <li key={m.id} className="flex flex-wrap items-center gap-3 py-3 @xl:flex-nowrap">
+                <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 transition-colors hover:bg-stone-50 @xl:flex-nowrap">
                   {/* Name and picture open their profile */}
                   <button
                     type="button"
                     onClick={() => navigate("team", m.id)}
-                    className="group -m-1.5 flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-1.5 text-left transition hover:bg-brand-50/70"
+                    className="flex min-w-0 flex-1 basis-52 items-center gap-3 text-left"
                   >
                   <span className="relative">
                     <Avatar member={m} />
                     {s.live && <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-surface" title="Clocked in" />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 truncate text-sm font-bold text-stone-900">
+                    <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-stone-900">
                       {m.name}
                       {self && <span className="font-medium text-stone-400">(you)</span>}
                       {m.isAdmin && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 ring-1 ring-brand-100">
+                        <span className="inline-flex items-center gap-1 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-700">
                           <Crown className="size-3" /> Admin
                         </span>
                       )}
@@ -203,45 +206,31 @@ function TeamListView({ active, removed, adminCount, statsFor, showRemoved, setS
                       {m.role || "No role set"} · {m.email}
                     </p>
                   </div>
-                  <ChevronRight className="size-4 shrink-0 text-stone-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500" />
                   </button>
-                  <div className="flex items-center gap-4 text-right text-xs">
+                  <div className="grid shrink-0 grid-cols-[5.5rem_3.5rem_6rem] gap-2 text-right text-xs">
                     <span>
-                      <span className="block font-extrabold text-stone-900 tabular-nums">{formatHours(s.hours)}</span>
-                      <span className="text-stone-400">this month</span>
+                      <span className="block font-mono font-bold text-stone-900 tabular-nums">{formatHours(s.hours)}</span>
+                      <span className="text-stone-500">this month</span>
                     </span>
                     <span>
-                      <span className="block font-extrabold text-stone-900 tabular-nums">{s.open}</span>
-                      <span className="text-stone-400">open</span>
+                      <span className="block font-mono font-bold text-stone-900 tabular-nums">{s.open}</span>
+                      <span className="text-stone-500">open</span>
                     </span>
                     {/* Same-screen alerts: their screenshots showed the same screen for 10+ minutes */}
                     <span title="Last 30 days">
-                      <span className={cx("block font-extrabold tabular-nums", s.alerts ? "text-amber-600" : "text-stone-900")}>{s.alerts}</span>
-                      <span className="text-stone-400">same screen</span>
+                      <span className={cx("block font-mono font-bold tabular-nums", s.alerts ? "text-amber-600" : "text-stone-900")}>{s.alerts}</span>
+                      <span className="text-stone-500">same screen</span>
                     </span>
                   </div>
-                  <div className="flex shrink-0 gap-1">
-                    <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditing(m)}>
-                      Edit
-                    </Button>
-                    {!m.isAdmin && !self && (
-                      <Button size="sm" variant="ghost" icon={UserMinus} onClick={() => askRemove(m)} title="Stop their access, keep their past time">
-                        Remove
-                      </Button>
-                    )}
-                    {/* Team members can be deleted; an admin only deletes their own account (and not if they're the last admin). */}
-                    {(!m.isAdmin || (self && adminCount > 1)) && (
-                      <Button
-                        size="sm"
-                        variant="dangerGhost"
-                        iconOnly
-                        icon={Trash}
-                        aria-label={self ? "Delete your account" : `Delete ${m.name}'s account`}
-                        title={self ? "Delete your own account permanently" : "Delete account (and their time) permanently"}
-                        onClick={() => askDelete(m)}
-                      />
-                    )}
-                  </div>
+                  <ItemMenu
+                    label={`${m.name}: actions`}
+                    actions={[
+                      { icon: Pencil, label: "Edit", onClick: () => setEditing(m) },
+                      { icon: UserMinus, label: "Remove", onClick: () => askRemove(m), hidden: m.isAdmin || self },
+                      // Team members can be deleted; an admin only deletes their own account (and not if they're the last admin).
+                      { icon: Trash, label: self ? "Delete my account" : "Delete account", danger: true, onClick: () => askDelete(m), hidden: m.isAdmin && !(self && adminCount > 1) },
+                    ]}
+                  />
                 </li>
               );
             })}
@@ -250,9 +239,9 @@ function TeamListView({ active, removed, adminCount, statsFor, showRemoved, setS
       </Card>
 
       {removed.length > 0 && (
-        <Card className="p-4 @md:p-5">
+        <Card className="p-4">
           <button type="button" onClick={() => setShowRemoved((v) => !v)} aria-expanded={showRemoved} className="flex w-full items-center justify-between gap-2 text-left">
-            <span className="text-sm font-bold text-stone-700">Removed ({removed.length})</span>
+            <span className="text-sm font-medium text-stone-700">Removed ({removed.length})</span>
             <ChevronDown className={cx("size-4 text-stone-400 transition-transform", showRemoved && "rotate-180")} />
           </button>
           {showRemoved && (
@@ -318,7 +307,7 @@ export function EditMember({ member, onClose }) {
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3 rounded-2xl bg-stone-50 p-3">
+        <div className="flex items-center gap-3 rounded-lg bg-stone-50 p-3">
           <Avatar member={{ ...member, name: name || member.name, color }} size="lg" />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-stone-900">{name || "—"}</p>
@@ -345,7 +334,7 @@ export function EditMember({ member, onClose }) {
                 aria-checked={admin === value}
                 disabled={self}
                 onClick={() => setAdmin(value)}
-                className={cx("rounded-xl px-3 py-2 text-left transition disabled:cursor-not-allowed", admin === value ? "bg-surface shadow-sm" : "hover:bg-white/60")}
+                className={cx("rounded-xl px-3 py-2 text-left transition disabled:cursor-not-allowed", admin === value ? "tab-on bg-surface shadow-sm" : "hover:bg-white/60")}
               >
                 <span className={cx("block text-sm font-bold", admin === value ? "text-stone-900" : "text-stone-500")}>{label}</span>
                 <span className="block text-[11px] text-stone-400">{sub}</span>
