@@ -150,7 +150,6 @@ export default function ChildrenList({ item, billing, seconds, focusId = null, h
                       <Avatar member={memberById.get(c.createdBy)} size="sm" />
                     </span>
                   )}
-                  {inline && (
                   <DonePop item={c}>
                     <PillSelect
                       label="Status"
@@ -161,7 +160,6 @@ export default function ChildrenList({ item, billing, seconds, focusId = null, h
                       onChange={(status) => actions.updateItem(c.id, { status })}
                     />
                   </DonePop>
-                  )}
                 </>
               ) : (
                 <ProgressRing value={prog.pct} tone="green" size={40} stroke={4} />

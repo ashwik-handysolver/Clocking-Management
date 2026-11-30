@@ -5,14 +5,14 @@ import {
 import { navigate, openItem } from "../../lib/router";
 import { shortDate } from "../../lib/time";
 import {
-  TYPE_LABEL, ancestry, descendants, isDone, rollupSeconds,
+  TYPE_LABEL, ancestry, descendants, isDone, rollupSeconds, statusChoices,
 } from "../../store/model";
-import { canArchive, canCreate, canDeleteItem, canEditDetails, isAdmin } from "../../store/permissions";
+import { canArchive, canChangeStatus, canCreate, canDeleteItem, canEditDetails, isAdmin } from "../../store/permissions";
 import { useStore } from "../../store/store";
 import { useDialogs } from "../dialogs";
 import { TYPE_ICON } from "../ItemForm";
-import { Avatar, Button, Card, cx } from "../ui";
-import { DoneName } from "../motion";
+import { Avatar, Button, Card, PillSelect, STATUS_STYLE, cx } from "../ui";
+import { DoneName, DonePop } from "../motion";
 import ChildrenList from "./ChildrenList";
 import { RichDescription } from "../Attachments";
 import ClientAccessDialog from "../admin/ClientAccessDialog";
@@ -125,6 +125,16 @@ export default function ItemDetail({ item, projectId = null, billing = "billable
             <div className="flex shrink-0 items-center gap-2">
               {item.type === "task" && (
                 <>
+                  <DonePop item={item}>
+                    <PillSelect
+                      label="Status"
+                      readOnly={!canChangeStatus(me, item)}
+                      value={item.status}
+                      options={statusChoices(item.status)}
+                      styleFor={(s) => STATUS_STYLE[s]?.pill}
+                      onChange={(status) => actions.updateItem(item.id, { status })}
+                    />
+                  </DonePop>
                   {canCreate(me, "subtask") && (
                     <Button size="sm" variant="soft" iconOnly icon={Plus} aria-label="Add subtask" title="Add subtask" onClick={() => setAddingSubtask(true)} />
                   )}

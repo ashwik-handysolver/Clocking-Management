@@ -319,9 +319,9 @@ export default function ItemForm({ id, type: initialType = "client", contextId, 
                 <input value={autoPersonLabel} disabled className={inputClass} />
               </Field>
             )}
-            {type !== "task" && <Field label="Status">
+            <Field label="Status">
               <Select value={values.status} onChange={set("status")} options={statusChoices(editing?.status)} />
-            </Field>}
+            </Field>
             <Field label="Due date" error={errors.due} hint={dueHint}>
               {dueInput}
             </Field>
