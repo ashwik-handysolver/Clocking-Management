@@ -379,3 +379,15 @@ export async function attachmentUrls(paths) {
   if (error) throw error;
   return new Map(data.filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
 }
+
+/** The hours someone set for a month (null: none): a personal setting on their own sign-in account. */
+export async function loadMonthHours() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  return Number(data.user.user_metadata?.month_hours) || null;
+}
+
+export async function saveMonthHours(hours) {
+  const { error } = await supabase.auth.updateUser({ data: { month_hours: hours } });
+  if (error) throw error;
+}

@@ -12,7 +12,8 @@ import GreetingHeader from "./dashboard/GreetingHeader";
 import HoursChart from "./dashboard/HoursChart";
 import MonthTarget from "./dashboard/MonthTarget";
 import RecentSessions from "./dashboard/RecentSessions";
-import { secondsBetween, workdayStreak } from "./dashboard/metrics";
+import { monthProgress, secondsBetween, workdayStreak } from "./dashboard/metrics";
+import { useMonthHours } from "./dashboard/useMonthHours";
 
 /** The admin gets the team overview; everyone else sees their own time. */
 export default function Dashboard() {
@@ -29,18 +30,21 @@ function PersonalDashboard() {
   const today = secondsBetween(entries, startOfDay(now), now + 1, now);
   const streak = useMemo(() => workdayStreak(entries, holidays, now), [entries, holidays, now]);
 
+  const [hours, setHours] = useMonthHours(me.authUserId);
+  const month = monthProgress(entries, holidays, me.createdAt, hours, now);
+
   return (
     <div ref={revealRef} className="calm reveal @container space-y-4">
       <GreetingHeader today={today} streak={streak} />
 
       <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <div className="flex flex-col gap-4">
-          <HoursChart entries={entries} now={now} />
+          <HoursChart entries={entries} target={month.perDay} now={now} />
           <DayRibbon entries={entries} now={now} />
           <BillingCaps holidays={holidays} now={now} />
         </div>
         <div className="flex flex-col gap-4">
-          <MonthTarget entries={entries} holidays={holidays} joinedAt={me.createdAt} now={now} />
+          <MonthTarget progress={month} hours={hours} onSave={setHours} now={now} />
           <ContinueWork entries={entries} now={now} />
         </div>
       </div>

@@ -5,10 +5,11 @@ import { useStore } from "../../../store/store";
 import { Segmented } from "../../admin/AdminPage";
 import DateRangePicker from "../../DateRangePicker";
 import { cx } from "../../ui";
-import { TARGET_HOURS, daySlots, daySummary } from "./metrics";
+import { daySlots, daySummary } from "./metrics";
 import Section from "./Section";
 
 const PLOT = "h-40";
+const MIN_TOP = 8; // hours: the shortest the scale gets
 const ARROW = "grid size-8 place-items-center rounded-lg text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-900 disabled:pointer-events-none disabled:opacity-30";
 
 /** The period on show: { first, last, title }. */
@@ -28,8 +29,8 @@ function periodOf(mode, offset, from, to, now) {
   return { first, last, title: from === to ? formatDate(first, { weekday: "long", day: "numeric", month: "short" }) : `${formatDate(first)} – ${formatDate(last)}` };
 }
 
-/** Hours per working day. Grey bars; today's is the one in orange. */
-export default function HoursChart({ entries, now }) {
+/** Hours per working day. Grey bars; today's is the one in orange. `target`: hours a day, 0 for no line. */
+export default function HoursChart({ entries, target, now }) {
   const { allIndex } = useStore();
   const [mode, setMode] = useState("week"); // week | month | custom
   const [offset, setOffset] = useState(0); // weeks or months back from the current one
@@ -43,9 +44,9 @@ export default function HoursChart({ entries, now }) {
   const days = slots.map((s) => daySummary(entries, allIndex, s.start, now));
   const today = startOfDay(now);
   const total = days.reduce((sum, d) => sum + d.seconds, 0);
-  // Fixed scale: at least the 8h target, rounded up to an even number of hours, so the
+  // Fixed scale: at least 8h (or the target), rounded up to an even number of hours, so the
   // same bar height means the same hours from one period to the next.
-  const top = Math.max(TARGET_HOURS, Math.ceil(Math.max(0, ...days.map((d) => d.seconds)) / 3600 / 2) * 2);
+  const top = Math.max(MIN_TOP, Math.ceil(Math.max(target, ...days.map((d) => d.seconds)) / 3600 / 2) * 2);
   const ticks = [0, top / 4, top / 2, (top * 3) / 4, top];
   const many = slots.length > 10;
   const gap = many ? "gap-0.5 sm:gap-1" : "gap-2 sm:gap-4";
@@ -98,11 +99,13 @@ export default function HoursChart({ entries, now }) {
             ))}
           </div>
           <div className="relative min-w-0 flex-1">
-            <div aria-hidden="true" className={cx("pointer-events-none absolute inset-x-0 top-0", PLOT)}>
-              <div className="absolute inset-x-0 border-t border-dashed border-target" style={{ bottom: `${(TARGET_HOURS / top) * 100}%` }}>
-                <span className="absolute -top-4 right-0 font-mono text-[11px] text-stone-400">Target {TARGET_HOURS}h</span>
+            {target > 0 && (
+              <div aria-hidden="true" className={cx("pointer-events-none absolute inset-x-0 top-0", PLOT)}>
+                <div className="absolute inset-x-0 border-t border-dashed border-target" style={{ bottom: `${(target / top) * 100}%` }}>
+                  <span className="absolute -top-4 right-0 font-mono text-[11px] text-stone-400">Target {+target.toFixed(1)}h</span>
+                </div>
               </div>
-            </div>
+            )}
             <div key={`${mode}${offset}${from}${to}`} className={cx("relative flex items-end", PLOT, gap)} onMouseLeave={() => setHover(null)}>
               {days.map((d, i) => {
                 const isToday = slots[i].start === today;

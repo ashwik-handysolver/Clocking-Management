@@ -1,7 +1,7 @@
 import { addDays, formatDate, startOfDay, toDateKey } from "../../../lib/time";
 import { entryBilling } from "../../../store/model";
 
-export const TARGET_HOURS = 8; // a full working day
+const DAY_HOURS = 8; // a workday, when someone hasn't set hours of their own
 const MAX_DAYS = 92; // a custom range is cut to about three months so the bars stay readable
 
 /** Seconds of `entries` that fall inside [from, to), clipping entries that cross the edges. */
@@ -61,10 +61,10 @@ export function workdayStreak(entries, holidays, now) {
 }
 
 /**
- * This month against its goal: 8h for every workday, counted from the day someone joined.
- * `diff` is seconds ahead of (or behind) the workdays already over; today only ever helps.
+ * This month against the hours someone set for it (null: 8h for each workday; undefined: still loading), spread evenly over its workdays,
+ * counted from the day they joined. `perDay` is a workday's share, in hours; `diff` is seconds ahead of (or behind) the workdays already over; today only ever helps.
  */
-export function monthProgress(entries, holidays, joinedAt, now) {
+export function monthProgress(entries, holidays, joinedAt, hours, now) {
   const d = new Date(now);
   const first = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   const next = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
@@ -77,8 +77,10 @@ export function monthProgress(entries, holidays, joinedAt, now) {
     if (day < today) pastDays++;
   }
   const logged = secondsBetween(entries, first, next, now);
-  const goal = goalDays * TARGET_HOURS * 3600;
-  const diff = logged - pastDays * TARGET_HOURS * 3600;
-  const todayGoal = isWorkday(today, holidays) ? TARGET_HOURS * 3600 : 0;
-  return { logged, goal, pct: goal ? Math.min(100, (logged / goal) * 100) : 0, diff, pace: diff < 0 ? "behind" : diff > todayGoal ? "ahead" : "on" };
+  if (hours === undefined) return { logged, goal: 0, perDay: 0, pct: 0, diff: 0, pace: null };
+  const goal = (hours ?? goalDays * DAY_HOURS) * 3600;
+  const perDay = hours === null ? DAY_HOURS : goalDays ? hours / goalDays : 0;
+  const diff = logged - pastDays * perDay * 3600;
+  const todayGoal = isWorkday(today, holidays) ? perDay * 3600 : 0;
+  return { logged, goal, perDay, pct: goal ? Math.min(100, (logged / goal) * 100) : 0, diff, pace: diff < -30 ? "behind" : diff > todayGoal ? "ahead" : "on" };
 }
