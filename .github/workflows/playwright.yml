@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/clockwork-playwright-automation
+      - main
   pull_request:
     branches:
       - feature/clockwork-playwright-automation
