@@ -33,32 +33,42 @@ test.describe('Clockwork My Work Tests', () => {
 
   });
 
-  test('TC_WORK_002 - Verify My Work tabs are accessible', async ({ page }) => {
+  
+test('TC_WORK_002 - Verify My Work tabs are accessible and selectable', async ({ page }) => {
 
-    await page.getByRole('link', { name: 'My work' }).click();
+  await page.getByRole('link', { name: 'My work' }).click();
 
-    const assignedToMe = page.getByRole('button', {
-      name: 'Assigned to me'
-    });
-
-    const assignedByMe = page.getByRole('button', {
-      name: 'Assigned by me'
-    });
-
-    const completed = page.getByRole('button', {
-      name: 'Completed'
-    });
-
-    await expect(assignedToMe).toBeVisible();
-    await expect(assignedByMe).toBeVisible();
-    await expect(completed).toBeVisible();
-
-    await assignedToMe.click();
-    await assignedByMe.click();
-    await completed.click();
-
-    await expect(completed).toBeVisible();
-
+  const assignedToMe = page.getByRole('button', {
+    name: 'Assigned to me'
   });
+
+  const assignedByMe = page.getByRole('button', {
+    name: 'Assigned by me'
+  });
+
+  const completed = page.getByRole('button', {
+    name: 'Completed'
+  });
+
+  // Verify all tabs are visible
+  await expect(assignedToMe).toBeVisible();
+  await expect(assignedByMe).toBeVisible();
+  await expect(completed).toBeVisible();
+
+  // Verify Assigned to me selection
+  await assignedToMe.click();
+  await expect(assignedToMe).toHaveAttribute('aria-pressed', 'true');
+  await expect(assignedByMe).toHaveAttribute('aria-pressed', 'false');
+  await expect(completed).toHaveAttribute('aria-pressed', 'false');
+
+  // Verify Assigned by me selection
+  await assignedByMe.click();
+  await expect(assignedByMe).toHaveAttribute('aria-pressed', 'true');
+
+  // Verify Completed selection
+  await completed.click();
+  await expect(completed).toHaveAttribute('aria-pressed', 'true');
+
+});
 
 });
