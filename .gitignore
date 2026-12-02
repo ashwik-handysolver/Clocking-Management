@@ -4,3 +4,6 @@ dist
 .env.local
 
 *.local.md
+.env.test
+playwright-report/
+test-results/
