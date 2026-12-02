@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabase";
+import { supabase, toServerMs, fromServerMs } from "../lib/supabase";
 
 /*
  * Supabase <-> app data. The app works with camelCase objects and millisecond timestamps;
@@ -43,11 +43,11 @@ const itemTo = (i) => ({
 });
 
 const entryFrom = (r) => ({
-  id: r.id, subtaskId: r.subtask_id, memberId: r.member_id, start: ms(r.start_at), end: ms(r.end_at), note: r.note, source: r.source,
+  id: r.id, subtaskId: r.subtask_id, memberId: r.member_id, start: fromServerMs(ms(r.start_at)), end: fromServerMs(ms(r.end_at)), note: r.note, source: r.source,
   billing: r.billing ?? undefined, screenCapture: r.screen_capture, loggedBy: r.logged_by ?? undefined,
 });
 const entryTo = (e) => ({
-  id: e.id, subtask_id: e.subtaskId, member_id: e.memberId, start_at: iso(e.start), end_at: iso(e.end), note: e.note ?? "",
+  id: e.id, subtask_id: e.subtaskId, member_id: e.memberId, start_at: iso(toServerMs(e.start)), end_at: iso(toServerMs(e.end)), note: e.note ?? "",
   source: e.source ?? "timer", billing: e.billing ?? null, screen_capture: !!e.screenCapture, logged_by: e.loggedBy ?? null,
 });
 
@@ -190,7 +190,7 @@ export async function loadClientHoursEntries() {
 export async function sendBeat(memberId, entryId, deviceId) {
   const { error } = await supabase
     .from("clock_beats")
-    .upsert({ member_id: memberId, entry_id: entryId, device_id: deviceId, beat_at: new Date().toISOString() });
+    .upsert({ member_id: memberId, entry_id: entryId, device_id: deviceId, beat_at: iso(toServerMs(Date.now())) });
   if (error) throw error;
 }
 
@@ -198,7 +198,7 @@ export async function sendBeat(memberId, entryId, deviceId) {
 export async function readBeat(memberId) {
   const { data, error } = await supabase.from("clock_beats").select("*").eq("member_id", memberId).maybeSingle();
   if (error) throw error;
-  return data && { entryId: data.entry_id, deviceId: data.device_id, beatAt: Date.parse(data.beat_at) };
+  return data && { entryId: data.entry_id, deviceId: data.device_id, beatAt: fromServerMs(Date.parse(data.beat_at)) };
 }
 /* ---------- Screenshots (admin only, enforced by RLS) ---------- */
 

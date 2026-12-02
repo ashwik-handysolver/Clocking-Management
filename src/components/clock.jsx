@@ -153,12 +153,16 @@ export function ClockProvider({ children }) {
   // server's cleanup job) treat a timer without recent check-ins as abandoned.
   useEffect(() => {
     if (!capturing || !running || running.id !== ownEntry.current) return;
-    // A missed check-in is retried next time (and marks connection trouble). A good one also
-    // uploads any screenshots that were kept while offline.
+    // A missed check-in is retried next time. Only a network failure counts as connection trouble:
+    // the database answering "no" (e.g. the clocking itself wasn't saved) is not an outage, and
+    // restarting the timer after it would only be refused again, over and over. A good check-in
+    // also uploads any screenshots that were kept while offline.
     const beat = () =>
       sendBeat(me.id, running.id, DEVICE_ID)
         .then(() => flushSnapshots())
-        .catch(() => (netTroubleAt.current = Date.now()));
+        .catch((err) => {
+          if (!err?.code || !navigator.onLine) netTroubleAt.current = Date.now();
+        });
     beat();
     const timer = setInterval(beat, BEAT_MS);
     return () => clearInterval(timer);

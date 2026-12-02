@@ -23,6 +23,36 @@ export const openedFromRecoveryLink = /type=recovery/.test(window.location.hash 
 // Realtime heartbeats run in a web worker, so the live connection survives when Chrome slows down a background tab.
 export const supabase = supabaseConfigured ? createClient(url, key, { realtime: { worker: true } }) : null;
 
+/*
+ * How far this device's clock is from the server's. The database only accepts a clock-in that starts
+ * within a minute or two of its own time, so a phone set a few minutes wrong couldn't clock in at all.
+ * A freshly issued sign-in token carries the server's time ("iat"), which gives the gap. Gaps under
+ * 30s are ignored: iat is whole seconds and the request takes time, so small gaps are just noise.
+ */
+let clockOffset = 0;
+/** Device time → server time (and back), for times sent to and read from the database. */
+export const toServerMs = (t) => (t == null ? t : t + clockOffset);
+export const fromServerMs = (t) => (t == null ? t : t - clockOffset);
+
+function measureClock(session) {
+  try {
+    const b64 = session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const gap = JSON.parse(atob(b64)).iat * 1000 - Date.now();
+    clockOffset = Math.abs(gap) > 30_000 ? gap : 0;
+  } catch {
+    /* keep the last value */
+  }
+}
+
+if (supabase) {
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (!session) return;
+    // A stored session's token may be hours old, so get a fresh one to read the time from.
+    if (event === "INITIAL_SESSION") setTimeout(() => supabase.auth.refreshSession().catch(() => {}), 0);
+    else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") measureClock(session);
+  });
+}
+
 /** Quick check that the URL and key work: asks the auth server for its settings. */
 export async function checkSupabaseConnection() {
   if (!supabaseConfigured) return { ok: false, reason: "VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY is missing from .env.local" };
