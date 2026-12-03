@@ -38,6 +38,7 @@ function measureClock(session) {
   try {
     const b64 = session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
     const gap = JSON.parse(atob(b64)).iat * 1000 - Date.now();
+    if (Math.abs(gap) > 12 * 3600_000) return; // not a believable clock error
     clockOffset = Math.abs(gap) > 30_000 ? gap : 0;
   } catch {
     /* keep the last value */
@@ -47,9 +48,10 @@ function measureClock(session) {
 if (supabase) {
   supabase.auth.onAuthStateChange((event, session) => {
     if (!session) return;
-    // A stored session's token may be hours old, so get a fresh one to read the time from.
+    // Only a just-refreshed token is fresh. SIGNED_IN also fires when the tab regains focus, with the
+    // stored token that may be up to an hour old, so reading it there would shift every time by that much.
     if (event === "INITIAL_SESSION") setTimeout(() => supabase.auth.refreshSession().catch(() => {}), 0);
-    else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") measureClock(session);
+    else if (event === "TOKEN_REFRESHED") measureClock(session);
   });
 }
 
