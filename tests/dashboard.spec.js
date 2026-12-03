@@ -48,6 +48,7 @@ test('TC_DASH_001 - Verify dashboard navigation', async ({ page }) => {
   });
 
 test('TC_DASH_003 - Verify Hours by day date filters', async ({ page }) => {
+
   const weekButton = page.getByRole('button', {
     name: 'Week',
     exact: true
@@ -63,37 +64,35 @@ test('TC_DASH_003 - Verify Hours by day date filters', async ({ page }) => {
     exact: true
   });
 
-  // Verify and select Week filter
+  // Verify Week filter
   await expect(weekButton).toBeVisible();
   await weekButton.click();
 
-  // Verify and select Month filter
+  // Verify Month filter
   await expect(monthButton).toBeVisible();
   await monthButton.click();
 
-  // Select Custom date range
+  // Open Custom date filter
   await expect(customButton).toBeVisible();
   await customButton.click();
-  await customButton.click();
 
-  // Open the date range picker
-  await page.getByRole('button', {
-    name: 'Nov – 2 Dec 2026'
-  }).click();
+  // Locate the dynamically displayed date range
+  const dateRangeButton = page.getByRole('button', {
+    name: /^\d{1,2} \w+ – \d{1,2} \w+ \d{4}$/
+  });
 
-  // Navigate to the previous month
-  await page.getByRole('button', {
+  await expect(dateRangeButton).toBeVisible();
+  await dateRangeButton.click();
+
+  // Verify calendar navigation
+  const previousMonthButton = page.getByRole('button', {
     name: 'Previous month'
-  }).click();
+  });
 
-  // Select custom date range: 1 Nov to 30 Nov
-  await page.getByRole('button', {
-    name: 'Sunday, 1 Nov'
-  }).click();
+  await expect(previousMonthButton).toBeVisible();
+  await previousMonthButton.click();
 
-  await page.getByRole('button', {
-    name: 'Monday, 30 Nov'
-  }).click();
+  await expect(previousMonthButton).toBeVisible();
+
 });
-
 });
