@@ -16,6 +16,7 @@ import WorkBrowser from "./components/work/browser/WorkBrowser";
 import MyWork from "./components/work/my/MyWork";
 import { ADMIN_PAGES, navigate, useRoute } from "./lib/router";
 import { StoreProvider, useStore } from "./store/store";
+import { FestiveProvider } from "@handysolver/festive";
 
 const COLLAPSE_KEY = "handysolver-sidebar-collapsed";
 
@@ -88,23 +89,23 @@ function Shell() {
         <OfflineBanner />
 
         {ADMIN_PAGES.includes(page) ? (
-          <main key={page} className="mx-auto mt-7 max-w-7xl animate-page-in">
+          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
             {page === "team" ? <TeamPage /> : page === "timesheets" ? <Timesheets /> : page === "reports" ? <Reports /> : page === "screenshots" ? <ScreenshotsPage /> : <ArchivePage />}
           </main>
         ) : page === "my" ? (
-          <main key={page} className="mx-auto mt-7 max-w-7xl animate-page-in">
+          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
             <MyWork />
           </main>
         ) : page === "dashboard" ? (
-          <main key={page} className="mx-auto mt-7 max-w-7xl animate-page-in">
+          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
             <Dashboard />
           </main>
         ) : page === "account" ? (
-          <main key={page} className="mx-auto mt-7 max-w-7xl animate-page-in">
+          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
             <AccountPage />
           </main>
         ) : (
-          <main key={page} className="mt-7 animate-page-in">
+          <main key={page} className="relative mt-7 animate-page-in">
             <WorkBrowser item={routeItem} />
           </main>
         )}
@@ -119,7 +120,9 @@ export default function App() {
       <DialogsProvider>
         <ClockProvider>
           <Notifications />
-          <Shell />
+          <FestiveProvider app="clockwork" apiUrl="https://festival-api-coral.vercel.app">
+            <Shell />
+          </FestiveProvider>
         </ClockProvider>
       </DialogsProvider>
     </StoreProvider>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FestiveGarland, FestiveHeaderBackdrop, FestiveSurface } from "@handysolver/festive";
 import { Bell, BellRing, LogOut, Menu, Moon, Search, Square, Sun } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
 import { RunningClock } from "../work/ClockCard";
@@ -107,10 +108,12 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
         className={cx(
           // Flat bar on the page: a hairline underneath, and a soft shadow once the page scrolls under it.
           // Side padding matches the cards' inner padding, so the title lines up with their content.
-          "sticky top-0 z-30 -mt-3 flex h-16 items-center gap-2 border-b border-stone-200/80 bg-canvas/90 px-2 backdrop-blur transition-shadow sm:gap-3 sm:px-4",
+          "sticky top-0 isolate z-30 -mt-3 flex h-16 items-center gap-2 border-b border-stone-200/80 bg-canvas/90 px-2 backdrop-blur transition-shadow sm:gap-3 sm:px-4",
           scrolled && "shadow-[0_6px_16px_-10px_rgb(28_25_23/0.25)]",
         )}
       >
+        <FestiveHeaderBackdrop />
+        <FestiveSurface />
         <ClockingAccent />
         <button type="button" onClick={onOpenMenu} aria-label="Open menu" className="grid size-10 shrink-0 place-items-center rounded-xl text-stone-600 hover:bg-stone-100 lg:hidden">
           <Menu className="size-5" />
@@ -139,6 +142,7 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
           </span>
           <ProfileMenu />
         </div>
+        <FestiveGarland />
       </header>
       {searchOpen && <CommandPalette onClose={() => setSearchOpen(false)} />}
     </>
