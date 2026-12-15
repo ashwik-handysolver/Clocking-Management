@@ -1,0 +1,54 @@
+# Builds the Clockwork desktop installers for Windows, macOS and Linux.
+# Run it from the Actions tab ("Desktop installers" -> Run workflow), or push a tag like desktop-v0.1.1 to also
+# attach the installers to a GitHub release. Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY  (the same values as in .env.local)
+name: Desktop installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["desktop-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - run: node build.cjs
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clockwork-${{ matrix.os }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.zip
+            desktop/release/*.AppImage
+            desktop/release/*.deb
+          if-no-files-found: error
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        with:
+          files: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.zip
+            desktop/release/*.AppImage
+            desktop/release/*.deb

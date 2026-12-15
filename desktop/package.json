@@ -3,7 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "description": "Clockwork — HandySolver work & time tracking",
-  "author": "HandySolver",
+  "author": {
+    "name": "HandySolver",
+    "email": "noreply@users.noreply.github.com"
+  },
   "main": "main.cjs",
   "scripts": {
     "dev": "node dev.cjs",
@@ -37,11 +40,37 @@
       "allowToChangeInstallationDirectory": true
     },
     "mac": {
-      "target": "dmg",
-      "category": "public.app-category.productivity"
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "NSScreenCaptureUsageDescription": "Clockwork takes periodic screenshots of your screen while your timer is running."
+      }
     },
     "linux": {
-      "target": "AppImage"
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "maintainer": "HandySolver <noreply@users.noreply.github.com>",
+      "synopsis": "HandySolver work and time tracking"
     },
     "electronFuses": {
       "runAsNode": false,
@@ -49,6 +78,11 @@
       "enableNodeCliInspectArguments": false,
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true
-    }
-  }
+    },
+    "dmg": {
+      "sign": false
+    },
+    "artifactName": "Clockwork-${version}-${os}-${arch}.${ext}"
+  },
+  "homepage": "https://clocking-management.vercel.app"
 }

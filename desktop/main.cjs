@@ -104,6 +104,16 @@ function setupPermissions() {
   ses.setDisplayMediaRequestHandler(
     async (_request, callback) => {
       try {
+        // macOS needs "Screen Recording" permission for the app; say how to give it instead of failing silently.
+        if (isMac && require("electron").systemPreferences.getMediaAccessStatus("screen") === "denied") {
+          require("electron").dialog.showMessageBox({
+            type: "info",
+            message: "Clockwork needs permission to capture your screen",
+            detail: "Open System Settings → Privacy & Security → Screen & System Audio Recording, turn on Clockwork, then restart the app.",
+            buttons: ["Open settings", "Cancel"],
+          }).then((r) => { if (r.response === 0) shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"); });
+          return callback({});
+        }
         const sources = await desktopCapturer.getSources({ types: ["screen"] });
         const primaryId = String(screen.getPrimaryDisplay().id);
         const source = sources.find((s) => s.display_id === primaryId) || sources[0];
@@ -162,7 +172,12 @@ function createWindow() {
  */
 function setupSealing() {
   const keyFile = path.join(app.getPath("userData"), "seal.key");
-  const canProtect = safeStorage.isEncryptionAvailable();
+  // Linux without a keyring (no gnome-keyring / kwallet) falls back to a "basic_text" store that protects nothing:
+  // treat that as unavailable rather than pretending the key is safe.
+  let canProtect = safeStorage.isEncryptionAvailable();
+  if (canProtect && process.platform === "linux") {
+    try { canProtect = safeStorage.getSelectedStorageBackend() !== "basic_text"; } catch { /* older API: keep as is */ }
+  }
   const sealer = createSealer(
     loadKey(keyFile, {
       protect: (text) => (canProtect ? safeStorage.encryptString(text) : Buffer.from(text)),

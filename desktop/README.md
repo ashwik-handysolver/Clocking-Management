@@ -31,3 +31,27 @@ Add `http://127.0.0.1:47831` under Supabase → Authentication → URL Configura
   check marks "NEEDS REVIEW" when a clocking has far fewer screenshots than its length implies.
 - Limit: someone with full control of their own PC and real skill can still run a modified client. That is why the rules above
   live on the server and leave a trail, rather than relying on the app.
+
+## Installers for Windows, macOS and Linux
+
+An installer can only be built on its own system, so the three are built by GitHub Actions
+(`.github/workflows/desktop-build.yml`):
+
+1. One-time: in the GitHub repo, Settings → Secrets and variables → Actions, add `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_PUBLISHABLE_KEY` (the same values as in `.env.local`).
+2. Actions → "Desktop installers" → Run workflow (choose the `desktop-app` branch). The installers appear as downloadable
+   artifacts. Pushing a tag such as `desktop-v0.1.1` also attaches them to a GitHub release.
+
+Outputs: `Clockwork-<version>-win-x64.exe`, `Clockwork-<version>-mac-x64.dmg` / `-arm64.dmg` (Intel / Apple silicon),
+`Clockwork-<version>-linux-x86_64.AppImage` and `.deb`.
+
+Building on your own machine: `cd desktop && npm run dist` builds for the system you are on.
+
+First-run notes for the people you share it with (the installers are not code-signed):
+- **Windows**: "Windows protected your PC" → More info → Run anyway.
+- **macOS**: right-click the app → Open → Open (or System Settings → Privacy & Security → Open Anyway). The first time the
+  timer starts, allow Screen Recording for Clockwork (System Settings → Privacy & Security), then restart the app.
+- **Linux**: AppImage → `chmod +x` and run (on Ubuntu 24.04+ the `.deb` is easier: `sudo apt install ./Clockwork-*.deb`).
+  Screen capture on Wayland asks for permission through the system dialog. Offline data is only encrypted with the system
+  keyring when one is installed (gnome-keyring / KDE Wallet); otherwise tamper protection is weaker on that machine.
+- Supabase: `http://127.0.0.1:47831` must stay in the Redirect URLs list (it is the same on every system).
