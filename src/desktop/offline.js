@@ -376,11 +376,17 @@ export async function saveNote(ctx, id, note, direct) {
  * screenshots with the clocking's length and tells the admin if too few were taken ("Needs review").
  * `waiting`: ids of clockings that still have screenshots waiting to upload (checked later).
  */
+const verifyAt = new Map();
+let verifyDelay = 30_000;
+export const _verifyDelay = (ms) => { verifyDelay = ms; verifyAt.clear(); }; // test hook
 export async function runVerify(waiting = new Set()) {
   await ready();
   if (!verify.length) return;
   for (const id of [...verify]) {
-    if (waiting.has(id) || waiting.has(id.replace(/-g$/, ""))) continue; // a gap entry's screenshots belong to the clocking it continues
+    // Give screenshots that were taken offline time to finish uploading before they are counted.
+    if (!verifyAt.has(id)) verifyAt.set(id, Date.now() + verifyDelay);
+    if (Date.now() < verifyAt.get(id)) continue;
+    if (waiting.has(id) ||waiting.has(id.replace(/-g$/, ""))) continue; // a gap entry's screenshots belong to the clocking it continues
     try {
       const r = ok(await supabase.rpc("desktop_verify_entry", { p_entry: id }));
       if (r?.status === "running") continue; // not finished yet

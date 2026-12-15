@@ -30,6 +30,7 @@ const slug = (s) =>
 const MAX_WAITING = isDesktop ? 1000 : 40; // ~40 × 300 KB at most (the desktop app keeps them on disk, so it can hold far more)
 const waiting = [];
 let flushing = false;
+let inflight = null;
 
 // Desktop app: screenshots kept on disk survive closing the app; pick them up again on start.
 if (isDesktop) savedShots().then((list) => list.sort((a, b) => a.takenAt - b.takenAt).forEach((s) => !waiting.some((w) => w.id === s.id) && waiting.push(s)));
@@ -55,8 +56,14 @@ export async function saveOrQueueSnapshot(shot) {
 
 /** Uploads waiting screenshots, oldest first; stops at the first failure and tries again later. */
 export async function flushSnapshots() {
-  if (flushing || !waiting.length) return;
+  if (flushing) return inflight; // already uploading: callers wait for that upload to finish
+  if (!waiting.length) return;
   flushing = true;
+  inflight = doFlush();
+  return inflight;
+}
+
+async function doFlush() {
   try {
     while (waiting.length) {
       await saveSnapshot(waiting[0]);
