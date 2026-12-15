@@ -1,0 +1,27 @@
+{
+  "name": "clockwork-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Clockwork — HandySolver work & time tracking",
+  "author": "HandySolver",
+  "main": "main.cjs",
+  "scripts": {
+    "dev": "node dev.cjs",
+    "start": "node build.cjs --dir && electron .",
+    "dist": "node build.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.handysolver.clockwork",
+    "productName": "Clockwork",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["web/**", "main.cjs", "preload.cjs", "package.json"],
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "mac": { "target": "dmg", "category": "public.app-category.productivity" },
+    "linux": { "target": "AppImage" }
+  }
+}

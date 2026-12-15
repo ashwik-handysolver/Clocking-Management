@@ -1,0 +1,170 @@
+/*
+ * Electron shell for Clockwork (HandySolver).
+ * - dev:  loads the Vite dev server (npm run dev (in desktop/))
+ * - prod: serves the built `dist/` from a fixed local address, so the page has a real, stable
+ *         origin. The app uses window.location.origin for Supabase sign-in / password-reset links,
+ *         and keeps its session in localStorage, so file:// would break both.
+ *         Add http://127.0.0.1:47831 under Supabase → Authentication → URL Configuration → Redirect URLs.
+ */
+const { app, BrowserWindow, Menu, Notification, desktopCapturer, session, shell, screen } = require("electron");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const PROD_HOST = "127.0.0.1";
+const PROD_PORT = Number(process.env.CLOCKWORK_PORT) || 47831;
+const DEV_URL = process.env.ELECTRON_DEV_URL || "";
+const ORIGIN = DEV_URL ? new URL(DEV_URL).origin : `http://${PROD_HOST}:${PROD_PORT}`;
+const isMac = process.platform === "darwin";
+
+app.setAppUserModelId("com.handysolver.clockwork"); // needed for Windows notifications
+
+// One window only: a second launch just focuses the first.
+if (process.env.CLOCKWORK_PORT) app.setPath("userData", path.join(app.getPath("temp"), "clockwork-test")); // test copy: separate profile, so it can run beside the installed app
+if (!app.requestSingleInstanceLock()) app.quit();
+
+let win = null;
+let server = null;
+
+const MIME = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".ico": "image/x-icon", ".woff": "font/woff", ".woff2": "font/woff2",
+  ".txt": "text/plain", ".map": "application/json", ".webp": "image/webp",
+};
+
+/*
+ * Sign-in hand-off. Google sign-in, password-reset and confirmation links open in the user's browser
+ * and come back to this same address, but the browser has no access to the desktop window's session.
+ * The app's own requests carry a marker header; a request without it (a real browser) gets this page,
+ * which passes the sign-in tokens from the address to the desktop window and tells the user to switch back.
+ */
+const APP_HEADER = "x-clockwork-app";
+const HANDOFF_PAGE = `<!doctype html><meta charset="utf-8"><title>Clockwork</title>
+<style>body{font:16px system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;background:#fff7f0;color:#222}
+div{max-width:420px;text-align:center;padding:24px}h1{font-size:22px}p{color:#555}</style>
+<div><h1 id="t">Opening Clockwork…</h1><p id="m"></p></div>
+<script>
+(async()=>{const t=document.getElementById("t"),m=document.getElementById("m");
+const hasAuth=/access_token|refresh_token|code=|error|type=/.test(location.hash+location.search);
+if(!hasAuth){t.textContent="Clockwork runs as a desktop app";m.textContent="Open the Clockwork app on this computer.";return;}
+try{const r=await fetch("/__handoff",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({search:location.search,hash:location.hash})});
+if(!r.ok)throw 0;history.replaceState(null,"","/");
+t.textContent="You're signed in";m.textContent="Switch back to the Clockwork app. You can close this tab.";setTimeout(()=>window.close(),1500);}
+catch{t.textContent="The Clockwork app isn't running";m.textContent="Start Clockwork, then open the link again.";}})();
+</script>`;
+
+function startStaticServer() {
+  const root = path.join(__dirname, "web");
+  return new Promise((resolve, reject) => {
+    server = http.createServer((req, res) => {
+      if (req.method === "POST" && req.url === "/__handoff") {
+        // Only the handoff page itself (same origin) may post here, not other websites.
+        if (req.headers.origin !== ORIGIN) { res.writeHead(403).end(); return; }
+        let body = "";
+        req.on("data", (c) => { body += c; if (body.length > 20000) req.destroy(); });
+        req.on("end", () => {
+          try {
+            const { search = "", hash = "" } = JSON.parse(body);
+            if (win) { { const q = new URLSearchParams(search); q.set("_handoff", Date.now()); win.loadURL(`${ORIGIN}/?${q}${hash}`).catch(() => {}); } /* different query = full reload; a hash-only change would not reload the page */ if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+            res.writeHead(win ? 204 : 503).end();
+          } catch { res.writeHead(400).end(); }
+        });
+        return;
+      }
+      let file = path.normalize(path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname)));
+      if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+      if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+        file = path.join(root, "index.html"); // SPA fallback
+        if (!req.headers[APP_HEADER]) { res.writeHead(200, { "Content-Type": MIME[".html"] }).end(HANDOFF_PAGE); return; }
+      }
+      res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream" });
+      fs.createReadStream(file).pipe(res);
+    });
+    server.once("error", reject);
+    server.listen(PROD_PORT, PROD_HOST, resolve);
+  });
+}
+
+function setupPermissions() {
+  const ses = session.defaultSession;
+  const allowed = new Set(["notifications", "media", "display-capture", "clipboard-sanitized-write", "fullscreen"]);
+  const trusted = (url) => { try { return new URL(url).origin === ORIGIN; } catch { return false; } };
+  ses.setPermissionRequestHandler((wc, permission, cb, details) => cb(allowed.has(permission) && trusted(details.requestingUrl || wc.getURL())));
+  ses.setPermissionCheckHandler((wc, permission, origin) => allowed.has(permission) && trusted(origin));
+
+  // Mark the app's own requests so the local server can tell them from a browser opening the same address.
+  if (!DEV_URL) ses.webRequest.onBeforeSendHeaders({ urls: [`${ORIGIN}/*`] }, (d, cb) => cb({ requestHeaders: { ...d.requestHeaders, [APP_HEADER]: "1" } }));
+
+  // Screenshots: the app calls getDisplayMedia() from a click. Electron has no built-in picker, so share
+  // the primary screen (the app asks for "monitor"). Nothing is recorded; it only grabs still frames.
+  ses.setDisplayMediaRequestHandler(
+    async (_request, callback) => {
+      try {
+        const sources = await desktopCapturer.getSources({ types: ["screen"] });
+        const primaryId = String(screen.getPrimaryDisplay().id);
+        const source = sources.find((s) => s.display_id === primaryId) || sources[0];
+        callback(source ? { video: source } : {});
+      } catch {
+        callback({});
+      }
+    },
+    { useSystemPicker: false },
+  );
+}
+
+function createWindow() {
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  win = new BrowserWindow({
+    width: Math.min(1440, width),
+    height: Math.min(900, height),
+    minWidth: 420,
+    minHeight: 600,
+    show: false,
+    backgroundColor: "#ffffff",
+    title: "Clockwork · HandySolver",
+    icon: path.join(__dirname, "build", "icon.png"),
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false, // keep timers & screenshots ticking while the window is hidden/minimised
+    },
+  });
+  win.once("ready-to-show", () => win.show());
+  win.on("closed", () => (win = null));
+
+  // Anything that isn't the app itself opens in the user's browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  win.webContents.on("will-navigate", (e, url) => {
+    if (new URL(url).origin !== ORIGIN) {
+      e.preventDefault();
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    }
+  });
+  // Clicking a desktop notification should bring the app forward.
+  app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
+  win.loadURL(DEV_URL || ORIGIN).catch(() => {});
+}
+
+app.whenReady().then(async () => {
+  if (!DEV_URL) {
+    try { await startStaticServer(); }
+    catch (err) {
+      require("electron").dialog.showErrorBox("Clockwork can't start", `Port ${PROD_PORT} is in use or dist/ is missing.\n\n${err.message}`);
+      return app.quit();
+    }
+  }
+  setupPermissions();
+  if (!isMac) Menu.setApplicationMenu(null);
+  createWindow();
+  app.on("activate", () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+});
+
+app.on("window-all-closed", () => { if (!isMac) app.quit(); });
+app.on("before-quit", () => server?.close());
