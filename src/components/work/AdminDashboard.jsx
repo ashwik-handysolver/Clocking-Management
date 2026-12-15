@@ -90,7 +90,7 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <KpiStrip p={p} team={team} entries={teamEntries} now={now} pace={pace} />
+      <KpiStrip p={p} team={team} entries={teamEntries} now={now} />
 
       <div className="grid gap-6 lg:grid-cols-12 min-[1440px]:gap-8 [&>*]:min-w-0">
         <div className="lg:col-span-8">

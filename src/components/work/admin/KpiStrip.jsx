@@ -1,10 +1,10 @@
 import { formatHours } from "../../../lib/time";
 import { CountUp } from "../../motion";
-import { Avatar, cx } from "../../ui";
+import { Avatar } from "../../ui";
 import { bucketsOf, change, clip, touching } from "./data";
-import { Delta, Panel, Sparkline, TONES } from "./parts";
+import { Delta, Panel, Sparkline } from "./parts";
 
-/* Four key numbers for the period, each with a small picture of where it came from. */
+/* Key numbers for the period, each with a small picture of where it came from. */
 
 function Kpi({ label, value, children, foot }) {
   return (
@@ -23,7 +23,7 @@ function Kpi({ label, value, children, foot }) {
   );
 }
 
-export default function KpiStrip({ p, team, entries, now, pace }) {
+export default function KpiStrip({ p, team, entries, now }) {
   const inPeriod = touching(entries, p.from, p.end, now);
   const before = touching(entries, p.prevFrom, p.prevEnd, now);
   const seconds = inPeriod.reduce((a, e) => a + clip(e, p.from, p.end, now), 0);
@@ -40,10 +40,9 @@ export default function KpiStrip({ p, team, entries, now, pace }) {
 
   const running = new Set(entries.filter((e) => e.end == null).map((e) => e.memberId));
   const live = team.filter((m) => running.has(m.id));
-  const risky = pace.rows.filter((r) => r.pace.tone === "bad" || r.pace.tone === "warn").length;
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       <Kpi
         label="Team hours"
         value={formatHours(seconds)}
@@ -85,25 +84,6 @@ export default function KpiStrip({ p, team, entries, now, pace }) {
         }
       />
 
-      <Kpi
-        label="Clients behind pace"
-        value={String(risky)}
-        foot={
-          pace.rows.length ? (
-            <>
-              <p className="text-xs text-stone-500">of {pace.rows.length} with hours set</p>
-              {/* One mark per client, coloured by its status */}
-              <span role="img" aria-label={pace.rows.map((r) => `${r.client.name}: ${r.pace.label}`).join(", ")} className="mt-2 flex h-2 gap-[2px]">
-                {pace.rows.map((r) => (
-                  <span key={r.client.id} title={`${r.client.name} · ${r.pace.label}`} className={cx("h-full flex-1 rounded-full", TONES[r.pace.tone].bar)} />
-                ))}
-              </span>
-            </>
-          ) : (
-            <p className="text-xs text-stone-500">No client has hours set</p>
-          )
-        }
-      />
     </div>
   );
 }
