@@ -1,23 +1,25 @@
 import { useMemo, useRef, useState } from "react";
-import { Play } from "lucide-react";
-import { shortDate } from "../../lib/time";
+import { ChevronDown, Play } from "lucide-react";
+import { shortDate, todayKey } from "../../lib/time";
 import { BILLING, BILLING_LABEL, ancestry, dueLimits, dueProblem, isDone } from "../../store/model";
 import { assignableMembers, canCreate } from "../../store/permissions";
 import { useStore } from "../../store/store";
 import { Segmented } from "../admin/AdminPage";
 import { useClock } from "../clock";
+import { DateField } from "../DateRangePicker";
 import { useDialogs } from "../dialogs";
 import MemberPicker from "../MemberPicker";
-import { Button, Modal, cx } from "../ui";
+import { Button, Modal, Select, cx } from "../ui";
 import ParentPicker from "./ParentPicker";
-import { latelyPlaces, recentPlaces } from "./places";
+import { latelyPlaces, recentClient, recentPlaces } from "./places";
 
 const QUICK = 3; // recent places offered for one-click picking
 
-/** @typedef {"subtask" | "task"} Kind */
+/** @typedef {"subtask" | "task" | "project" | "client"} Kind */
 
-const PARENT = { subtask: "task", task: "project" };
-const LABEL = { subtask: "Subtask", task: "Task" };
+const PARENT = { subtask: "task", task: "project", project: "client", client: null };
+const LABEL = { subtask: "Subtask", task: "Task", project: "Project", client: "Client" };
+const KINDS = ["client", "project", "task", "subtask"];
 const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
 
 /**
@@ -36,6 +38,8 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
   const assignable = assignableMembers(state.members, me);
 
   const startAt = (type) => {
+    if (!type) return "";
+    if (type === "client") return (contextId && ancestry(index, contextId).find((x) => x.type === "client")?.id) || recentClient(index, entries, entries)?.id || "";
     if (!contextId) return (type === "task" ? recent.tasks : recent.projects)[0] ?? "";
     const here = ancestry(index, contextId).find((x) => x.type === type);
     if (here) return here.id;
@@ -51,11 +55,15 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
   const [assignees, setAssignees] = useState(() => presetAssignees ?? (assignable.some((m) => m.id === me.id) ? [me.id] : []));
   const [billing, setBilling] = useState("billable");
   const [due, setDue] = useState("");
+  const [hours, setHours] = useState(""); // client hours per month (optional)
   const [errors, setErrors] = useState({});
   const sent = useRef(false); // a double press must not create two
   const title = useRef(null);
 
   const subtask = kind === "subtask";
+  const work = kind === "subtask" || kind === "task";
+  const kinds = KINDS.filter((k) => canCreate(me, k));
+  const clients = state.items.filter((i) => i.type === "client" && !i.archived).sort((x, y) => x.name.localeCompare(y.name));
   const limits = dueLimits(state.items, { type: kind, parentId });
   const mine = assignees.includes(me.id);
   const cantClock = !mine ? "Assign it to yourself to clock in" : busyElsewhere ? "You're clocked in from another tab or device" : "";
@@ -65,7 +73,11 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
     const project = parentId ? ancestry(index, parentId).find((x) => x.type === "project")?.id : null;
     const taskIn = recent.tasks.find((id) => index.get(id)?.parentId === project);
     const only = project ? index.childrenOf(project).filter((t) => !isDone(t)) : [];
-    setParentId(k === "task" ? project ?? startAt("project") : taskIn ?? (only.length === 1 ? only[0].id : project ? "" : startAt("task")));
+    const client = parentId ? ancestry(index, parentId).find((x) => x.type === "client")?.id : null;
+    if (k === "project") setParentId(client ?? startAt("client"));
+    else if (k === "client") setParentId("");
+    else if (k === "task") setParentId(project ?? startAt("project"));
+    else setParentId(taskIn ?? (only.length === 1 ? only[0].id : project ? "" : startAt("task")));
     setKind(k);
     setErrors({});
     title.current?.focus();
@@ -76,13 +88,19 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
     if (sent.current) return null;
     const errs = {};
     if (!name.trim()) errs.name = "Title is required";
-    if (index.get(parentId)?.type !== PARENT[kind]) errs.parent = `Choose a ${PARENT[kind]}`;
+    if (PARENT[kind] && index.get(parentId)?.type !== PARENT[kind]) errs.parent = `Choose a ${PARENT[kind]}`;
+    if (kind === "client" && hours !== "" && !(Number(hours) > 0)) errs.hours = "Enter hours, e.g. 120";
     if (subtask && !assignees.length) errs.assignees = "Choose at least one person";
-    const late = dueProblem(state.items, { type: kind, parentId }, due);
+    const late = work && dueProblem(state.items, { type: kind, parentId }, due);
     if (late) errs.due = late;
     setErrors(errs);
     if (Object.keys(errs).length) return null;
     sent.current = true;
+    if (kind === "project") return actions.addItem({ type: kind, name: name.trim(), description: "", parentId, status: "Active" });
+    if (kind === "client") {
+      const h = hours === "" ? null : Number(hours);
+      return actions.addItem({ type: kind, name: name.trim(), description: "", parentId: null, contactName: "", contactEmail: "", budgetHours: h, cycleStart: h ? todayKey() : null, cycleMonths: h ? 1 : null });
+    }
     return actions.addItem({
       type: kind, name: name.trim(), description: "", parentId, status: "To do", priority: "Medium", due, estimate: null, tags: [],
       ...(subtask ? { assignees } : { billing }),
@@ -117,10 +135,10 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
 
   const moreFields = () => {
     onClose();
-    openItemForm({ type: kind, lockType: true, contextId: parentId || undefined, name, assignees, due, billingStart: billing });
+    openItemForm({ type: kind, lockType: true, contextId: parentId || undefined, ...(kind === "project" && { parentId }), name, assignees, due, billingStart: billing });
   };
 
-  const error = errors.name ?? errors.parent ?? errors.assignees ?? errors.due;
+  const error = errors.name ?? errors.parent ?? errors.assignees ?? errors.due ?? errors.hours;
   return (
     <Modal
       as="form"
@@ -134,30 +152,27 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
       }}
       onKeyDown={onKeyDown}
       headerExtra={
-        canCreate(me, "task") && (
+        kinds.length > 1 && (
           <Segmented
             size="sm"
             label="What to add"
             value={kind}
             onChange={switchKind}
-            options={[
-              ["subtask", "Subtask"],
-              ["task", "Task"],
-            ]}
+            options={kinds.map((k) => [k, LABEL[k]])}
           />
         )
       }
       footer={
         <>
-          <Button variant="ghost" className="mr-auto" onClick={moreFields}>
-            More fields
+          <Button variant="muted" className="mr-auto" onClick={moreFields}>
+            More fields <ChevronDown className="size-4" />
           </Button>
-          <Button type="submit" variant={subtask ? "secondary" : "primary"}>
-            Create <Kbd>Enter</Kbd>
+          <Button type="submit" variant={subtask ? "field" : "accent"}>
+            Create <Kbd on={!subtask}>Enter</Kbd>
           </Button>
           {subtask && (
-            <Button variant="primary" icon={Play} disabled={!!cantClock} title={cantClock || undefined} onClick={onCreateAndClockIn}>
-              Create &amp; Clock In <Kbd>{MAC ? "⌘" : "Ctrl"} ↵</Kbd>
+            <Button variant="accent" icon={Play} disabled={!!cantClock} title={cantClock || undefined} onClick={onCreateAndClockIn}>
+              Create &amp; Clock In <Kbd on>{MAC ? "⌘" : "Ctrl"} ↵</Kbd>
             </Button>
           )}
         </>
@@ -174,6 +189,18 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
         className="w-full bg-transparent py-1 text-xl font-medium tracking-tight text-stone-900 outline-none placeholder:text-stone-500"
       />
       <div className="mt-3">
+        {kind === "project" ? (
+          <Select
+            aria-label="Client"
+            value={parentId}
+            onChange={(e) => {
+              setParentId(e.target.value);
+              setErrors({});
+            }}
+            options={[{ value: "", label: "Choose a client" }, ...clients.map((c) => ({ value: c.id, label: c.name }))]}
+            className={cx("max-w-sm", errors.parent && "!border-red-400")}
+          />
+        ) : kind === "client" ? null : (
         <ParentPicker
           type={PARENT[kind]}
           value={parentId}
@@ -186,32 +213,44 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
           invalid={!!errors.parent}
           onDone={() => title.current?.focus()}
         />
+        )}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {subtask ? (
           <div className="w-52 max-w-full">
             <MemberPicker value={assignees} onChange={setAssignees} invalid={!!errors.assignees} />
           </div>
-        ) : (
+        ) : kind === "client" ? (
+          <label className="flex items-center gap-2 text-sm text-stone-600">
+            Client hours
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              inputMode="decimal"
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+              placeholder="e.g. 120"
+              aria-invalid={!!errors.hours}
+              className={cx("field h-9 w-28 rounded-lg border bg-surface px-2.5 text-sm text-stone-900 outline-none focus:ring-2 focus:ring-brand-500", errors.hours ? "border-red-400" : "border-stone-200")}
+            />
+            <span className="text-stone-500">a month</span>
+          </label>
+        ) : kind === "project" ? null : (
           <Segmented size="sm" label="Billing" value={billing} onChange={setBilling} options={BILLING.map((b) => [b, BILLING_LABEL[b]])} />
         )}
-        <label className="flex items-center gap-2 text-sm text-stone-600" title={limits.max ? `By ${shortDate(limits.max)}` : undefined}>
-          Due
-          <input
-            type="date"
-            value={due}
-            max={limits.max ?? undefined}
-            onChange={(e) => setDue(e.target.value)}
-            aria-invalid={!!errors.due}
-            className={cx("h-9 rounded-lg border bg-surface px-2.5 text-sm text-stone-900 outline-none focus:ring-2 focus:ring-brand-500", errors.due ? "border-red-400" : "border-stone-200")}
-          />
-        </label>
+        {work && (
+        <div className="w-44" title={limits.max ? `By ${shortDate(limits.max)}` : undefined}>
+          <DateField value={due} onChange={setDue} max={limits.max ?? null} placeholder="Due date" invalid={!!errors.due} />
+        </div>
+        )}
       </div>
-      <p role="alert" className="mt-2 h-4 text-xs font-medium text-red-600">{error}</p>
+      <p role="alert" className={error ? "mt-2 text-xs font-medium text-red-600" : "sr-only"}>{error}</p>
     </Modal>
   );
 }
 
-function Kbd({ children }) {
-  return <kbd className="rounded bg-black/10 px-1.5 py-0.5 font-mono text-[10px] font-medium max-sm:hidden dark:bg-white/10">{children}</kbd>;
+/** `on`: sits on a filled (accent) button. */
+function Kbd({ on, children }) {
+  return <kbd className={cx("rounded px-1.5 py-0.5 font-mono text-[10px] font-medium max-sm:hidden", on ? "bg-white/14" : "bg-black/10 dark:bg-white/10")}>{children}</kbd>;
 }

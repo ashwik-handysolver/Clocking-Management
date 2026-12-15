@@ -3,6 +3,7 @@ import { combineDateTime, formatHours, formatTime, toDateKey, toTimeInput, today
 import { descendants, pathLabel, workingMembers } from "../store/model";
 import { canClockOn, canLogManualTime } from "../store/permissions";
 import { useStore } from "../store/store";
+import { DateField } from "./DateRangePicker";
 import MicButton from "./MicButton";
 import { Button, Field, Modal, Select, cx, inputClass } from "./ui";
 
@@ -125,7 +126,7 @@ export default function EntryForm({ entryId, subtaskId, scopeId, memberId: membe
           />
         </Field>
         <Field label="Date" required className="col-span-2">
-          <input type="date" max={todayKey()} value={values.date} onChange={set("date")} className={inputClass} />
+          <DateField value={values.date} max={todayKey()} onChange={(d) => set("date")({ target: { value: d } })} />
         </Field>
         <Field label="From" required>
           <input type="time" value={values.from} onChange={set("from")} className={inputClass} />

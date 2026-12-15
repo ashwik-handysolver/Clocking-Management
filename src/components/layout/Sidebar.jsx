@@ -61,7 +61,7 @@ function NavLink({ icon: Icon, label, page, active, showLabels, onClick }) {
       className={cx(
         "group flex h-11 items-center gap-3 overflow-hidden rounded-lg border border-l-2 border-transparent pr-3 pl-[18px] text-sm font-semibold whitespace-nowrap transition-colors duration-300",
         active
-          ? "border-y-slate-200/80 border-r-slate-200/80 border-l-orange-500 bg-white font-semibold text-slate-900 shadow-xs dark:border-y-orange-500/20 dark:border-r-orange-500/20 dark:bg-orange-500/10 dark:font-medium dark:text-orange-400 dark:shadow-[0_0_12px_rgba(255,91,20,0.12)]"
+          ? "border-y-slate-200/80 border-r-slate-200/80 border-l-indigo-500 bg-white font-semibold text-slate-900 shadow-xs dark:border-y-indigo-400/20 dark:border-r-indigo-400/20 dark:bg-indigo-400/10 dark:font-medium dark:text-indigo-300"
           : page
             ? "text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-zinc-100"
             : "cursor-default text-slate-400",
@@ -139,7 +139,7 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
         onMouseLeave={() => setHover(false, 160)}
         className={cx(
           // Attached to the screen edge, full height: part of the frame, not a floating card.
-          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden overscroll-contain border-r border-slate-200/70 bg-white p-3 dark:border-white/[0.06] dark:bg-[#0d0d10]",
+          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden overscroll-contain glass-chrome sidebar-edge p-3",
           "transition-[width,transform] duration-[450ms] ease-smooth [contain:layout_paint]",
           expanded ? "lg:w-64" : "lg:w-[84px]",
           mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+1.5rem)] lg:translate-x-0",
@@ -153,13 +153,13 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
         </div>
 
         <nav className="mt-6 flex min-h-0 flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-thin">
-          <p className={cx("mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-slate-500 uppercase dark:text-zinc-400", fade(showLabels))}>Workspace</p>
+          <p className={cx("mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-slate-600 uppercase dark:text-zinc-400", fade(showLabels))}>Workspace</p>
           {NAV.map((item) => (
             <NavLink key={item.label} {...item} active={item.page === currentPage} showLabels={showLabels} onClick={onCloseMobile} />
           ))}
           {isAdmin(me) && (
             <>
-              <p className={cx("mt-4 mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-slate-500 uppercase dark:text-zinc-400", fade(showLabels))}>Admin</p>
+              <p className={cx("mt-4 mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-slate-600 uppercase dark:text-zinc-400", fade(showLabels))}>Admin</p>
               {ADMIN_NAV.map((item) => (
                 <NavLink key={item.label} {...item} active={item.page === currentPage} showLabels={showLabels} onClick={onCloseMobile} />
               ))}

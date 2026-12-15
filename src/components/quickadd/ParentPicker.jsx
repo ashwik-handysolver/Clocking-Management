@@ -36,8 +36,8 @@ export default function ParentPicker({ type, value, onChange, recent, clientId, 
           aria-expanded={open}
           aria-label={chain.length ? `In ${chain.map((x) => x.name).join(", ")}` : `Choose a ${type}`}
           className={cx(
-            "flex h-9 max-w-full min-w-0 items-center gap-2 rounded-lg border px-3 text-sm transition-colors hover:bg-stone-50",
-            invalid ? "border-red-400" : "border-stone-200",
+            "field flex h-9 max-w-full min-w-0 items-center gap-2 rounded-lg border px-3 text-sm transition-colors hover:bg-stone-50",
+            invalid ? "is-invalid border-red-400" : "border-stone-200",
             open && "ring-2 ring-brand-500/40",
           )}
         >

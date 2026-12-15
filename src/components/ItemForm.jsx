@@ -4,6 +4,7 @@ import { openItem } from "../lib/router";
 import { BILLING, BILLING_LABEL, PARENT_TYPE, billingOf, statusChoices, TYPES, TYPE_LABEL, ancestry, clientCycle, dueLimits, dueProblem, pathLabel } from "../store/model";
 import { shortDate, todayKey } from "../lib/time";
 import { DEFAULT_SNAPSHOT_MINUTES, MAX_SNAPSHOT_MINUTES, MIN_SNAPSHOT_MINUTES, snapshotMinutesFor } from "../config";
+import { DateField } from "./DateRangePicker";
 import MemberPicker from "./MemberPicker";
 import MicButton from "./MicButton";
 import { AttachButton, AttachmentList, useAttachments } from "./Attachments";
@@ -106,7 +107,7 @@ export default function ItemForm({ id, type: initialType = "client", contextId, 
       ? `On or after ${shortDate(limits.min)} (latest ${limits.childType})`
       : undefined;
   const dueInput = (
-    <input type="date" value={values.due} max={limits.max ?? undefined} min={limits.min ?? undefined} onChange={set("due")} className={inputClass} />
+    <DateField value={values.due} max={limits.max ?? null} min={limits.min ?? undefined} onChange={(d) => set("due")({ target: { value: d } })} placeholder="Due date" />
   );
 
   const submit = (e) => {

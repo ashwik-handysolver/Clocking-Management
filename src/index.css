@@ -62,7 +62,7 @@
 
   /* Projects on the day ribbon, in this order. Validated for colour-blind separation in both themes. */
   --color-series-1: #2a78d6;
-  --color-series-2: #008300;
+  --color-series-2: #2e9e3e;
   --color-series-3: #e87ba4;
   --color-series-4: #4a3aa7;
 
@@ -525,7 +525,7 @@ html.dark {
   --color-chart-billable: #c4c4cc;
   --color-chart-non: #3987e5;
   --color-series-1: #3987e5;
-  --color-series-2: #008300;
+  --color-series-2: #3fbf4f;
   --color-series-3: #d55181;
   --color-series-4: #8a3fd1;
 
@@ -623,3 +623,479 @@ html.dark :focus-visible {
   outline-color: var(--color-stone-500);
 }
 
+
+/* ---------- Glass layer ----------
+ * Glass on the app background (glows), the chrome (header, sidebar, floating layers) and the cards.
+ * Edge light: each card catches light on a gradient rim, brightest at its top-left corner.
+ * Live now is the one hero card. No orange here: orange means "clocked in".
+ * --gc-* = data cards, --gh-* = the Live now hero (prefixed so they don't clash with --card-shadow / --hero-glow).
+ */
+:root {
+  /* page + glows (violet = violet-600 #7c3aed, teal = teal-500, pink = pink-500, indigo = indigo-600) */
+  --canvas: 246 247 251;
+  --glow-violet: rgb(124 58 237 / 0.12);
+  --glow-pink: rgb(236 72 153 / 0.09);
+  --glow-teal: rgb(20 184 166 / 0.1);
+  --glow-indigo: rgb(79 70 229 / 0.06);
+
+  /* Where the glows sit. The page canvas and the card rims both read these, so they never drift apart. */
+  --g-violet: 620px 540px at 18% 28%;
+  --g-pink: 540px 620px at 100% 58%;
+  --g-teal: 580px 440px at 92% 2%;
+  --g-floor: 900px 600px at 50% 110%;
+
+  /* Rims pick up the glow behind them: the same glows, stronger, pinned to the viewport. */
+  --rim-glow:
+    radial-gradient(var(--g-violet), rgb(124 58 237 / 0.45), transparent 70%),
+    radial-gradient(var(--g-pink), rgb(236 72 153 / 0.38), transparent 70%),
+    radial-gradient(var(--g-teal), rgb(20 184 166 / 0.4), transparent 70%);
+  /* ...and tint the card surface faintly where a glow is strong. 5% of the rim alphas: at 15% (or 8%) muted text fell under 4.5:1. */
+  --rim-glow-soft:
+    radial-gradient(var(--g-violet), rgb(124 58 237 / 0.023), transparent 70%),
+    radial-gradient(var(--g-pink), rgb(236 72 153 / 0.019), transparent 70%),
+    radial-gradient(var(--g-teal), rgb(20 184 166 / 0.02), transparent 70%);
+
+  /* chrome (header, sidebar, floating layers) */
+  --glass-chrome-bg: rgb(255 255 255 / 0.6);
+  --glass-chrome-border: rgb(255 255 255 / 0.7);
+  --glass-chrome-line: rgb(15 23 42 / 0.06);
+  --glass-blur: 24px;
+  --glass-saturate: 1.8;
+  --glass-hero-border: rgb(255 255 255 / 0.75); /* floating layers' edge */
+  --glass-hero-shadow: 0 1px 0 0 rgb(255 255 255 / 0.9) inset, 0 20px 50px -20px rgb(15 23 42 / 0.18), 0 2px 6px rgb(15 23 42 / 0.04);
+
+  /* data cards */
+  --gc-fill: linear-gradient(180deg, rgb(255 255 255 / 0.92) 0%, rgb(255 255 255 / 0.9) 100%); /* spec .80 at the bottom: too faint for muted text over the pink glow */
+  --gc-rim: linear-gradient(160deg, rgb(255 255 255 / 1) 0%, rgb(255 255 255 / 0.65) 22%, rgb(15 23 42 / 0.06) 58%, rgb(15 23 42 / 0.1) 100%);
+  --gc-inset: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --gc-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 10px 30px -14px rgb(15 23 42 / 0.18);
+  --gc-rim-fallback: rgb(15 23 42 / 0.08);
+  --card-glass-border: rgb(15 23 42 / 0.06); /* controls' hairline */
+
+  /* Live now hero */
+  --gh-fill: linear-gradient(180deg, rgb(237 233 254 / 0.85) 0%, rgb(255 255 255 / 0.72) 55%, rgb(255 255 255 / 0.66) 100%);
+  --gh-rim: linear-gradient(160deg, rgb(167 139 250 / 0.55) 0%, rgb(255 255 255 / 0.85) 32%, rgb(15 23 42 / 0.06) 70%, rgb(167 139 250 / 0.25) 100%);
+  --gh-glow: 0 16px 40px -16px rgb(124 58 237 / 0.25), 0 0 48px -24px rgb(139 92 246 / 0.3);
+
+  /* header: a lighter glass slab, a rim down its left edge and along its bottom */
+  --header-fill: rgb(255 255 255 / 0.72);
+  --header-shadow: 0 8px 24px -16px rgb(15 23 42 / 0.18);
+  --header-rim: linear-gradient(90deg, rgb(15 23 42 / 0.1) 0%, rgb(124 58 237 / 0.22) 45%, rgb(15 23 42 / 0.06) 80%, transparent 100%);
+  --header-line-glow: rgb(124 58 237 / 0.1);
+
+  --glass-control-bg: rgb(255 255 255 / 0.45);
+  --glass-solid-chrome: #ffffff; /* fallbacks: --color-surface */
+  --glass-solid-card: #ffffff;
+}
+
+html.dark {
+  --canvas: 11 11 18;
+  --glow-violet: rgb(124 58 237 / 0.3);
+  --glow-pink: rgb(219 39 119 / 0.22);
+  --glow-teal: rgb(20 184 166 / 0.2);
+  --glow-indigo: rgb(79 70 229 / 0.12);
+  --rim-glow:
+    radial-gradient(var(--g-violet), rgb(167 139 250 / 0.85), transparent 70%),
+    radial-gradient(var(--g-pink), rgb(244 114 182 / 0.75), transparent 70%),
+    radial-gradient(var(--g-teal), rgb(45 212 191 / 0.75), transparent 70%);
+  /* 12% of the rim alphas */
+  --rim-glow-soft:
+    radial-gradient(var(--g-violet), rgb(167 139 250 / 0.102), transparent 70%),
+    radial-gradient(var(--g-pink), rgb(244 114 182 / 0.09), transparent 70%),
+    radial-gradient(var(--g-teal), rgb(45 212 191 / 0.09), transparent 70%);
+
+  --glass-chrome-bg: rgb(17 19 26 / 0.55);
+  --glass-chrome-border: rgb(255 255 255 / 0.06);
+  --glass-chrome-line: rgb(255 255 255 / 0.07);
+  --glass-hero-border: rgb(255 255 255 / 0.1);
+  --glass-hero-shadow: 0 1px 0 0 rgb(255 255 255 / 0.1) inset, 0 24px 60px -20px rgb(0 0 0 / 0.6);
+
+  --gc-fill: linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, rgb(255 255 255 / 0.015) 100%), rgb(18 18 28 / 0.74);
+  --gc-rim: linear-gradient(160deg, rgb(255 255 255 / 0.24) 0%, rgb(255 255 255 / 0.09) 22%, rgb(255 255 255 / 0.03) 55%, rgb(255 255 255 / 0.07) 100%);
+  --gc-inset: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --gc-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 34px -14px rgb(0 0 0 / 0.65);
+  --gc-rim-fallback: rgb(255 255 255 / 0.08);
+  --card-glass-border: rgb(255 255 255 / 0.07);
+
+  --gh-fill: linear-gradient(180deg, rgb(124 108 255 / 0.18) 0%, rgb(124 108 255 / 0.07) 42%, rgb(18 18 28 / 0.6) 100%);
+  --gh-rim: linear-gradient(160deg, rgb(196 181 253 / 0.5) 0%, rgb(255 255 255 / 0.12) 32%, rgb(255 255 255 / 0.04) 65%, rgb(196 181 253 / 0.18) 100%);
+  --gh-glow: 0 16px 48px -12px rgb(124 58 237 / 0.35), 0 0 64px -20px rgb(139 92 246 / 0.35);
+
+  --header-fill: rgb(22 22 34 / 0.62);
+  --header-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.6);
+  --header-rim: linear-gradient(90deg, rgb(255 255 255 / 0.16) 0%, rgb(167 139 250 / 0.42) 45%, rgb(255 255 255 / 0.1) 80%, transparent 100%);
+  --header-line-glow: rgb(139 92 246 / 0.18);
+
+  --glass-control-bg: rgb(255 255 255 / 0.05);
+  --glass-solid-chrome: #0d0d10;
+  --glass-solid-card: #14141c;
+}
+
+/* The page behind everything: violet left, pink right, teal top right, a soft indigo floor. */
+.app-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(var(--g-violet), var(--glow-violet), transparent 70%),
+    radial-gradient(var(--g-pink), var(--glow-pink), transparent 70%),
+    radial-gradient(var(--g-teal), var(--glow-teal), transparent 70%),
+    radial-gradient(var(--g-floor), var(--glow-indigo), transparent 70%),
+    rgb(var(--canvas));
+}
+
+.glass-chrome {
+  background: var(--glass-chrome-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
+/* Floating layers (menus, pickers, tooltips, search): chrome glass with a light edge. */
+.glass-float {
+  background: var(--glass-chrome-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-hero-border);
+  box-shadow: var(--glass-hero-shadow);
+}
+
+/* Chart tooltips: solid, so the chart and legend under them never show through (a blur inside a glass card has nothing to blur). */
+.chart-tip {
+  background: var(--chart-tint-bg);
+  border: 1px solid var(--glass-hero-border);
+  box-shadow: var(--glass-hero-shadow);
+}
+
+/* Cards: a translucent fill and a rim that catches light at the top-left (the 160deg angle). */
+.card-glass,
+.glass-hero {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent; /* keeps the box size; the rim is drawn over it */
+}
+.card-glass {
+  background: var(--rim-glow-soft), var(--gc-fill);
+  background-attachment: fixed, fixed, fixed, scroll, scroll;
+  box-shadow: var(--gc-inset), var(--gc-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+}
+.glass-hero {
+  background: var(--gh-fill);
+  box-shadow: var(--gc-inset), var(--gh-glow);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+.card-glass::before,
+.glass-hero::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--gc-rim), var(--rim-glow);
+  background-attachment: scroll, fixed, fixed, fixed;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glass-hero::before {
+  background: var(--gh-rim), var(--rim-glow);
+  background-attachment: scroll, fixed, fixed, fixed;
+}
+/* Chrome can keep a stale paint of the viewport-pinned glow (brighter rims) after cards slide in, until
+   the page scrolls. refreshRims() in motion.jsx flips this on and off in one frame to repaint it; nothing shows. */
+.rim-refresh .card-glass,
+.rim-refresh .card-glass::before,
+.rim-refresh .glass-hero::before,
+.rim-refresh .glass-dialog::before {
+  background-attachment: scroll !important;
+}
+/* On the hero's violet tint the usual muted grey drops under 4.5:1, so it steps up one shade here only. */
+html:not(.dark) .glass-hero .text-stone-500 {
+  color: var(--color-stone-600);
+}
+
+/* The header: a lighter glass slab with a rounded bottom-left corner where it meets the sidebar.
+   Its rim runs down the left edge and along the bottom, round the curve; a soft bloom sits under it. */
+.app-header {
+  background: var(--header-fill);
+  box-shadow: var(--header-shadow);
+}
+.app-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0 0 1px 1px;
+  background: var(--header-rim);
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@media (min-width: 64rem) {
+  .app-header {
+    border-bottom-left-radius: 14px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-header {
+    background: var(--glass-solid-chrome);
+  }
+}
+.app-header::before {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: -6px;
+  height: 12px;
+  background: radial-gradient(50% 50% at 50% 0%, var(--header-line-glow), transparent 100%);
+  pointer-events: none;
+}
+
+/* Search field and segmented controls: a faint inset well. */
+.glass-control {
+  background: var(--glass-control-bg);
+  box-shadow: inset 0 0 0 1px var(--card-glass-border);
+}
+
+/* Fallbacks: no rim masks, no blur, or the person asked for less transparency. */
+@supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .card-glass,
+  .glass-hero {
+    border-color: var(--gc-rim-fallback);
+  }
+  .card-glass::before,
+  .glass-hero::before {
+    display: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-chrome,
+  .glass-float {
+    background: var(--glass-solid-chrome);
+  }
+  .glass-hero,
+  .card-glass {
+    background: var(--glass-solid-card);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-canvas {
+    opacity: 0.4;
+  }
+  .glass-chrome,
+  .glass-float {
+    background: var(--glass-solid-chrome);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-hero,
+  .card-glass {
+    background: var(--glass-solid-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---------- Dialogs (Modal in ui.jsx): the same glass as the cards ---------- */
+:root {
+  --dialog-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.86) 100%);
+  --dialog-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.28);
+  --dialog-overlay: rgba(15, 23, 42, 0.22);
+  --hairline: rgba(15, 23, 42, 0.07);
+  --field-fill: rgba(255, 255, 255, 0.7);
+  --field-border: rgba(15, 23, 42, 0.1);
+  --field-border-hover: rgba(15, 23, 42, 0.18);
+  --field-focus: rgb(99 102 241 / 0.7);
+  --field-focus-ring: rgb(99 102 241 / 0.2);
+}
+html.dark {
+  --dialog-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.015) 100%), rgba(20, 20, 32, 0.82);
+  --dialog-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.2);
+  --dialog-overlay: rgba(6, 6, 12, 0.55);
+  --hairline: rgba(255, 255, 255, 0.07);
+  --field-fill: rgba(255, 255, 255, 0.04);
+  --field-border: rgba(255, 255, 255, 0.08);
+  --field-border-hover: rgba(255, 255, 255, 0.14);
+  --field-focus: rgb(129 140 248 / 0.6);
+  --field-focus-ring: rgb(129 140 248 / 0.18);
+}
+.dialog-overlay {
+  background: var(--dialog-overlay);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.glass-dialog {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  background: var(--dialog-fill);
+  box-shadow: var(--gc-inset), var(--dialog-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+.glass-dialog::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--gc-rim), var(--rim-glow);
+  background-attachment: scroll, fixed, fixed, fixed;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* The footer sits on the same glass, under a hairline that fades out at both ends. */
+.dialog-footer {
+  position: relative;
+}
+.dialog-footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hairline) 15%, var(--hairline) 85%, transparent);
+}
+/* One field style in dialogs: inputs, selects and pickers (they carry .field). */
+.glass-dialog .field:not(textarea) {
+  height: 36px;
+  min-height: 36px;
+}
+.glass-dialog .field {
+  border-radius: 10px;
+  border: 1px solid var(--field-border);
+  background: var(--field-fill);
+  box-shadow: none;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.glass-dialog .field:hover {
+  border-color: var(--field-border-hover);
+}
+.glass-dialog .field::placeholder {
+  color: var(--color-stone-500);
+}
+.glass-dialog .field:focus,
+.glass-dialog .field:focus-visible,
+.glass-dialog .field[aria-expanded="true"],
+.glass-dialog [aria-expanded="true"] > .field {
+  border-color: var(--field-focus);
+  box-shadow: 0 0 0 3px var(--field-focus-ring);
+  outline: none;
+}
+.glass-dialog .field[aria-invalid="true"],
+.glass-dialog .field.is-invalid {
+  border-color: var(--color-red-400);
+}
+@supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .glass-dialog {
+    border-color: var(--gc-rim-fallback);
+  }
+  .glass-dialog::before {
+    display: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-dialog {
+    background: var(--glass-solid-card);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-dialog {
+    background: var(--glass-solid-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dialog-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The header is a bar, not a box: it runs from the sidebar's edge to the window's edge.
+   --gutter-l/-r are the page's side gaps (see .app-content); the header pulls out over them. */
+.app-content {
+  --gutter-l: 12px;
+  --gutter-r: 12px;
+}
+.app-header {
+  margin-left: calc(-1 * var(--gutter-l));
+  margin-right: calc(-1 * var(--gutter-r));
+  padding-left: calc(var(--gutter-l) + 8px);
+  padding-right: calc(var(--gutter-r) + 8px);
+}
+@media (min-width: 40rem) {
+  .app-header {
+    padding-left: calc(var(--gutter-l) + 16px);
+    padding-right: calc(var(--gutter-r) + 16px);
+  }
+}
+@media (min-width: 64rem) {
+  .app-content {
+    --gutter-l: 24px; /* 108px padding - 84px sidebar */
+    --gutter-r: 16px;
+  }
+  [data-sidebar="expanded"] .app-content {
+    --gutter-l: 28px; /* 284px padding - 256px sidebar */
+  }
+  .app-header {
+    transition: margin-left 450ms var(--ease-smooth), padding-left 450ms var(--ease-smooth);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-header {
+    transition: none;
+  }
+}
+
+/* The sidebar's right hairline starts below the header: up there the header's own rim is the edge. */
+.sidebar-edge::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: var(--glass-chrome-line);
+  pointer-events: none;
+}
+@media (min-width: 64rem) {
+  .sidebar-edge::after {
+    top: 4rem;
+  }
+}
+
+/* Team hours chart: columns grow up, bars grow out, views crossfade. Same-project tasks tint toward the card. */
+:root {
+  --chart-tint-bg: #ffffff;
+}
+html.dark {
+  --chart-tint-bg: #1a1a24;
+}
+.chart-grow {
+  transform-origin: bottom;
+  animation: grow-y 200ms ease-out both;
+}
+.chart-grow-x {
+  transform-origin: left;
+  animation: grow-x 200ms ease-out both;
+}
+.chart-fade {
+  animation: fade-in 150ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-grow,
+  .chart-grow-x,
+  .chart-fade {
+    animation: none;
+  }
+}

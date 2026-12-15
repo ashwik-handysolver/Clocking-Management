@@ -13,6 +13,10 @@ const BTN_VARIANT = {
   secondary: "bg-surface text-stone-700 ring-1 ring-stone-200 shadow-sm hover:bg-stone-50 hover:ring-stone-300",
   soft: "bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20",
   ghost: "text-stone-500 hover:bg-stone-900/5 hover:text-stone-900",
+  accent: "bg-indigo-600 text-white shadow-sm hover:bg-indigo-500",
+  field: "border border-[var(--field-border)] bg-[var(--field-fill)] text-stone-800 hover:border-[var(--field-border-hover)]",
+  muted: "text-stone-600 hover:bg-stone-900/5 hover:text-stone-900",
+  outline: "text-indigo-600 ring-1 ring-[var(--card-glass-border)] ring-inset hover:bg-white/50 dark:text-indigo-300 dark:hover:bg-white/5",
   dark: "palette-fixed bg-stone-900 text-white hover:bg-stone-800",
   danger: "bg-red-600 text-white shadow-sm hover:bg-red-700",
   dangerGhost: "text-stone-400 hover:bg-red-50 hover:text-red-600",
@@ -315,7 +319,7 @@ export function RequiredMark() {
 }
 
 export const inputClass =
-  "h-10 w-full rounded-xl border-0 bg-stone-100 px-3.5 text-sm text-stone-800 outline-none transition placeholder:text-stone-400 hover:bg-stone-200/70 focus:bg-surface focus:ring-2 focus:ring-brand-500 disabled:text-stone-500";
+  "field h-10 w-full rounded-xl border-0 bg-stone-100 px-3.5 text-sm text-stone-800 outline-none transition placeholder:text-stone-400 hover:bg-stone-200/70 focus:bg-surface focus:ring-2 focus:ring-brand-500 disabled:text-stone-500";
 
 /** A labelled form field. `required` adds a red star after the label. */
 export function Field({ label, hint, error, required, className, children }) {
@@ -470,7 +474,7 @@ export function Listbox({ value, options, onChange, label, renderTrigger, option
             onClick={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
             onKeyDown={onKey}
-            className="fixed z-[1000] flex max-w-[min(360px,calc(100vw-16px))] animate-pop flex-col overflow-hidden rounded-2xl bg-surface text-stone-800 shadow-float ring-1 ring-stone-900/5"
+            className="fixed z-[1000] flex max-w-[min(360px,calc(100vw-16px))] animate-pop flex-col overflow-hidden rounded-2xl text-stone-800 glass-float"
           >
             {showSearch && (
               <div className="relative border-b border-stone-100 p-1.5">
@@ -548,6 +552,19 @@ export function Select({ options, className, value, onChange, disabled, ...props
 
 /* ---------- Overlays ---------- */
 
+/** Repaints the glass glow pinned to the window (see .rim-refresh in index.css): Chrome keeps the paint
+ *  from mid-animation (brighter rims) until a scroll. */
+let rimFrame = 0;
+export function refreshRims() {
+  rimFrame ||= requestAnimationFrame(() => {
+    rimFrame = 0;
+    const html = document.documentElement;
+    html.classList.add("rim-refresh");
+    void html.offsetWidth; // apply it, then drop it before the next paint
+    html.classList.remove("rim-refresh");
+  });
+}
+
 export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, children, footer, size = "md", as: Tag = "div", ...rest }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -571,7 +588,7 @@ export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, child
   // "fixed" position relative to the page instead of the screen, so the dialog could open out of view.
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-900/20 dark:bg-black/60 animate-veil motion-reduce:animate-none sm:items-center sm:p-4"
+      className="dialog-overlay fixed inset-0 z-[70] flex items-end justify-center animate-veil motion-reduce:animate-none sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <Tag
@@ -579,7 +596,8 @@ export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, child
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cx("flex max-h-[92vh] dialog-edge w-full animate-dialog flex-col rounded-t-3xl bg-surface motion-reduce:animate-none sm:rounded-3xl", width)}
+        onAnimationEnd={refreshRims}
+        className={cx("glass-dialog flex max-h-[92vh] w-full animate-dialog flex-col rounded-t-[20px] motion-reduce:animate-none sm:rounded-[20px]", width)}
         {...rest}
       >
         <div className="flex items-start gap-3 px-6 pt-5 pb-4">
@@ -596,7 +614,7 @@ export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, child
           <Button variant="ghost" size="sm" iconOnly icon={X} onClick={onClose} aria-label="Close" />
         </div>
         <div className="overflow-y-auto px-6 pb-5 scrollbar-thin">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 rounded-b-3xl border-t border-stone-100 bg-stone-50/60 px-6 py-4">{footer}</div>}
+        {footer && <div className="dialog-footer flex flex-wrap justify-end gap-2 px-6 py-4">{footer}</div>}
       </Tag>
     </div>,
     document.body,
@@ -668,7 +686,7 @@ export function Popover({ trigger, children, align = "right", side = "bottom", f
             style={pos}
             // Portal clicks still bubble through React parents (e.g. clickable rows); keep them here.
             onClick={(e) => e.stopPropagation()}
-            className={cx("fixed z-[1000] animate-pop rounded-2xl bg-surface p-1.5 text-stone-800 shadow-float", fit && "card-edge flex flex-col overflow-hidden !shadow-float", className)}
+            className={cx("glass-float fixed z-[1000] animate-pop rounded-2xl p-1.5 text-stone-800", fit && "flex flex-col overflow-hidden", className)}
           >
             {children(() => setOpen(false))}
           </div>,

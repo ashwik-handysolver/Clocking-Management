@@ -75,42 +75,46 @@ function Shell() {
 
 
   return (
-    <div className="min-h-screen">
-      <Sidebar
-        pinnedOpen={!collapsed}
-        onTogglePinned={() => setCollapsed((c) => !c)}
-        mobileOpen={menuOpen}
-        onCloseMobile={() => setMenuOpen(false)}
-      />
+    <>
+      {/* The page background: soft glows the glass surfaces blur. Everything else sits above it. */}
+      <div className="app-canvas" aria-hidden="true" />
+      <div className="relative z-[1] min-h-screen">
+        <Sidebar
+          pinnedOpen={!collapsed}
+          onTogglePinned={() => setCollapsed((c) => !c)}
+          mobileOpen={menuOpen}
+          onCloseMobile={() => setMenuOpen(false)}
+        />
 
-      {/* Left padding follows the sidebar via CSS (see .app-content), so hovering never re-renders the page. */}
-      <div className="app-content pt-3 pr-3 pb-6 lg:pr-4">
-        <Topbar selectedId={routeItem?.id} page={page} onOpenMenu={() => setMenuOpen(true)} />
-        <OfflineBanner />
+        {/* Left padding follows the sidebar via CSS (see .app-content), so hovering never re-renders the page. */}
+        <div className="app-content pt-3 pr-3 pb-6 lg:pr-4">
+          <Topbar selectedId={routeItem?.id} page={page} onOpenMenu={() => setMenuOpen(true)} />
+          <OfflineBanner />
 
-        {ADMIN_PAGES.includes(page) ? (
-          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
-            {page === "team" ? <TeamPage /> : page === "timesheets" ? <Timesheets /> : page === "reports" ? <Reports /> : page === "screenshots" ? <ScreenshotsPage /> : <ArchivePage />}
-          </main>
-        ) : page === "my" ? (
-          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
-            <MyWork />
-          </main>
-        ) : page === "dashboard" ? (
-          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
-            <Dashboard />
-          </main>
-        ) : page === "account" ? (
-          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
-            <AccountPage />
-          </main>
-        ) : (
-          <main key={page} className="relative mt-7 animate-page-in">
-            <WorkBrowser item={routeItem} />
-          </main>
-        )}
+          {ADMIN_PAGES.includes(page) ? (
+            <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
+              {page === "team" ? <TeamPage /> : page === "timesheets" ? <Timesheets /> : page === "reports" ? <Reports /> : page === "screenshots" ? <ScreenshotsPage /> : <ArchivePage />}
+            </main>
+          ) : page === "my" ? (
+            <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
+              <MyWork />
+            </main>
+          ) : page === "dashboard" ? (
+            <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
+              <Dashboard />
+            </main>
+          ) : page === "account" ? (
+            <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
+              <AccountPage />
+            </main>
+          ) : (
+            <main key={page} className="relative mt-7 animate-page-in">
+              <WorkBrowser item={routeItem} />
+            </main>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

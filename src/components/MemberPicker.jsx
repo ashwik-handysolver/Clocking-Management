@@ -44,15 +44,15 @@ export default function MemberPicker({ value = [], onChange, variant = "field", 
             "flex w-full min-w-0 items-center gap-2 text-left",
             variant === "field"
               ? cx(
-                  "min-h-10 rounded-xl bg-stone-50 px-3 py-1.5 ring-1 transition hover:ring-stone-300",
-                  isOpen ? "bg-surface ring-2 ring-brand-500" : invalid ? "ring-red-300" : "ring-stone-200",
+                  "field min-h-10 rounded-xl bg-stone-50 px-3 py-1.5 ring-1 transition hover:ring-stone-300",
+                  isOpen ? "bg-surface ring-2 ring-brand-500" : invalid ? "is-invalid ring-red-300" : "ring-stone-200",
                 )
               : "rounded-lg py-0.5 hover:bg-stone-100",
           )}
         >
           {selected.length ? (
             <>
-              <AvatarStack members={selected} max={3} />
+              <AvatarStack members={selected} max={3} size={variant === "field" ? "xs" : "sm"} />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-800">
                 {selected.map((m) => (m.id === me.id ? "You" : m.name.split(" ")[0])).join(", ")}
               </span>

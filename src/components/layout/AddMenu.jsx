@@ -9,8 +9,8 @@ import { TYPE_ICON } from "../ItemForm";
 import { Button, Popover, cx } from "../ui";
 
 /*
- * The app's one Add button (header, everyone). Team members go straight to the quick-add dialog; the
- * admin first picks from a menu, since they can also add projects and clients.
+ * The app's one Add button (header, everyone). It opens the quick-add dialog for everyone; the admin
+ * also gets Project and Client tabs there.
  */
 
 const KINDS = ["subtask", "task", "project", "client"];
@@ -51,10 +51,10 @@ export default function AddMenu({ contextId: routeId, page }) {
         className="w-52"
         trigger={({ toggle, open }) => (
           <Button
-            variant="primary"
+            variant="outline"
             iconOnly
             icon={Plus}
-            onClick={() => (quick.length === kinds.length ? setAdding("subtask") : toggle())}
+            onClick={() => (canQuick ? setAdding("subtask") : toggle())}
             aria-label="Add"
             aria-expanded={open}
             title="Add (C)"
