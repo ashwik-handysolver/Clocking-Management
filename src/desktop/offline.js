@@ -16,6 +16,16 @@ import { _rows } from "../store/db";
 
 export const isDesktop = typeof window !== "undefined" && Boolean(window.desktopApp?.isDesktop);
 
+/** Writes a line to the desktop app's diagnostic log (offline.log in its data folder). */
+export function trace(...parts) {
+  if (!isDesktop) return;
+  try {
+    window.desktopApp?.log?.(parts.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" "));
+  } catch {
+    /* logging must never break the app */
+  }
+}
+
 /* ---------- tiny IndexedDB key-value store ---------- */
 
 let dbp = null;
@@ -222,9 +232,12 @@ async function putOwnEntry(row) {
   let saved;
   // The device clock's gap from the server is sent along, so the admin can see if a clock was changed.
   const sent = { ...row, device_offset_ms: Math.round(toServerMs(0)) };
+  trace("sync entry", row.id, row.start_at, "->", row.end_at ?? "running");
   try {
     saved = ok(await supabase.rpc("desktop_sync_entry", { p: sent }));
+    trace("sync entry ok", row.id, "server end:", saved?.end_at ?? "running", "source:", saved?.source);
   } catch (err) {
+    trace("sync entry FAILED", row.id, err?.code ?? "", err?.message ?? err);
     if (rpcMissing(err)) return putEntryPlain(row).then(() => []); // the one-time SQL hasn't been run yet: behave like the web app
     throw err;
   }
@@ -267,6 +280,7 @@ export function drain(owner) {
   draining = (async () => {
     await ready();
     let synced = 0;
+    trace("drain start: waiting", queue.length, "for this account", queue.filter((o) => o.owner === owner).length);
     snapshot = { ...snapshot, syncing: queue.some((o) => o.owner === owner) };
     emit();
     for (;;) {
@@ -281,10 +295,15 @@ export function drain(owner) {
         await persist();
       } catch (err) {
         if (isNetworkError(err)) {
+          trace("drain: connection down, will retry", err?.message ?? err);
           markNetwork(false);
           break;
         }
-        if (isAuthExpired(err)) break; // signed-in session needs a refresh: try again shortly
+        if (isAuthExpired(err)) {
+          trace("drain: sign-in needs refresh, will retry");
+          break; // signed-in session needs a refresh: try again shortly
+        }
+        trace("drain: change REFUSED", err?.code ?? "", err?.message ?? err);
         console.error("Offline change refused", err);
         queue = queue.filter((o) => o !== op);
         rejected = [...rejected, { key: op.key, at: Date.now(), message: err.message ?? String(err) }];
@@ -304,6 +323,7 @@ const queuedListeners = new Set();
 export const onQueued = (fn) => (queuedListeners.add(fn), () => queuedListeners.delete(fn));
 
 async function enqueue(delta, ctx) {
+  trace("queued change: entries", delta.entries.put.map((r) => `${r.id} ${r.start_at}->${r.end_at ?? "running"}`), "items", delta.items.add.length + delta.items.upd.length, "notes", delta.notes.length);
   queue = [...queue, { key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, owner: ctx.owner, member: ctx.member, at: Date.now(), rows: delta }];
   emit();
   await persist();

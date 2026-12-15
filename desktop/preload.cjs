@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld("desktopApp", {
   platform: process.platform,
   seal: (bytes) => ipcRenderer.invoke("clockwork:seal", bytes),
   unseal: (bytes) => ipcRenderer.invoke("clockwork:unseal", bytes),
+  log: (line) => ipcRenderer.send("clockwork:log", line),
 });

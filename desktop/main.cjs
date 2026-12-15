@@ -171,6 +171,13 @@ function setupSealing() {
   );
   const fromApp = (e) => { try { return new URL(e.senderFrame.url).origin === ORIGIN; } catch { return false; } };
   ipcMain.handle("clockwork:seal", (e, data) => { if (!fromApp(e)) throw new Error("not allowed"); return sealer.seal(data); });
+  // Diagnostic log of offline sync (ids, times, error messages; never screenshots or credentials).
+  const logFile = path.join(app.getPath("userData"), "offline.log");
+  try { if (fs.existsSync(logFile) && fs.statSync(logFile).size > 1_000_000) fs.truncateSync(logFile, 0); } catch {}
+  ipcMain.on("clockwork:log", (e, line) => {
+    if (!fromApp(e)) return;
+    fs.appendFile(logFile, `${new Date().toISOString()} ${String(line).slice(0, 600)}\n`, () => {});
+  });
   ipcMain.handle("clockwork:unseal", (e, data) => { if (!fromApp(e)) throw new Error("not allowed"); return sealer.unseal(data); });
 }
 
