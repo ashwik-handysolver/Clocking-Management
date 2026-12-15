@@ -7,6 +7,7 @@ import { SAME_SCREEN_SHOTS, fingerprint, logSameScreen, sameScreen, sameScreenAl
 import { readBeat, sendBeat } from "../store/db";
 import { ancestry, runningEntryOf, uid } from "../store/model";
 import { useStore } from "../store/store";
+import { isDesktop } from "../desktop/offline";
 import { useDialogs } from "./dialogs";
 
 /*
@@ -128,12 +129,21 @@ export function ClockProvider({ children }) {
   // - Otherwise (e.g. the admin stopped it): stop sharing too.
   useEffect(() => {
     if (!capturing || running || ownEntry.current === "pending") return;
-    const outage = Date.now() - netTroubleAt.current < 15 * 60_000;
+    const outage = Date.now() - netTroubleAt.current < (isDesktop ? 12 * 3600_000 : 15 * 60_000);
     const subtaskId = lastSubtask.current;
     if (outage && session.current && subtaskId && latest.current.index.get(subtaskId) && navigator.onLine) {
       netTroubleAt.current = 0;
+      // Desktop app: the app kept running while offline, so the time since the server stopped the timer
+      // (it saw no check-ins) was really worked. It's saved as its own entry, with a fixed id so it can't be added twice.
+      const ended = isDesktop ? state.entries.find((e) => e.id === ownEntry.current) : null;
+      const counted = Boolean(ended?.end && Date.now() - ended.end > 2000);
+      if (counted) actions.logOfflineTime({ id: `${ended.id}-g`, subtaskId, start: ended.end, end: Date.now(), screenCapture: true });
       ownEntry.current = actions.startTimer(subtaskId, { screenCapture: true }) ?? null;
-      toast("Your connection dropped, so the time you were offline wasn't counted. Your timer has started again.");
+      toast(
+        counted
+          ? "You were offline. The time you worked has been saved, and your timer has started again."
+          : "Your connection dropped, so the time you were offline wasn't counted. Your timer has started again.",
+      );
       return;
     }
     endCapture();

@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { forgetShot, isDesktop, persistShot, savedShots } from "../desktop/offline";
 
 /*
  * Screenshots taken while clocked in go to the private "snapshots" bucket in Supabase Storage,
@@ -26,9 +27,12 @@ const slug = (s) =>
  * Offline: a screenshot that can't be uploaded waits here (in memory, up to MAX_WAITING) and is
  * uploaded when the connection is back. Kept in this tab only, so closing the tab drops them.
  */
-const MAX_WAITING = 40; // ~40 × 300 KB at most
+const MAX_WAITING = isDesktop ? 1000 : 40; // ~40 × 300 KB at most (the desktop app keeps them on disk, so it can hold far more)
 const waiting = [];
 let flushing = false;
+
+// Desktop app: screenshots kept on disk survive closing the app; pick them up again on start.
+if (isDesktop) savedShots().then((list) => list.sort((a, b) => a.takenAt - b.takenAt).forEach((s) => !waiting.some((w) => w.id === s.id) && waiting.push(s)));
 
 /** Saves a screenshot now, or keeps it to upload later if the connection is down. */
 export async function saveOrQueueSnapshot(shot) {
@@ -36,8 +40,12 @@ export async function saveOrQueueSnapshot(shot) {
     await saveSnapshot(shot);
     flushSnapshots(); // connection works: send anything still waiting
   } catch (err) {
-    if (waiting.length >= MAX_WAITING) waiting.shift(); // keep the newest
+    if (waiting.length >= MAX_WAITING) {
+      const dropped = waiting.shift(); // keep the newest
+      if (isDesktop) forgetShot(dropped.id);
+    }
     waiting.push(shot);
+    if (isDesktop) persistShot(shot);
     throw err;
   }
 }
@@ -49,7 +57,8 @@ export async function flushSnapshots() {
   try {
     while (waiting.length) {
       await saveSnapshot(waiting[0]);
-      waiting.shift();
+      const done = waiting.shift();
+      if (isDesktop) forgetShot(done.id);
     }
   } catch {
     /* still offline: try again on the next screenshot or when the connection returns */

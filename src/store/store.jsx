@@ -3,6 +3,8 @@ import AuthPage from "../components/AuthPage";
 import { navigate } from "../lib/router";
 import { openedFromRecoveryLink, supabase, supabaseConfigured } from "../lib/supabase";
 import { loadAll, myClientAccess, pushChanges, subscribeAll, saveEntryNote } from "./db";
+import * as offline from "../desktop/offline"; // desktop app only: everything from it is behind offline.isDesktop
+import { flushSnapshots } from "../lib/snapshotStore";
 
 // Client accounts get their own view-only app, loaded only for them.
 const ClientPortal = lazy(() => import("../components/client/ClientPortal"));
@@ -198,6 +200,16 @@ function reducer(state, action) {
       return withAudit(logged, action, stopped, "stopped", `Stopped the timer · ${describeEntry(stopped)}`);
     }
 
+    // Desktop app: time worked while the connection was down, added as a finished clocking.
+    // Its id is fixed by the caller, so adding it twice (here or in the database) is impossible.
+    case "offlineEntry": {
+      const { id, subtaskId, start, end, screenCapture } = action.entry;
+      if (state.entries.some((e) => e.id === id) || !(end > start)) return state;
+      if (!canClockOn({ id: state.currentUserId }, state.items.find((i) => i.id === subtaskId))) return state;
+      const entry = { id, subtaskId, memberId: state.currentUserId, start, end, note: "", source: "timer", ...(screenCapture && { screenCapture: true }) };
+      return withLog({ ...state, entries: [...state.entries, entry] }, action, subtaskId, "timer", `offline time added · ${formatHours(entrySeconds(entry))}`);
+    }
+
     case "addMember":
       return { ...state, members: [...state.members, action.member] };
 
@@ -253,13 +265,19 @@ export function StoreProvider({ children }) {
   const ready = useRef(false);
 
   const reload = useCallback(async () => {
-    if (pending.current > 0) {
+    if (offline.isDesktop) {
+      await offline.ready();
+      // Opening the app with changes still waiting from an offline session: save them before loading.
+      if (!ready.current && offline.hasPending() && navigator.onLine && authId.current) await offline.drain(authId.current).catch(() => {});
+    }
+    // Waiting changes (desktop offline queue) would be wiped by a reload, so it waits until they're saved.
+    if (pending.current > 0 || (offline.isDesktop && ready.current && offline.hasPending())) {
       reloadWanted.current = true;
       return;
     }
     try {
       const data = await loadAll();
-      if (pending.current > 0) {
+      if (pending.current > 0 || (offline.isDesktop && offline.hasPending())) {
         reloadWanted.current = true; // a write started meanwhile; this data may be stale
         return;
       }
@@ -279,13 +297,29 @@ export function StoreProvider({ children }) {
       }
       dispatch({ type: "hydrate", state: data });
       dispatch({ type: "signedIn", memberId: member.id });
+      if (offline.isDesktop) {
+        offline.markNetwork(true);
+        offline.cacheLocal(authId.current, data, member.id); // so the app can open offline
+      }
       ready.current = true;
       setStatus("ready");
     } catch (err) {
       // Background refresh failed (e.g. offline): keep showing what we have; only a failed first load shows the error screen.
       if (ready.current) {
         console.warn("Refresh failed", err);
+        if (offline.isDesktop && offline.isNetworkError(err)) offline.markNetwork(false);
         return;
+      }
+      // Desktop, opened with no connection: show the last workspace we saved (with any offline changes).
+      if (offline.isDesktop && offline.isNetworkError(err)) {
+        const cached = await offline.loadCache(authId.current);
+        if (cached) {
+          offline.markNetwork(false);
+          dispatch({ type: "hydrate", state: cached.data });
+          dispatch({ type: "signedIn", memberId: cached.memberId });
+          ready.current = true;
+          return setStatus("ready");
+        }
       }
       setProblem(err.message ?? String(err));
       setStatus("error");
@@ -307,7 +341,17 @@ export function StoreProvider({ children }) {
       }
       reload();
     };
-    supabase.auth.getSession().then(({ data }) => onSession(data.session));
+    const start = async () => {
+      // Desktop, no connection: use the remembered account. (A stored sign-in older than an hour can't be
+      // refreshed offline, and waiting for that would leave the app stuck on the loading screen.)
+      if (offline.isDesktop && !navigator.onLine) {
+        const owner = await offline.cachedOwner();
+        if (owner) return onSession({ user: { id: owner } });
+      }
+      const { data } = await supabase.auth.getSession();
+      onSession(data.session);
+    };
+    start();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setRecovering(true); // opened a reset-password link: choose a new password first
       // A fresh sign-in (not a page refresh): start on the dashboard. Note the signed-in account first,
@@ -360,6 +404,49 @@ export function StoreProvider({ children }) {
     };
   }, [status === "ready", reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Desktop: send the changes saved while offline as soon as the connection is back (and keep checking), then refresh.
+  useEffect(() => {
+    if (!offline.isDesktop || status !== "ready") return;
+    let busy = false;
+    const run = async () => {
+      if (busy || !authId.current || !navigator.onLine) return;
+      busy = true;
+      pending.current++; // no reload until the queue is empty, or the screen would jump back
+      let changed = false;
+      try {
+        await offline.ready();
+        if (offline.hasPending()) {
+          const refusedBefore = offline.getStatus().rejected.length;
+          const { synced } = await offline.drain(authId.current);
+          const refused = offline.getStatus().rejected;
+          changed = synced > 0 || refused.length > refusedBefore;
+          if (refused.length > refusedBefore) {
+            window.dispatchEvent(new CustomEvent("store:save-failed", { detail: `a change made offline was refused (${refused.at(-1).message})` }));
+          }
+          if (synced) flushSnapshots();
+        } else if (!offline.getStatus().online && (await offline.probe())) {
+          changed = true; // the connection is back and nothing was waiting
+        }
+      } finally {
+        pending.current--;
+        busy = false;
+        if ((changed || reloadWanted.current) && pending.current === 0 && !offline.hasPending()) {
+          reloadWanted.current = false;
+          reload();
+        }
+      }
+    };
+    run();
+    const timer = setInterval(run, 15_000);
+    window.addEventListener("online", run);
+    const off = offline.onQueued(run);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", run);
+      off();
+    };
+  }, [status === "ready", reload]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const actions = useMemo(() => {
     // Ids and timestamps are made here so the reducer stays pure.
     // Writes go out one at a time so they reach the database in the order they happened.
@@ -372,7 +459,12 @@ export function StoreProvider({ children }) {
       dispatch({ type: "replace", state: next });
       pending.current++;
       queue = queue
-        .then(() => pushChanges(prev, next))
+        .then(() =>
+          offline.isDesktop
+            ? // Desktop: with no connection the change is kept on disk and sent later, instead of being lost.
+              offline.push(prev, next, pushChanges, { owner: authId.current, member: next.currentUserId }, { force: action.type === "offlineEntry" })
+            : pushChanges(prev, next),
+        )
         .catch((err) => {
           console.error("Couldn't save to Supabase", err);
           window.dispatchEvent(new CustomEvent("store:save-failed", { detail: err.message ?? String(err) }));
@@ -402,6 +494,8 @@ export function StoreProvider({ children }) {
         return entryId;
       },
       stopTimer: (at) => send({ type: "stopTimer", ...(at && { at }) }),
+      // Desktop only: time worked while offline that the server had no clocking for. `id` must be fixed (e.g. `${entryId}-g`).
+      logOfflineTime: (entry) => send({ type: "offlineEntry", entry }),
       addEntry: (entry) => send({ type: "addEntry", entry: { source: "manual", note: "", ...entry, id: uid("e") } }),
       setEntryBilling: (id, billing) => send({ type: "setEntryBilling", id, billing }),
       stopMemberTimer: (memberId) => send({ type: "stopMemberTimer", memberId }),
@@ -411,7 +505,8 @@ export function StoreProvider({ children }) {
       // Confirmed by the database first, then shown; rejects if it wasn't kept. After any writes already on their way.
       setEntryNote(id, note) {
         const job = queue.catch(() => {}).then(async () => {
-          await saveEntryNote(id, note);
+          if (offline.isDesktop) await offline.saveNote({ owner: authId.current, member: latest.current.currentUserId }, id, note, saveEntryNote);
+          else await saveEntryNote(id, note);
           const state = latest.current;
           const next = { ...state, entries: state.entries.map((e) => (e.id === id ? { ...e, note } : e)) };
           latest.current = next;
@@ -430,6 +525,7 @@ export function StoreProvider({ children }) {
       async signOut() {
         send({ type: "stopTimer" });
         await queue.catch(() => {});
+        if (offline.isDesktop) await offline.clearCache(); // signed out on purpose: don't reopen this account offline
         await supabase.auth.signOut({ scope: "local" }); // this device only (other devices stay signed in)
       },
     };

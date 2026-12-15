@@ -391,3 +391,6 @@ export async function saveMonthHours(hours) {
   const { error } = await supabase.auth.updateUser({ data: { month_hours: hours } });
   if (error) throw error;
 }
+
+/** Row mappers, shared with the desktop app's offline queue (src/desktop/offline.js). */
+export const _rows = { memberTo, itemTo, entryTo, activityTo, auditTo };

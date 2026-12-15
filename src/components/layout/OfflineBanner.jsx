@@ -3,13 +3,15 @@ import { Wifi, WifiOff } from "lucide-react";
 import { useStore } from "../../store/store";
 import { runningEntryOf } from "../../store/model";
 import { cx } from "../ui";
+import { isDesktop } from "../../desktop/offline";
+import DesktopBanner from "../../desktop/DesktopBanner";
 
 /**
  * Shown while the browser is offline, and briefly once it's back.
  * Offline, nothing can be saved; screenshots are kept and uploaded later, and a long outage
  * stops the timer at the last check-in (it starts again by itself once the connection returns).
  */
-export default function OfflineBanner() {
+function WebBanner() {
   const { state, me } = useStore();
   const [online, setOnline] = useState(() => navigator.onLine);
   const [backAt, setBackAt] = useState(0);
@@ -57,3 +59,6 @@ export default function OfflineBanner() {
     </div>
   );
 }
+
+// The desktop app saves offline work and syncs it later; the web app is unchanged.
+export default isDesktop ? DesktopBanner : WebBanner;
