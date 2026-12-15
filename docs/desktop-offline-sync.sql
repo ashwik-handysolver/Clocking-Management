@@ -185,7 +185,10 @@ begin
 
   mins := extract(epoch from (t.end_at - t.start_at)) / 60;
   expected := floor(mins / every_min);
-  select count(*) into shots from public.snapshots where entry_id = p_entry;
+  -- Counted by time, not by clocking id: screenshots taken offline are filed under the clocking that was
+  -- running when they were taken, which can be the one this entry continues.
+  select count(*) into shots from public.snapshots
+    where member_id::text = me and taken_at >= t.start_at - interval '1 minute' and taken_at <= t.end_at + interval '1 minute';
 
   -- Fewer than half the screenshots that the length of the clocking implies needs a look.
   verdict := case when expected >= 2 and shots * 2 < expected then 'NEEDS REVIEW: ' else 'Offline time check passed: ' end

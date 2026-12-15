@@ -245,6 +245,7 @@ async function putOwnEntry(row) {
   // The server's clean-up job had already stopped this timer (we were offline, so nothing checked in).
   // Time worked after that is saved as one more entry with a fixed id, so retrying can't duplicate it.
   if (row.end_at && saved?.end_at && Date.parse(row.end_at) - Date.parse(saved.end_at) > 1500) {
+    trace("sync rest of", row.id, "as", `${row.id}-g`, saved.end_at, "->", row.end_at);
     ok(await supabase.rpc("desktop_sync_entry", { p: { ...sent, id: `${row.id}-g`, start_at: saved.end_at, note: "" } }));
     if (row.screen_capture) check.push(`${row.id}-g`);
   }
@@ -379,7 +380,7 @@ export async function runVerify(waiting = new Set()) {
   await ready();
   if (!verify.length) return;
   for (const id of [...verify]) {
-    if (waiting.has(id)) continue;
+    if (waiting.has(id) || waiting.has(id.replace(/-g$/, ""))) continue; // a gap entry's screenshots belong to the clocking it continues
     try {
       const r = ok(await supabase.rpc("desktop_verify_entry", { p_entry: id }));
       if (r?.status === "running") continue; // not finished yet
