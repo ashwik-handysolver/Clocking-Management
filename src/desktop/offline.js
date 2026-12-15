@@ -11,7 +11,7 @@
  *  - The last loaded workspace is cached, so the app opens and works with no connection at all.
  *  - Screenshots taken offline are kept on disk until they can be uploaded.
  */
-import { supabase } from "../lib/supabase";
+import { supabase, toServerMs } from "../lib/supabase";
 import { _rows } from "../store/db";
 
 export const isDesktop = typeof window !== "undefined" && Boolean(window.desktopApp?.isDesktop);
@@ -40,15 +40,64 @@ const getKey = (store, key) => idb(store, "readonly", (s) => s.get(key));
 const putKey = (store, key, value) => idb(store, "readwrite", (s) => s.put(value, key));
 const delKey = (store, key) => idb(store, "readwrite", (s) => s.delete(key));
 
+/* ---------- sealing: stored data can't be edited ---------- */
+/*
+ * Everything kept on disk is sealed by the app's main process (AES-256-GCM, key held by the operating system,
+ * never visible to this page). A file that was edited, copied from somewhere else or written by anything other than
+ * the app fails to open: it is thrown away, counted in `tampered` and the user is told. Each value is also tied to the
+ * place it was saved in, so a sealed file can't be moved into another slot (e.g. a screenshot into the queue).
+ */
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+let tampered = []; // things found changed on disk and discarded: [{ slot, at }]
+
+function noteTamper(slot) {
+  console.error(`Stored offline data failed its integrity check and was discarded: ${slot}`);
+  tampered = [...tampered, { slot, at: Date.now() }];
+  emit();
+}
+const sealer = () => {
+  const api = typeof window !== "undefined" ? window.desktopApp : null;
+  if (!api?.seal || !api?.unseal) throw new Error("sealing is not available"); // never store offline data unsealed
+  return api;
+};
+
+async function putSealed(store, key, slot, value, bytes) {
+  const head = enc.encode(JSON.stringify({ slot, v: value }));
+  const body = new Uint8Array(4 + head.length + (bytes?.length ?? 0));
+  new DataView(body.buffer).setUint32(0, head.length);
+  body.set(head, 4);
+  if (bytes) body.set(bytes, 4 + head.length);
+  await putKey(store, key, await sealer().seal(body));
+}
+
+/** The value saved in `slot` ({ v, bytes }), undefined if nothing is there or it was tampered with (then it's removed). */
+async function getSealed(store, key, slot) {
+  const raw = await getKey(store, key);
+  if (raw == null) return undefined;
+  try {
+    if (!(raw instanceof Uint8Array)) throw new Error("not sealed");
+    const body = new Uint8Array(await sealer().unseal(raw));
+    const n = new DataView(body.buffer, body.byteOffset).getUint32(0);
+    const { slot: found, v } = JSON.parse(dec.decode(body.subarray(4, 4 + n)));
+    if (found !== slot) throw new Error("wrong slot");
+    return { v, bytes: body.subarray(4 + n) };
+  } catch {
+    noteTamper(slot);
+    await delKey(store, key).catch(() => {});
+    return undefined;
+  }
+}
+
 /* ---------- connection state ---------- */
 
 /** "Online" means we can really reach Supabase, not just that the computer has a network. */
 let netDown = false;
 const listeners = new Set();
-let snapshot = { online: true, pending: 0, syncing: false, rejected: [], synced: 0 };
+let snapshot = { online: true, pending: 0, syncing: false, rejected: [], synced: 0, tampered: [] };
 
 const emit = () => {
-  snapshot = { ...snapshot, online: typeof navigator === "undefined" ? true : navigator.onLine && !netDown, pending: queue.length, rejected };
+  snapshot = { ...snapshot, online: typeof navigator === "undefined" ? true : navigator.onLine && !netDown, pending: queue.length, rejected, tampered };
   listeners.forEach((fn) => fn());
 };
 export const subscribe = (fn) => (listeners.add(fn), () => listeners.delete(fn));
@@ -91,6 +140,7 @@ if (isDesktop) {
 
 let queue = []; // [{ key, owner, member, at, rows }]
 let rejected = []; // changes the database refused for good: [{ key, at, message }]
+let verify = []; // clockings synced from offline whose screenshots still have to be checked against their length
 let loaded = null;
 let writing = Promise.resolve();
 
@@ -98,8 +148,9 @@ export const ready = () =>
   (loaded ??= (async () => {
     if (!isDesktop) return;
     try {
-      queue = (await getKey("meta", "queue")) ?? [];
-      rejected = (await getKey("meta", "rejected")) ?? [];
+      queue = (await getSealed("meta", "queue", "queue"))?.v ?? [];
+      rejected = (await getSealed("meta", "rejected", "rejected"))?.v ?? [];
+      verify = (await getSealed("meta", "verify", "verify"))?.v ?? [];
     } catch (err) {
       console.warn("Offline storage unavailable", err);
     }
@@ -107,7 +158,10 @@ export const ready = () =>
   })());
 if (isDesktop) ready();
 
-const persist = () => (writing = writing.then(() => Promise.all([putKey("meta", "queue", queue), putKey("meta", "rejected", rejected)])).catch((err) => console.warn("Couldn't save offline queue", err)));
+const persist = () =>
+  (writing = writing
+    .then(() => Promise.all([putSealed("meta", "queue", "queue", queue), putSealed("meta", "rejected", "rejected", rejected), putSealed("meta", "verify", "verify", verify)]))
+    .catch((err) => console.warn("Couldn't save offline queue", err)));
 
 export const hasPending = () => queue.length > 0;
 
@@ -166,30 +220,43 @@ async function putEntryPlain(row) {
 /** Your own time: saved by the database function, which checks it and ignores one it already has. */
 async function putOwnEntry(row) {
   let saved;
+  // The device clock's gap from the server is sent along, so the admin can see if a clock was changed.
+  const sent = { ...row, device_offset_ms: Math.round(toServerMs(0)) };
   try {
-    saved = ok(await supabase.rpc("desktop_sync_entry", { p: row }));
+    saved = ok(await supabase.rpc("desktop_sync_entry", { p: sent }));
   } catch (err) {
-    if (rpcMissing(err)) return putEntryPlain(row); // the one-time SQL hasn't been run yet: behave like the web app
+    if (rpcMissing(err)) return putEntryPlain(row).then(() => []); // the one-time SQL hasn't been run yet: behave like the web app
     throw err;
   }
+  const check = row.screen_capture ? [row.id] : [];
   // The server's clean-up job had already stopped this timer (we were offline, so nothing checked in).
   // Time worked after that is saved as one more entry with a fixed id, so retrying can't duplicate it.
   if (row.end_at && saved?.end_at && Date.parse(row.end_at) - Date.parse(saved.end_at) > 1500) {
-    ok(await supabase.rpc("desktop_sync_entry", { p: { ...row, id: `${row.id}-g`, start_at: saved.end_at, note: "" } }));
+    ok(await supabase.rpc("desktop_sync_entry", { p: { ...sent, id: `${row.id}-g`, start_at: saved.end_at, note: "" } }));
+    if (row.screen_capture) check.push(`${row.id}-g`);
   }
+  return check; // clockings whose screenshots the server should compare with their length once they're uploaded
 }
 
+/** Saves one queued change; returns the ids of the clockings to check afterwards. */
 async function applyDelta(d, member) {
+  const toVerify = [];
   await insertMissing("members", d.members.add);
   await updateEach("members", d.members.upd);
   await insertMissing("items", d.items.add);
   await updateEach("items", d.items.upd);
-  for (const row of d.entries.put) await (row.member_id === member ? putOwnEntry(row) : putEntryPlain(row));
+  for (const row of d.entries.put) {
+    if (row.member_id === member) {
+      const ids = await putOwnEntry(row);
+      toVerify.push(...ids);
+    } else await putEntryPlain(row);
+  }
   if (d.entries.del.length) ok(await supabase.from("time_entries").delete().in("id", d.entries.del));
   if (d.items.del.length) ok(await supabase.from("items").delete().in("id", d.items.del));
   await insertMissing("activity", d.activity);
   await insertMissing("audit_log", d.audit);
   for (const n of d.notes) ok(await supabase.from("time_entries").update({ note: n.note }).eq("id", n.id));
+  return toVerify;
 }
 
 let draining = null;
@@ -206,8 +273,9 @@ export function drain(owner) {
       const op = queue.find((o) => o.owner === owner);
       if (!op) break;
       try {
-        await applyDelta(op.rows, op.member);
+        const toVerify = await applyDelta(op.rows, op.member);
         markNetwork(true);
+        verify = [...new Set([...verify, ...toVerify])];
         queue = queue.filter((o) => o !== op); // removed only after it was fully saved
         synced++;
         await persist();
@@ -282,6 +350,33 @@ export async function saveNote(ctx, id, note, direct) {
   await enqueue(delta, ctx);
 }
 
+/**
+ * After a clocking made offline is saved AND its screenshots are uploaded, the database compares the number of
+ * screenshots with the clocking's length and tells the admin if too few were taken ("Needs review").
+ * `waiting`: ids of clockings that still have screenshots waiting to upload (checked later).
+ */
+export async function runVerify(waiting = new Set()) {
+  await ready();
+  if (!verify.length) return;
+  for (const id of [...verify]) {
+    if (waiting.has(id)) continue;
+    try {
+      const r = ok(await supabase.rpc("desktop_verify_entry", { p_entry: id }));
+      if (r?.status === "running") continue; // not finished yet
+    } catch (err) {
+      if (isNetworkError(err)) break;
+      // function missing or nothing to check: nothing more to do for this one
+    }
+    verify = verify.filter((x) => x !== id);
+  }
+  await persist();
+}
+
+export const dismissTampered = () => {
+  tampered = [];
+  emit();
+};
+
 export const dismissRejected = () => {
   rejected = [];
   emit();
@@ -297,25 +392,46 @@ let cacheTimer = null;
 export function cacheLocal(owner, state, memberId = state.currentUserId) {
   if (!isDesktop || !owner) return;
   clearTimeout(cacheTimer);
-  cacheTimer = setTimeout(() => putKey("meta", "cache", { owner, memberId, data: strip(state), at: Date.now() }).catch(() => {}), 800);
+  cacheTimer = setTimeout(() => putSealed("meta", "cache", "cache", { owner, memberId, data: strip(state), at: Date.now() }).catch(() => {}), 800);
 }
-export const cachedOwner = async () => (isDesktop ? (await getKey("meta", "cache").catch(() => null))?.owner ?? null : null);
+export const cachedOwner = async () => (isDesktop ? (await getSealed("meta", "cache", "cache").catch(() => null))?.v?.owner ?? null : null);
 export const loadCache = async (owner) => {
-  const c = await getKey("meta", "cache").catch(() => null);
+  const c = (await getSealed("meta", "cache", "cache").catch(() => null))?.v;
   return c && c.owner === owner ? c : null;
 };
 export const clearCache = () => (clearTimeout(cacheTimer), delKey("meta", "cache").catch(() => {}));
 
 /* ---------- screenshots kept on disk while offline ---------- */
 
-export const persistShot = (shot) => putKey("shots", shot.id, shot).catch((err) => console.warn("Couldn't keep screenshot on disk", err));
+export async function persistShot(shot) {
+  try {
+    const { blob, ...info } = shot;
+    await putSealed("shots", shot.id, `shot:${shot.id}`, { ...info, type: blob.type }, new Uint8Array(await blob.arrayBuffer()));
+  } catch (err) {
+    console.warn("Couldn't keep screenshot on disk", err);
+  }
+}
 export const forgetShot = (id) => delKey("shots", id).catch(() => {});
-export const savedShots = () => idb("shots", "readonly", (s) => s.getAll()).catch(() => []);
+/** Screenshots kept from an earlier session. Any that were edited are dropped. */
+export async function savedShots() {
+  try {
+    const out = [];
+    for (const key of await idb("shots", "readonly", (s) => s.getAllKeys())) {
+      const r = await getSealed("shots", key, `shot:${key}`);
+      if (r) out.push({ ...r.v, blob: new Blob([r.bytes], { type: r.v.type || "image/jpeg" }) });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
 
 /** Test hook: lets tests swap in a fake client. */
 export const _reset = async () => {
   queue = [];
   rejected = [];
+  verify = [];
+  tampered = [];
   loaded = null;
   draining = null;
   netDown = false;
@@ -326,6 +442,8 @@ export const _reset = async () => {
 export const _restart = () => {
   queue = [];
   rejected = [];
+  verify = [];
+  tampered = [];
   loaded = null;
   draining = null;
 };

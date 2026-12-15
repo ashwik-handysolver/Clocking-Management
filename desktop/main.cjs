@@ -6,13 +6,16 @@
  *         and keeps its session in localStorage, so file:// would break both.
  *         Add http://127.0.0.1:47831 under Supabase → Authentication → URL Configuration → Redirect URLs.
  */
-const { app, BrowserWindow, Menu, Notification, desktopCapturer, session, shell, screen } = require("electron");
+const { app, BrowserWindow, Menu, Notification, desktopCapturer, ipcMain, safeStorage, session, shell, screen } = require("electron");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createSealer, loadKey } = require("./seal.cjs");
 
 const PROD_HOST = "127.0.0.1";
-const PROD_PORT = Number(process.env.CLOCKWORK_PORT) || 47831;
+// CLOCKWORK_PORT only exists for testing an unpackaged copy; an installed app ignores it.
+const TEST_PORT = !app.isPackaged ? Number(process.env.CLOCKWORK_PORT) : 0;
+const PROD_PORT = TEST_PORT || 47831;
 const DEV_URL = process.env.ELECTRON_DEV_URL || "";
 const ORIGIN = DEV_URL ? new URL(DEV_URL).origin : `http://${PROD_HOST}:${PROD_PORT}`;
 const isMac = process.platform === "darwin";
@@ -20,7 +23,7 @@ const isMac = process.platform === "darwin";
 app.setAppUserModelId("com.handysolver.clockwork"); // needed for Windows notifications
 
 // One window only: a second launch just focuses the first.
-if (process.env.CLOCKWORK_PORT) app.setPath("userData", path.join(app.getPath("temp"), "clockwork-test")); // test copy: separate profile, so it can run beside the installed app
+if (TEST_PORT) app.setPath("userData", path.join(app.getPath("temp"), "clockwork-test")); // test copy: separate profile, so it can run beside the installed app
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
@@ -129,6 +132,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      devTools: Boolean(DEV_URL), // no DevTools in the installed app: its stored data is sealed, and the page is not for poking at
       backgroundThrottling: false, // keep timers & screenshots ticking while the window is hidden/minimised
     },
   });
@@ -152,7 +156,28 @@ function createWindow() {
   win.loadURL(DEV_URL || ORIGIN).catch(() => {});
 }
 
+/*
+ * Sealing for offline data (see seal.cjs). The page asks this process to seal / open bytes; the key never leaves it.
+ * Only the app's own page may ask.
+ */
+function setupSealing() {
+  const keyFile = path.join(app.getPath("userData"), "seal.key");
+  const canProtect = safeStorage.isEncryptionAvailable();
+  const sealer = createSealer(
+    loadKey(keyFile, {
+      protect: (text) => (canProtect ? safeStorage.encryptString(text) : Buffer.from(text)),
+      unprotect: (buf) => (canProtect ? safeStorage.decryptString(buf) : buf.toString()),
+    }),
+  );
+  const fromApp = (e) => { try { return new URL(e.senderFrame.url).origin === ORIGIN; } catch { return false; } };
+  ipcMain.handle("clockwork:seal", (e, data) => { if (!fromApp(e)) throw new Error("not allowed"); return sealer.seal(data); });
+  ipcMain.handle("clockwork:unseal", (e, data) => { if (!fromApp(e)) throw new Error("not allowed"); return sealer.unseal(data); });
+}
+
 app.whenReady().then(async () => {
+  // An installed app can't be started in a debugging mode that would expose its page or data.
+  if (app.isPackaged && ["remote-debugging-port", "remote-debugging-pipe", "inspect", "inspect-brk"].some((f) => app.commandLine.hasSwitch(f))) return app.quit();
+  setupSealing();
   if (!DEV_URL) {
     try { await startStaticServer(); }
     catch (err) {

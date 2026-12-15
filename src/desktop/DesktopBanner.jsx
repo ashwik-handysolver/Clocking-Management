@@ -3,13 +3,13 @@ import { AlertTriangle, CloudUpload, Wifi, WifiOff } from "lucide-react";
 import { useStore } from "../store/store";
 import { runningEntryOf } from "../store/model";
 import { cx } from "../components/ui";
-import { dismissRejected } from "./offline";
+import { dismissRejected, dismissTampered } from "./offline";
 import { useOfflineStatus } from "./useOffline";
 
 /** Desktop app version of the connection banner: offline work is saved here and synced when the connection is back. */
 export default function DesktopBanner() {
   const { state, me } = useStore();
-  const { online, pending, syncing, rejected } = useOfflineStatus();
+  const { online, pending, syncing, rejected, tampered } = useOfflineStatus();
   const clocking = Boolean(runningEntryOf(state.entries, me.id));
   const wasOffline = useRef(false);
   const [backAt, setBackAt] = useState(0);
@@ -51,6 +51,17 @@ export default function DesktopBanner() {
         <div role="status" className={cx(box, "bg-emerald-50 text-emerald-800 ring-emerald-200")}>
           <Wifi className="mt-0.5 size-4 shrink-0" />
           <p className="font-semibold">Back online. Everything you did offline is saved.</p>
+        </div>
+      )}
+      {tampered.length > 0 && (
+        <div role="alert" className={cx(box, "bg-red-50 text-red-900 ring-red-200")}>
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <p className="flex-1">
+            <span className="font-bold">Saved offline data on this computer was changed outside the app.</span> It failed its security check and was discarded, so it was not sent. If you worked offline, ask your admin to log that time.
+          </p>
+          <button type="button" onClick={dismissTampered} className="shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold hover:bg-red-100">
+            Dismiss
+          </button>
         </div>
       )}
       {rejected.length > 0 && (

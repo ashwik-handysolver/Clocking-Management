@@ -4,7 +4,7 @@ import { navigate } from "../lib/router";
 import { openedFromRecoveryLink, supabase, supabaseConfigured } from "../lib/supabase";
 import { loadAll, myClientAccess, pushChanges, subscribeAll, saveEntryNote } from "./db";
 import * as offline from "../desktop/offline"; // desktop app only: everything from it is behind offline.isDesktop
-import { flushSnapshots } from "../lib/snapshotStore";
+import { flushSnapshots, waitingEntryIds } from "../lib/snapshotStore";
 
 // Client accounts get their own view-only app, loaded only for them.
 const ClientPortal = lazy(() => import("../components/client/ClientPortal"));
@@ -423,10 +423,12 @@ export function StoreProvider({ children }) {
           if (refused.length > refusedBefore) {
             window.dispatchEvent(new CustomEvent("store:save-failed", { detail: `a change made offline was refused (${refused.at(-1).message})` }));
           }
-          if (synced) flushSnapshots();
+          if (synced) await flushSnapshots();
         } else if (!offline.getStatus().online && (await offline.probe())) {
           changed = true; // the connection is back and nothing was waiting
         }
+        // Once an offline clocking's screenshots are uploaded, the database checks their number against its length.
+        await offline.runVerify(waitingEntryIds());
       } finally {
         pending.current--;
         busy = false;

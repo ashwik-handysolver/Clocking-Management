@@ -34,6 +34,9 @@ let flushing = false;
 // Desktop app: screenshots kept on disk survive closing the app; pick them up again on start.
 if (isDesktop) savedShots().then((list) => list.sort((a, b) => a.takenAt - b.takenAt).forEach((s) => !waiting.some((w) => w.id === s.id) && waiting.push(s)));
 
+/** Ids of the clockings that still have screenshots waiting to be uploaded. */
+export const waitingEntryIds = () => new Set(waiting.map((s) => s.entryId));
+
 /** Saves a screenshot now, or keeps it to upload later if the connection is down. */
 export async function saveOrQueueSnapshot(shot) {
   try {
