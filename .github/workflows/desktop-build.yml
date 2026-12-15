@@ -33,6 +33,19 @@ jobs:
         working-directory: desktop
       - run: node build.cjs
         working-directory: desktop
+      - name: Linux check - install the .deb and start the app
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./desktop/release/*.deb xvfb
+          test -x /opt/Clockwork/clockwork
+          xvfb-run -a /opt/Clockwork/clockwork --no-sandbox > app.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fs -H "x-clockwork-app: 1" http://127.0.0.1:47831/ -o page.html; then break; fi
+            sleep 1
+          done
+          grep -q 'id="root"' page.html || { echo "App did not start"; cat app.log; exit 1; }
+          echo "Linux app started and served the page"
       - uses: actions/upload-artifact@v4
         with:
           name: clockwork-${{ matrix.os }}

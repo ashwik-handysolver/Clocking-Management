@@ -70,7 +70,8 @@
       "category": "Office",
       "icon": "build/icon.png",
       "maintainer": "HandySolver <noreply@users.noreply.github.com>",
-      "synopsis": "HandySolver work and time tracking"
+      "synopsis": "HandySolver work and time tracking",
+      "executableName": "clockwork"
     },
     "electronFuses": {
       "runAsNode": false,
