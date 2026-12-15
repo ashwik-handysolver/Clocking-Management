@@ -24,12 +24,19 @@ export function startSmoothScroll() {
 
   // Run frames only while Lenis is moving the page.
   let frame = 0;
+  let fresh = false; // first frame after being idle
   const tick = (t) => {
+    // Lenis eases by the time since its last frame. After an idle pause that's seconds, so it would jump
+    // the whole wheel step in one frame (a jerk at the start of every scroll). Start from one frame's time.
+    if (fresh) lenis.time = t - 1000 / 60;
+    fresh = false;
     lenis.raf(t);
     frame = lenis.isScrolling ? requestAnimationFrame(tick) : 0;
   };
   const kick = () => {
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (frame) return;
+    fresh = true;
+    frame = requestAnimationFrame(tick);
   };
   window.addEventListener("wheel", kick, { passive: true });
   lenis.on("scroll", kick);

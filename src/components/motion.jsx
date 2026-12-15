@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { cx, refreshRims, useInViewOnce } from "./ui";
+import { cx, useInViewOnce } from "./ui";
 
 /*
  * Small animation helpers. Everything runs once (nothing loops), and people who've asked their
@@ -88,9 +88,6 @@ export function useReveal() {
       // Huge top margin: cards already scrolled past (above the screen) count as seen too.
       { threshold: 0.12, rootMargin: "100000px 0px -40px 0px" },
     );
-    // Once a card has slid in, repaint the glass glow (Chrome otherwise keeps the mid-slide paint until a scroll).
-    const settled = (e) => e.target.parentElement === root && e.propertyName === "transform" && refreshRims();
-    root.addEventListener("transitionend", settled);
     // Watch every card, including ones added later (e.g. after data loads).
     const watch = () => [...root.children].forEach((c) => !("shown" in c.dataset) && io.observe(c));
     watch();
@@ -99,7 +96,6 @@ export function useReveal() {
     return () => {
       io.disconnect();
       mo.disconnect();
-      root.removeEventListener("transitionend", settled);
     };
   }, []);
   return ref;

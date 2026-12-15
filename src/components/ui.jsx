@@ -552,19 +552,6 @@ export function Select({ options, className, value, onChange, disabled, ...props
 
 /* ---------- Overlays ---------- */
 
-/** Repaints the glass glow pinned to the window (see .rim-refresh in index.css): Chrome keeps the paint
- *  from mid-animation (brighter rims) until a scroll. */
-let rimFrame = 0;
-export function refreshRims() {
-  rimFrame ||= requestAnimationFrame(() => {
-    rimFrame = 0;
-    const html = document.documentElement;
-    html.classList.add("rim-refresh");
-    void html.offsetWidth; // apply it, then drop it before the next paint
-    html.classList.remove("rim-refresh");
-  });
-}
-
 export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, children, footer, size = "md", as: Tag = "div", ...rest }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -596,7 +583,6 @@ export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, child
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        onAnimationEnd={refreshRims}
         className={cx("glass-dialog flex max-h-[92vh] w-full animate-dialog flex-col rounded-t-[20px] motion-reduce:animate-none sm:rounded-[20px]", width)}
         {...rest}
       >

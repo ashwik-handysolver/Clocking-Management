@@ -638,22 +638,12 @@ html.dark :focus-visible {
   --glow-teal: rgb(20 184 166 / 0.1);
   --glow-indigo: rgb(79 70 229 / 0.06);
 
-  /* Where the glows sit. The page canvas and the card rims both read these, so they never drift apart. */
+  /* Where the glows sit on the page canvas. */
   --g-violet: 620px 540px at 18% 28%;
   --g-pink: 540px 620px at 100% 58%;
   --g-teal: 580px 440px at 92% 2%;
   --g-floor: 900px 600px at 50% 110%;
 
-  /* Rims pick up the glow behind them: the same glows, stronger, pinned to the viewport. */
-  --rim-glow:
-    radial-gradient(var(--g-violet), rgb(124 58 237 / 0.45), transparent 70%),
-    radial-gradient(var(--g-pink), rgb(236 72 153 / 0.38), transparent 70%),
-    radial-gradient(var(--g-teal), rgb(20 184 166 / 0.4), transparent 70%);
-  /* ...and tint the card surface faintly where a glow is strong. 5% of the rim alphas: at 15% (or 8%) muted text fell under 4.5:1. */
-  --rim-glow-soft:
-    radial-gradient(var(--g-violet), rgb(124 58 237 / 0.023), transparent 70%),
-    radial-gradient(var(--g-pink), rgb(236 72 153 / 0.019), transparent 70%),
-    radial-gradient(var(--g-teal), rgb(20 184 166 / 0.02), transparent 70%);
 
   /* chrome (header, sidebar, floating layers) */
   --glass-chrome-bg: rgb(255 255 255 / 0.6);
@@ -694,15 +684,6 @@ html.dark {
   --glow-pink: rgb(219 39 119 / 0.22);
   --glow-teal: rgb(20 184 166 / 0.2);
   --glow-indigo: rgb(79 70 229 / 0.12);
-  --rim-glow:
-    radial-gradient(var(--g-violet), rgb(167 139 250 / 0.85), transparent 70%),
-    radial-gradient(var(--g-pink), rgb(244 114 182 / 0.75), transparent 70%),
-    radial-gradient(var(--g-teal), rgb(45 212 191 / 0.75), transparent 70%);
-  /* 12% of the rim alphas */
-  --rim-glow-soft:
-    radial-gradient(var(--g-violet), rgb(167 139 250 / 0.102), transparent 70%),
-    radial-gradient(var(--g-pink), rgb(244 114 182 / 0.09), transparent 70%),
-    radial-gradient(var(--g-teal), rgb(45 212 191 / 0.09), transparent 70%);
 
   --glass-chrome-bg: rgb(17 19 26 / 0.55);
   --glass-chrome-border: rgb(255 255 255 / 0.06);
@@ -775,8 +756,7 @@ html.dark {
   border: 1px solid transparent; /* keeps the box size; the rim is drawn over it */
 }
 .card-glass {
-  background: var(--rim-glow-soft), var(--gc-fill);
-  background-attachment: fixed, fixed, fixed, scroll, scroll;
+  background: var(--gc-fill);
   box-shadow: var(--gc-inset), var(--gc-shadow);
   -webkit-backdrop-filter: blur(14px) saturate(130%);
   backdrop-filter: blur(14px) saturate(130%);
@@ -795,23 +775,13 @@ html.dark {
   padding: 1px;
   border-radius: inherit;
   pointer-events: none;
-  background: var(--gc-rim), var(--rim-glow);
-  background-attachment: scroll, fixed, fixed, fixed;
+  background: var(--gc-rim);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 .glass-hero::before {
-  background: var(--gh-rim), var(--rim-glow);
-  background-attachment: scroll, fixed, fixed, fixed;
-}
-/* Chrome can keep a stale paint of the viewport-pinned glow (brighter rims) after cards slide in, until
-   the page scrolls. refreshRims() in motion.jsx flips this on and off in one frame to repaint it; nothing shows. */
-.rim-refresh .card-glass,
-.rim-refresh .card-glass::before,
-.rim-refresh .glass-hero::before,
-.rim-refresh .glass-dialog::before {
-  background-attachment: scroll !important;
+  background: var(--gh-rim);
 }
 /* On the hero's violet tint the usual muted grey drops under 4.5:1, so it steps up one shade here only. */
 html:not(.dark) .glass-hero .text-stone-500 {
@@ -946,8 +916,7 @@ html.dark {
   padding: 1px;
   border-radius: inherit;
   pointer-events: none;
-  background: var(--gc-rim), var(--rim-glow);
-  background-attachment: scroll, fixed, fixed, fixed;
+  background: var(--gc-rim);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
