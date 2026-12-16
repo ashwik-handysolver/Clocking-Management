@@ -58,6 +58,8 @@ jobs:
             desktop/release/*.zip
             desktop/release/*.AppImage
             desktop/release/*.deb
+            desktop/release/latest*.yml
+            desktop/release/*.blockmap
           if-no-files-found: error
 
   release:
@@ -80,3 +82,5 @@ jobs:
             dist/*.dmg
             dist/*.deb
             dist/*.AppImage
+            dist/latest*.yml
+            dist/*.blockmap

@@ -6,4 +6,14 @@ contextBridge.exposeInMainWorld("desktopApp", {
   seal: (bytes) => ipcRenderer.invoke("clockwork:seal", bytes),
   unseal: (bytes) => ipcRenderer.invoke("clockwork:unseal", bytes),
   log: (line) => ipcRenderer.send("clockwork:log", line),
+  updates: {
+    status: () => ipcRenderer.invoke("clockwork:update-status"),
+    onStatus: (cb) => {
+      const listener = (_e, s) => cb(s);
+      ipcRenderer.on("clockwork:update", listener);
+      return () => ipcRenderer.removeListener("clockwork:update", listener);
+    },
+    install: () => ipcRenderer.send("clockwork:update-install"),
+    openDownload: () => ipcRenderer.send("clockwork:update-open"),
+  },
 });

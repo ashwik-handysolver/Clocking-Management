@@ -1,7 +1,7 @@
 {
   "name": "clockwork-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Clockwork — HandySolver work & time tracking",
   "author": {
     "name": "HandySolver",
@@ -24,10 +24,16 @@
       "output": "release",
       "buildResources": "build"
     },
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/ashwik-handysolver/Clocking-Management/releases/latest/download"
+    },
     "files": [
       "web/**",
       "main.cjs",
       "preload.cjs",
+      "picker.cjs",
+      "updater.cjs",
       "seal.cjs",
       "package.json"
     ],
@@ -85,5 +91,8 @@
     },
     "artifactName": "Clockwork-${version}-${os}-${arch}.${ext}"
   },
-  "homepage": "https://clocking-management.vercel.app"
+  "homepage": "https://clocking-management.vercel.app",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

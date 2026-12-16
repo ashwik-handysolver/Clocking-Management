@@ -55,3 +55,12 @@ First-run notes for the people you share it with (the installers are not code-si
   Screen capture on Wayland asks for permission through the system dialog. Offline data is only encrypted with the system
   keyring when one is installed (gnome-keyring / KDE Wallet); otherwise tamper protection is weaker on that machine.
 - Supabase: `http://127.0.0.1:47831` must stay in the Redirect URLs list (it is the same on every system).
+
+## Releasing an update
+Installed apps update themselves from the repository's latest GitHub release.
+1. Merge what you want to ship into `desktop-app`.
+2. Raise `version` in `desktop/package.json` (and `package-lock.json`), for example 0.1.2.
+3. Commit, push, then push the tag `desktop-v0.1.2`. The release must include the `latest*.yml` files (the workflow adds them).
+
+Windows and Linux download the update and offer "Restart to update". macOS (unsigned) only shows that a new version exists.
+Keep the desktop release marked as "latest": another kind of release on this repository would hide it from the apps.

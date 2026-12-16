@@ -11,6 +11,8 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createSealer, loadKey } = require("./seal.cjs");
+const { pickScreen } = require("./picker.cjs");
+const { setupUpdates } = require("./updater.cjs");
 
 const PROD_HOST = "127.0.0.1";
 // CLOCKWORK_PORT only exists for testing an unpackaged copy; an installed app ignores it.
@@ -99,10 +101,12 @@ function setupPermissions() {
   // Mark the app's own requests so the local server can tell them from a browser opening the same address.
   if (!DEV_URL) ses.webRequest.onBeforeSendHeaders({ urls: [`${ORIGIN}/*`] }, (d, cb) => cb({ requestHeaders: { ...d.requestHeaders, [APP_HEADER]: "1" } }));
 
-  // Screenshots: the app calls getDisplayMedia() from a click. Electron has no built-in picker, so share
-  // the primary screen (the app asks for "monitor"). Nothing is recorded; it only grabs still frames.
+  // Screenshots: the app calls getDisplayMedia() from a click. Electron has no built-in picker, so ours asks
+  // which screen to share, like the browser does. Nothing is recorded; the app only grabs still frames.
   ses.setDisplayMediaRequestHandler(
     async (_request, callback) => {
+      // Refusing = "the user pressed Cancel". Electron can throw when given no stream, which is expected.
+      const deny = () => { try { callback({}); } catch {} };
       try {
         // macOS needs "Screen Recording" permission for the app; say how to give it instead of failing silently.
         if (isMac && require("electron").systemPreferences.getMediaAccessStatus("screen") === "denied") {
@@ -112,14 +116,14 @@ function setupPermissions() {
             detail: "Open System Settings → Privacy & Security → Screen & System Audio Recording, turn on Clockwork, then restart the app.",
             buttons: ["Open settings", "Cancel"],
           }).then((r) => { if (r.response === 0) shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"); });
-          return callback({});
+          return deny();
         }
-        const sources = await desktopCapturer.getSources({ types: ["screen"] });
-        const primaryId = String(screen.getPrimaryDisplay().id);
-        const source = sources.find((s) => s.display_id === primaryId) || sources[0];
-        callback(source ? { video: source } : {});
+        const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 480, height: 270 } });
+        if (!sources.length) return deny();
+        const source = await pickScreen(win, sources, String(screen.getPrimaryDisplay().id));
+        if (source) callback({ video: source }); else deny();
       } catch {
-        callback({});
+        deny();
       }
     },
     { useSystemPicker: false },
@@ -210,6 +214,7 @@ app.whenReady().then(async () => {
   setupPermissions();
   if (!isMac) Menu.setApplicationMenu(null);
   createWindow();
+  setupUpdates({ getWindow: () => win, fromApp: (e) => { try { return new URL(e.senderFrame.url).origin === ORIGIN; } catch { return false; } } });
   app.on("activate", () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
 
