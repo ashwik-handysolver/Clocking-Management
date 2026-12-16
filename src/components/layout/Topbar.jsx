@@ -82,15 +82,6 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const clocking = Boolean(runningEntryOf(state.entries, me.id));
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -108,8 +99,7 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
         className={cx(
           // Flat bar on the page: a hairline underneath, and a soft shadow once the page scrolls under it.
           // Side padding matches the cards' inner padding, so the title lines up with their content.
-          "sticky top-0 isolate z-30 -mt-3 flex h-16 items-center gap-2 border-b border-stone-200/80 bg-canvas/90 px-2 backdrop-blur transition-shadow sm:gap-3 sm:px-4",
-          scrolled && "shadow-[0_6px_16px_-10px_rgb(28_25_23/0.25)]",
+          "glass-chrome app-header sticky top-0 isolate z-30 -mt-3 flex h-16 items-center gap-2 sm:gap-3",
         )}
       >
         <FestiveHeaderBackdrop />
@@ -128,7 +118,7 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search"
-            className={cx("h-10 items-center gap-2 rounded-xl bg-stone-100/80 px-3 text-sm text-stone-400 transition hover:bg-stone-100 hover:text-stone-600 xl:w-64", clocking ? "hidden sm:flex" : "flex")}
+            className={cx("glass-control h-10 items-center gap-2 rounded-xl px-3 text-sm text-stone-500 transition hover:text-stone-700 xl:w-64", clocking ? "hidden sm:flex" : "flex")}
           >
             <Search className="size-4" />
             <span className="hidden flex-1 text-left xl:block">Search work…</span>

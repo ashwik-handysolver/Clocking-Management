@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { addDays, formatDate, fromDateKey, startOfWeek, toDateKey, todayKey } from "../lib/time";
 import { Popover, cx } from "./ui";
 
@@ -59,9 +59,87 @@ export default function DateRangePicker({ from, to, all = false, onChange, class
   );
 }
 
-function Month({ from, to, onPick }) {
+/** "Fri, 19 Dec" (with the year when it isn't this year). */
+function dayLabel(day) {
+  const other = day.slice(0, 4) !== todayKey().slice(0, 4);
+  return `${formatDate(day, { weekday: "short" })}, ${formatDate(day, { day: "numeric", month: "short", ...(other && { year: "numeric" }) })}`;
+}
+
+/**
+ * One date, as a field that opens the calendar. Same "YYYY-MM-DD" value as a native date input ("" for none).
+ *
+ * @param {{ value: string, onChange: (day: string) => void, min?: string, max?: string, placeholder?: string,
+ *           invalid?: boolean, className?: string, "aria-label"?: string }} props
+ */
+export function DateField({ value, onChange, min, max, placeholder = "Date", invalid, className, ...props }) {
+  const last = useRef(-1000);
+  return (
+    <Popover
+      fit="content"
+      align="left"
+      className="w-[19rem]"
+      trigger={({ toggle, open }) => (
+        <button
+          type="button"
+          aria-label={props["aria-label"] ?? placeholder}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-invalid={invalid || undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            // A wrapping <label> re-sends the click to its control; ignore that echo.
+            if (e.timeStamp - last.current < 50) return;
+            last.current = e.timeStamp;
+            toggle();
+          }}
+          className={cx(
+            "field flex h-10 w-full min-w-0 items-center gap-2 rounded-xl bg-stone-100 px-3 text-left text-sm whitespace-nowrap transition-colors hover:bg-stone-200/70",
+            invalid && "is-invalid",
+            className,
+          )}
+        >
+          <Calendar className="size-4 shrink-0 text-stone-500" />
+          <span className={cx("min-w-0 flex-1 truncate tabular-nums", value ? "text-stone-900" : "text-stone-500")}>{value ? dayLabel(value) : placeholder}</span>
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          <Month
+            single
+            from={value}
+            to={value}
+            min={min}
+            max={max ?? null}
+            onPick={([day]) => {
+              onChange(day);
+              close();
+            }}
+          />
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+                close();
+              }}
+              className="mx-2 mb-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900"
+            >
+              <X className="size-3.5" /> Clear
+            </button>
+          )}
+        </>
+      )}
+    </Popover>
+  );
+}
+
+/** `single`: one click picks the day. `max` defaults to today (null: no limit). */
+function Month({ from, to, onPick, single = false, min, max }) {
   const today = todayKey();
-  const [month, setMonth] = useState(() => (to || today).slice(0, 7));
+  const top = max === undefined ? today : max; // latest pickable day, or null
+  const blocked = (day) => (top && day > top) || (min && day < min);
+  const [month, setMonth] = useState(() => (to || (top && top < today ? top : min && min > today ? min : today)).slice(0, 7));
   const [start, setStart] = useState(null); // first click, waiting for the second
   const [hover, setHover] = useState(null);
   const [focus, setFocus] = useState(null); // a day reached with the arrow keys
@@ -73,12 +151,13 @@ function Month({ from, to, onPick }) {
   const first = fromDateKey(`${month}-01`);
   const days = Array.from({ length: 42 }, (_, i) => toDateKey(addDays(startOfWeek(first), i)));
   const weeks = days[35].startsWith(month) ? 6 : 5;
-  const [lo, hi] = start ? [start, hover ?? start].sort() : [from, to];
+  const [lo, hi] = start && !single ? [start, hover ?? start].sort() : [from, to];
   const step = (n) => {
     const d = new Date(first);
     setMonth(toDateKey(new Date(d.getFullYear(), d.getMonth() + n, 1)).slice(0, 7));
   };
   const pick = (day) => {
+    if (single) return onPick([day, day]);
     if (!start) return setStart(day);
     const [a, b] = [start, day].sort();
     onPick([a, b]);
@@ -91,7 +170,7 @@ function Month({ from, to, onPick }) {
     if (!n || !day) return;
     e.preventDefault();
     const next = toDateKey(addDays(fromDateKey(day), n));
-    if (next > today) return;
+    if (blocked(next)) return;
     setMonth(next.slice(0, 7));
     setHover(next);
     setFocus(next);
@@ -100,11 +179,11 @@ function Month({ from, to, onPick }) {
   return (
     <div className="p-2">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" aria-label="Previous month" onClick={() => step(-1)} className={NAV}>
+        <button type="button" aria-label="Previous month" disabled={!!min && month <= min.slice(0, 7)} onClick={() => step(-1)} className={NAV}>
           <ChevronLeft className="size-4" />
         </button>
         <p aria-live="polite" className="text-sm font-semibold text-stone-900">{formatDate(first, { month: "long", year: "numeric" })}</p>
-        <button type="button" aria-label="Next month" disabled={month >= today.slice(0, 7)} onClick={() => step(1)} className={NAV}>
+        <button type="button" aria-label="Next month" disabled={!!top && month >= top.slice(0, 7)} onClick={() => step(1)} className={NAV}>
           <ChevronRight className="size-4" />
         </button>
       </div>
@@ -122,7 +201,7 @@ function Month({ from, to, onPick }) {
               <button
                 type="button"
                 data-day={day}
-                disabled={day > today}
+                disabled={!!blocked(day)}
                 aria-label={formatDate(day, { weekday: "long", ...FULL })}
                 aria-pressed={edge}
                 onClick={() => pick(day)}

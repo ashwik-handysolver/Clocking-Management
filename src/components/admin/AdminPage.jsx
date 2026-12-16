@@ -75,7 +75,7 @@ export function Segmented({ value, options, onChange, label, size = "md" }) {
   }, [value, labels]);
 
   return (
-    <div ref={wrap} role="group" aria-label={label} className={cx("relative inline-flex rounded-full bg-stone-100", size === "sm" ? "p-0.5" : "p-1")}>
+    <div ref={wrap} role="group" aria-label={label} className={cx("glass-control relative inline-flex rounded-full", size === "sm" ? "p-0.5" : "p-1")}>
       {pill && (
         <span
           aria-hidden="true"

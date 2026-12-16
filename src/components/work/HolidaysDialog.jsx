@@ -3,6 +3,7 @@ import { CalendarOff, Plus, Trash } from "lucide-react";
 import { shortDate, todayKey } from "../../lib/time";
 import { deleteHoliday, saveHoliday } from "../../store/db";
 import { useStore } from "../../store/store";
+import { DateField } from "../DateRangePicker";
 import { Button, Field, Modal, cx, inputClass } from "../ui";
 
 /** Admin: days off that don't count as working days in client billing cycles. */
@@ -51,7 +52,7 @@ export default function HolidaysDialog({ onClose }) {
     <Modal title="Holidays" icon={CalendarOff} onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
       <form onSubmit={add} className="grid grid-cols-[1fr_1.4fr_auto] items-end gap-2">
         <Field label="Date" required>
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className={inputClass} />
+          <DateField value={day} max={null} onChange={setDay} />
         </Field>
         <Field label="Name">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Diwali" className={inputClass} />

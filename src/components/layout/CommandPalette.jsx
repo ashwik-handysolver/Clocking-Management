@@ -94,7 +94,7 @@ export default function CommandPalette({ onClose }) {
       className="fixed inset-0 z-[70] flex animate-veil items-start justify-center bg-slate-900/20 px-4 pt-[14vh] motion-reduce:animate-none dark:bg-black/60"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label="Search" className="dialog-edge flex max-h-[72vh] w-full max-w-2xl animate-dialog flex-col overflow-hidden rounded-2xl bg-surface motion-reduce:animate-none">
+      <div role="dialog" aria-modal="true" aria-label="Search" className="glass-float flex max-h-[72vh] w-full max-w-2xl animate-dialog flex-col overflow-hidden rounded-2xl motion-reduce:animate-none">
         <label className="flex shrink-0 items-center gap-3 border-b border-[var(--line)] px-4">
           <Search className="size-4 shrink-0 text-stone-500" />
           <input
