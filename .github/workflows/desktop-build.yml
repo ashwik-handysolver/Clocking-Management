@@ -1,5 +1,6 @@
 # Builds the Clockwork desktop installers for Windows, macOS and Linux. It runs on every push to the desktop-app branch
-# (and from the Actions tab once this file is also on the default branch). The installers are attached to the run
+# Pushing a tag like desktop-v0.1.1 also publishes the installers as a GitHub release (what the download page links to).
+# (It can also be started from the Actions tab once this file is on the default branch.) The installers are attached to the run
 # as downloadable artifacts. Needs two repository secrets (Settings -> Secrets and variables -> Actions):
 #   VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY  (the same values as in .env.local)
 name: Desktop installers
@@ -8,6 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [desktop-app]
+    tags: ["desktop-v*"]
     paths: ["desktop/**", "src/**", ".github/workflows/desktop-build.yml", "package.json", "package-lock.json"]
 
 permissions:
@@ -57,3 +59,24 @@ jobs:
             desktop/release/*.AppImage
             desktop/release/*.deb
           if-no-files-found: error
+
+  release:
+    # Only for tags like desktop-v0.1.1: gathers the three builds and publishes them as one GitHub release.
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Clockwork desktop ${{ github.ref_name }}
+          files: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.deb
+            dist/*.AppImage
