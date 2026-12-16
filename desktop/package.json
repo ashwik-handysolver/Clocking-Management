@@ -1,7 +1,7 @@
 {
   "name": "clockwork-desktop",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Clockwork — HandySolver work & time tracking",
   "author": {
     "name": "HandySolver",
@@ -63,6 +63,9 @@
         }
       ],
       "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
       "icon": "build/icon.png",
       "extendInfo": {
         "NSScreenCaptureUsageDescription": "Clockwork takes periodic screenshots of your screen while your timer is running."
@@ -80,6 +83,7 @@
       "executableName": "clockwork"
     },
     "electronFuses": {
+      "resetAdHocDarwinSignature": true,
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,

@@ -36,6 +36,12 @@ jobs:
         working-directory: desktop
       - run: node build.cjs
         working-directory: desktop
+      - name: macOS check - the app signature must be valid (otherwise macOS says it is "damaged")
+        if: runner.os == 'macOS'
+        run: |
+          for app in desktop/release/mac*/Clockwork.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+          done
       - name: Linux check - install the .deb and start the app
         if: runner.os == 'Linux'
         run: |
