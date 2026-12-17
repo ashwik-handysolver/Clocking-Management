@@ -1,3 +1,4 @@
+import { webAppUrl } from "../../desktop/webUrl";
 import { useCallback, useEffect, useState } from "react";
 import { Copy, KeyRound, Trash } from "lucide-react";
 import { formatDate } from "../../lib/time";
@@ -15,7 +16,7 @@ export default function ClientAccessDialog({ client, onClose }) {
   const [email, setEmail] = useState(client.contactEmail ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const appUrl = window.location.origin;
+  const appUrl = webAppUrl().replace(/\/$/, "");
 
   const load = useCallback(async () => {
     try {

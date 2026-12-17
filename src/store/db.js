@@ -1,3 +1,4 @@
+import { webAppUrl } from "../desktop/webUrl";
 import { supabase, toServerMs, fromServerMs } from "../lib/supabase";
 
 /*
@@ -423,7 +424,7 @@ export async function cancelInvite(id) {
 }
 
 /** The link that joins an org: opens the app, signs in or up, then accepts. */
-export const inviteLink = (token) => `${window.location.origin}${window.location.pathname}#/invite/${token}`;
+export const inviteLink = (token) => `${webAppUrl()}#/invite/${token}`;
 
 /** The hours someone set for a month (null: none): a personal setting on their own sign-in account. */
 export async function loadMonthHours() {
