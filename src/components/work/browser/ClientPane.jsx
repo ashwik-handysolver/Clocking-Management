@@ -55,7 +55,7 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
     <>
       {dialog}
       <Card className="p-5">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
           <Monogram name={client.name} className="size-10 text-xs" />
           <div className="min-w-0 flex-1">
             <h2 title={client.name} className="truncate text-[15px] font-semibold text-stone-900">
@@ -78,8 +78,8 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
             </p>
           </div>
           {cap && (
-            <div className="flex shrink-0 items-center gap-2.5">
-              <div className="text-right">
+            <div className="order-last flex basis-full items-center justify-between gap-2.5 sm:order-none sm:basis-auto sm:justify-start">
+              <div className="sm:text-right">
                 <p className="text-xs text-stone-500">This cycle</p>
                 <p className="text-sm font-semibold tabular-nums text-stone-900">
                   {formatHours(cap.used)} <span className="font-normal text-stone-500">/ {cap.hours}h</span>

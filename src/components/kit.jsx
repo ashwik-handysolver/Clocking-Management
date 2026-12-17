@@ -38,7 +38,7 @@ export function CardHead({ title, sub, children, className }) {
     <div className={cx("mb-4 flex flex-wrap items-start justify-between gap-x-3 gap-y-2", className)}>
       <div className="min-w-0">
         <h2 className="text-[15px] font-semibold text-stone-900">{title}</h2>
-        {sub && <p className="mt-0.5 text-xs text-stone-500">{sub}</p>}
+        {sub && <div className="mt-0.5 text-xs text-stone-500">{sub}</div>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
