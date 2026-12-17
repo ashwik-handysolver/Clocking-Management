@@ -29,9 +29,26 @@ export default function DesktopBanner() {
     return () => clearTimeout(t);
   }, [backAt]);
 
-  const box = "mt-3 flex animate-fade-in items-start gap-3 rounded-2xl px-4 py-3 text-sm shadow-soft ring-1";
+  // The bars stay under the top bar while the page scrolls. Anything else that sticks there (side panels, list
+  // headings) reads --header-h, so it is moved down by the height of the bars.
+  const bars = useRef(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const watch = new ResizeObserver(([entry]) => {
+      const height = entry.borderBoxSize[0].blockSize;
+      if (height) root.style.setProperty("--header-h", `calc(4rem + ${height}px)`);
+      else root.style.removeProperty("--header-h");
+    });
+    watch.observe(bars.current);
+    return () => {
+      watch.disconnect();
+      root.style.removeProperty("--header-h");
+    };
+  }, []);
+
+  const box = "mt-3 flex animate-fade-in items-start gap-3 rounded-2xl px-4 py-3 text-sm shadow-soft ring-1 backdrop-blur-xl";
   return (
-    <>
+    <div ref={bars} className="sticky top-16 z-20">
       <UpdateNotice box={box} clocking={clocking} online={online} />
       {!online && (
         <div role="status" className={cx(box, "bg-amber-50 text-amber-900 ring-amber-200")}>
@@ -77,6 +94,6 @@ export default function DesktopBanner() {
           </button>
         </div>
       )}
-    </>
+    </div>
   );
 }

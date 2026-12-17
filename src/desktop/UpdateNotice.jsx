@@ -70,7 +70,7 @@ export default function UpdateNotice({ box, clocking, online }) {
     return (
       <>
         {bar}
-        {outdated && clocking && <p className="mt-1 px-4 text-xs font-semibold text-amber-700">This update is required. You can finish your work; the app will ask you to update when you stop the timer.</p>}
+        {outdated && clocking && <p className="mt-1 rounded-xl bg-amber-50 px-4 py-1.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 backdrop-blur-xl">This update is required. You can finish your work; the app will ask you to update when you stop the timer.</p>}
       </>
     );
   }
