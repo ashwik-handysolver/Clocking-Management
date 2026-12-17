@@ -7,6 +7,7 @@ import { isAdmin } from "../../store/permissions";
 import { useStore } from "../../store/store";
 import { cx } from "../ui";
 import { BrandIcon, BrandWordmark } from "./BrandMark";
+import MadeBy from "./MadeBy";
 
 // Items without a `page` aren't built yet.
 const NAV = [
@@ -181,6 +182,8 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
             {pinnedOpen ? <PinOff className="size-4 shrink-0" /> : <Pin className="size-4 shrink-0" />}
             <span className={fade(showLabels)}>{pinnedOpen ? "Unpin sidebar" : "Keep sidebar open"}</span>
           </button>
+          {/* Open: centred (on wide screens by padding, so it doesn't jump while the sidebar animates). Collapsed: just the heart, under the pin icon. */}
+          <MadeBy compact className={cx("h-6 justify-center transition-[padding] duration-300 ease-smooth lg:justify-start", showLabels ? "lg:pl-[14px]" : "lg:pl-[22px]")} textClass={fade(showLabels)} />
         </div>
       </aside>
     </>

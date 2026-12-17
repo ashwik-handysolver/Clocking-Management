@@ -741,6 +741,29 @@ html.dark {
     rgb(var(--canvas));
 }
 
+/* Sign-in page: a muted mid-tone indigo with soft lighter glows, to sit around the deep indigo card. */
+.canvas-auth {
+  background:
+    radial-gradient(700px 560px at 15% 20%, rgb(165 180 252 / 0.35), transparent 70%),
+    radial-gradient(640px 620px at 95% 85%, rgb(167 139 250 / 0.3), transparent 70%),
+    radial-gradient(520px 420px at 90% 5%, rgb(125 211 252 / 0.18), transparent 70%),
+    linear-gradient(160deg, #4b4f96 0%, #3f4285 55%, #46407f 100%);
+}
+
+/* Sign-in card: dark mode's greys, tinted toward the indigo (card, inputs, tab track, dividers). */
+html.dark .auth-indigo {
+  --color-surface: #17172f;
+  --color-stone-50: #1d1d3a;
+  --color-stone-100: #222243;
+  --color-stone-200: #2e2e57;
+  --color-stone-300: #3c3c6b;
+  --line: rgb(165 180 252 / 0.12);
+}
+html.dark .auth-indigo .tab-on {
+  background-color: #34346a;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(129 140 248 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
 .glass-chrome {
   background: var(--glass-chrome-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
