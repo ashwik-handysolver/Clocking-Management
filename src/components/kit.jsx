@@ -45,13 +45,16 @@ export function CardHead({ title, sub, children, className }) {
   );
 }
 
-/** Page title, one summary line under it, and the page's controls (e.g. the period) on the right. */
-export function PageHeader({ title, sub, children, srOnly }) {
+/**
+ * Page title, one summary line under it, and the page's controls (e.g. the period) on the right.
+ * `quiet`: the top bar already names the page, so the title is for screen readers only.
+ */
+export function PageHeader({ title, sub, children, quiet }) {
   return (
-    <header className={cx("flex flex-wrap items-end justify-between gap-x-6 gap-y-4", srOnly && !children && "sr-only")}>
-      <div className={cx("min-w-0", srOnly && "sr-only")}>
-        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">{title}</h1>
-        {sub && <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-stone-600 dark:text-stone-500">{sub}</p>}
+    <header className={cx("flex flex-wrap justify-between gap-x-6 gap-y-4", quiet ? "items-center" : "items-end", quiet && !children && !sub && "sr-only")}>
+      <div className="min-w-0">
+        <h1 className={quiet ? "sr-only" : "text-2xl font-semibold tracking-tight text-stone-900"}>{title}</h1>
+        {sub && <p className={cx("flex flex-wrap items-center gap-x-2 text-sm text-stone-600 dark:text-stone-500", !quiet && "mt-1")}>{sub}</p>}
       </div>
       {children && <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>}
     </header>

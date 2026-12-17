@@ -28,7 +28,7 @@ export default function QueueRow({ sub, byMe, secs, selected, onSelect }) {
       onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onSelect()}
       className={cx(
         "relative flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 transition-colors focus-visible:outline-offset-[-2px] @xl/queue:flex-nowrap",
-        selected ? ROW_ON : "hover:bg-stone-50",
+        selected ? ROW_ON : "hover:bg-stone-900/[0.03] dark:hover:bg-white/5",
       )}
     >
       {byMe ? (

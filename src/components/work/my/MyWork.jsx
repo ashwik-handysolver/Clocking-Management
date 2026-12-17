@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { CircleCheck, ListTodo, MousePointerClick, Search, UserRoundCheck } from "lucide-react";
+import { Search } from "lucide-react";
 import { useNow } from "../../../hooks/useNow";
 import { openItem } from "../../../lib/router";
 import { formatHours, startOfDay } from "../../../lib/time";
@@ -7,7 +7,8 @@ import { ancestry, assigneesOf, isDone, pathLabel, rollupSeconds, runningEntryOf
 import { isAdmin } from "../../../store/permissions";
 import { useStore } from "../../../store/store";
 import { Segmented } from "../../admin/AdminPage";
-import { Card, EmptyState, Select, cx } from "../../ui";
+import { Empty, LiveDot, PageHeader, Strong } from "../../kit";
+import { Card, Select, cx } from "../../ui";
 import { secondsBetween } from "../dashboard/metrics";
 import Inspector from "./Inspector";
 import QueueRow from "./QueueRow";
@@ -77,59 +78,66 @@ export default function MyWork() {
   const today = secondsBetween(entries, startOfDay(now), now + 1, now);
 
   return (
-    <div className="@container">
-      <div className="grid items-start gap-4 @4xl:grid-cols-3">
+    <div className="@container space-y-6">
+      <PageHeader
+        quiet
+        title="My work"
+        sub={
+          <>
+            <span>
+              <Strong>{open}</Strong> open
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              <Strong>{mine.length - open}</Strong> completed
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {running && <LiveDot className="mr-1.5 inline-flex" />}
+              <Strong>{formatHours(today)}</Strong> today
+            </span>
+          </>
+        }
+      >
+        <div className="max-w-full overflow-x-auto whitespace-nowrap scrollbar-thin">
+          <Segmented label="Which subtasks" value={view} onChange={setView} options={VIEWS} />
+        </div>
+      </PageHeader>
+
+      <div className="grid items-start gap-6 @4xl:grid-cols-3">
         <Card className="@container/queue min-w-0 overflow-hidden @4xl:col-span-2">
-          <div className="space-y-3 p-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="max-w-full overflow-x-auto whitespace-nowrap scrollbar-thin">
-                <Segmented size="sm" label="Which subtasks" value={view} onChange={setView} options={VIEWS} />
-              </div>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
-                <Count n={open} label="open" />
-                <Count n={mine.length - open} label="completed" />
-                <Count n={formatHours(today)} label="today" />
-              </p>
+          <div className="flex flex-wrap items-center gap-2 p-4">
+            <div className="relative min-w-40 flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search"
+                aria-label="Search subtasks"
+                className="h-9 w-full rounded-lg bg-stone-100 pr-3 pl-9 text-sm outline-none placeholder:text-stone-400 focus:bg-surface focus:ring-2 focus:ring-indigo-500 dark:bg-white/5"
+              />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-40 flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search"
-                  aria-label="Search subtasks"
-                  className="h-9 w-full rounded-lg bg-stone-100 pr-3 pl-9 text-sm outline-none placeholder:text-stone-400 focus:bg-surface focus:ring-2 focus:ring-brand-500"
-                />
+            {clients.length > 1 && (
+              <div className="w-40">
+                <Select aria-label="Client" value={client} onChange={(e) => setClientId(e.target.value)} options={[{ value: "", label: "All clients" }, ...clients.map((c) => ({ value: c.id, label: c.name }))]} className="!h-9" />
               </div>
-              {clients.length > 1 && (
-                <div className="w-40">
-                  <Select aria-label="Client" value={client} onChange={(e) => setClientId(e.target.value)} options={[{ value: "", label: "All clients" }, ...clients.map((c) => ({ value: c.id, label: c.name }))]} className="!h-9" />
-                </div>
-              )}
-              {!doneView && <Segmented size="sm" label="Group by" value={groupBy} onChange={setGroupBy} options={[["due", "Due date"], ["status", "Status"]]} />}
-            </div>
+            )}
+            {!doneView && <Segmented size="sm" label="Group by" value={groupBy} onChange={setGroupBy} options={[["due", "Due date"], ["status", "Status"]]} />}
           </div>
 
           {!list.length ? (
-            doneView ? (
-              <EmptyState icon={CircleCheck} title="Nothing completed yet" />
-            ) : byMe ? (
-              <EmptyState icon={UserRoundCheck} title="You haven't assigned anything" />
-            ) : (
-              <EmptyState icon={ListTodo} title={mine.length ? "Nothing open right now" : "Nothing assigned to you"} />
-            )
+            <Empty className="py-14" title={doneView ? "Nothing completed yet" : byMe ? "You haven't assigned anything" : mine.length ? "Nothing open right now" : "Nothing assigned to you"} />
           ) : !matches.length ? (
-            <EmptyState icon={Search} title="No matches" />
+            <Empty className="py-14" title="No matches" />
           ) : (
             <div onKeyDown={onKeyDown}>
               {groups.map((g) => (
                 <section key={g.key} aria-label={g.label}>
-                  <h2 className={cx("flex items-center gap-2 border-y border-[var(--line)] bg-stone-50 px-4 py-1.5 text-xs font-medium", g.key === "overdue" || g.key === "Blocked" ? "text-red-700" : "text-stone-600")}>
+                  <h2 className={cx("flex items-center gap-2 border-y border-[var(--line)] bg-stone-900/[0.025] px-4 py-1.5 text-xs font-medium dark:bg-white/[0.03]", g.key === "overdue" || g.key === "Blocked" ? "text-rose-700 dark:text-rose-300" : "text-stone-600")}>
                     {g.label}
                     <span className="tabular-nums text-stone-500">{g.subs.length}</span>
                   </h2>
-                  <ul className="divide-y divide-stone-200/60">
+                  <ul className="divide-y divide-[var(--line)]">
                     {g.subs.map((s) => (
                       <QueueRow key={s.id} sub={s} byMe={byMe || (doneView && !assignedToMe(s))} secs={seconds.get(s.id) ?? 0} selected={selected?.id === s.id} onSelect={() => select(s.id)} />
                     ))}
@@ -142,18 +150,10 @@ export default function MyWork() {
 
         <aside ref={pane} aria-label="Details" className="hidden min-w-0 @4xl:sticky @4xl:top-[84px] @4xl:block">
           <Card className="max-h-[calc(100dvh-108px)] overflow-y-auto scrollbar-thin" data-lenis-prevent>
-            {selected ? <Inspector subtask={selected} entries={timed} now={now} /> : <EmptyState icon={MousePointerClick} title="Nothing selected" />}
+            {selected ? <Inspector subtask={selected} entries={timed} now={now} /> : <Empty className="py-14" title="Nothing selected" />}
           </Card>
         </aside>
       </div>
     </div>
-  );
-}
-
-function Count({ n, label }) {
-  return (
-    <span>
-      <span className="tabular-nums font-bold text-stone-900">{n}</span> {label}
-    </span>
   );
 }
