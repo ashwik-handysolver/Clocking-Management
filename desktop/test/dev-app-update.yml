@@ -1,0 +1,4 @@
+# Used only by test/features.cjs (an unpackaged run needs it to download an update).
+provider: generic
+url: http://127.0.0.1:47962
+updaterCacheDirName: clockwork-update-test

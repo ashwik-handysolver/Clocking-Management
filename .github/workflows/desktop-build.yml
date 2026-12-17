@@ -55,6 +55,40 @@ jobs:
           done
           grep -q 'id="root"' page.html || { echo "App did not start"; cat app.log; exit 1; }
           echo "Linux app started and served the page"
+      - name: macOS check - the packaged app starts and serves its page
+        if: runner.os == 'macOS'
+        run: |
+          dir=desktop/release/mac-arm64
+          "$dir/Clockwork.app/Contents/MacOS/Clockwork" > app.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 40); do curl -fs -H "x-clockwork-app: 1" http://127.0.0.1:47831/ -o page.html && break; sleep 1; done
+          sleep 5
+          kill -0 $pid || { echo "The app exited"; cat app.log; exit 1; }
+          grep -q 'id="root"' page.html || { echo "No page"; cat app.log; exit 1; }
+          kill $pid
+          echo "macOS app started and served the page"
+      - name: Linux check - the AppImage starts
+        if: runner.os == 'Linux'
+        run: |
+          pkill -f /opt/Clockwork/clockwork || true
+          sleep 3
+          rm -f page.html
+          chmod +x desktop/release/*.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a desktop/release/*.AppImage --no-sandbox > appimage.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs -H "x-clockwork-app: 1" http://127.0.0.1:47831/ -o page.html && break; sleep 1; done
+          grep -q 'id="root"' page.html || { echo "AppImage did not start"; cat appimage.log; exit 1; }
+          pkill -f -i clockwork || true
+          echo "AppImage started and served the page"
+      - name: Feature check - share picker and update detection (macOS)
+        if: runner.os == 'macOS'
+        working-directory: desktop
+        run: npx electron test/features.cjs
+      - name: Feature check - share picker and update detection (Linux)
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox && sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          xvfb-run -a npx electron test/features.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: clockwork-${{ matrix.os }}
