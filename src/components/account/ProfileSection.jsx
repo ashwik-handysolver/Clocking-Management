@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { removeAvatars, uploadAvatar } from "../../store/db";
 import { useStore } from "../../store/store";
 import { COLORS } from "../admin/TeamPage";
 import { useDialogs } from "../dialogs";
+import { Pill, StickySaveBar } from "../kit";
 import { Avatar, Button, cx } from "../ui";
 import { squareJpeg } from "./avatarImage";
-import { Row, settingsInput } from "./parts";
+import { Row, SettingsCard, settingsInput } from "./parts";
+
+const ORANGE = "#f97316";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
@@ -52,7 +55,7 @@ function PictureRow({ children }) {
     <Row label="Picture">
       <div className="flex items-center gap-4">
         <span className="relative">
-          <Avatar member={me} size="lg" />
+          <Avatar member={me} size="lg" className="!size-14 !text-base" />
           {busy && (
             <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 text-white">
               <Loader2 className="size-5 animate-spin" />
@@ -99,7 +102,7 @@ export default function ProfileSection() {
     setError("");
   };
   const save = (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     if (!values.name.trim()) return setError("Your name is required");
     setError("");
     const next = { name: values.name.trim(), role: values.role.trim(), color: values.color };
@@ -108,46 +111,54 @@ export default function ProfileSection() {
     toast("Profile saved");
   };
 
+  // Orange means "clocked in" in this app, so it isn't offered as an avatar colour (kept if it's already yours).
+  const swatches = COLORS.filter((c) => c !== ORANGE || values.color === ORANGE);
+
   return (
-    <form onSubmit={save} noValidate>
-      <div className="divide-y divide-[var(--line)]">
+    <form onSubmit={save} noValidate className="space-y-gutter">
+      <SettingsCard title="Profile">
         <PictureRow>
-          <div className="mt-4 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Avatar colour">
-            {COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={values.color === c}
-                aria-label={c}
-                onClick={() => set("color")(c)}
-                style={{ background: c }}
-                className={cx("size-6 rounded-full transition", values.color === c ? "ring-2 ring-stone-900 ring-offset-2 ring-offset-surface" : "hover:scale-110")}
-              />
-            ))}
+          <div className="mt-4">
+            <p className="mb-2 text-xs text-stone-500">Avatar colour</p>
+            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Avatar colour">
+              {swatches.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={values.color === c}
+                  aria-label={c}
+                  onClick={() => set("color")(c)}
+                  style={{ background: c }}
+                  className={cx("size-6 rounded-full transition", values.color === c ? "ring-2 ring-stone-900 ring-offset-2 ring-offset-surface" : "hover:scale-110")}
+                />
+              ))}
+            </div>
           </div>
         </PictureRow>
         <Row label="Full name" htmlFor="account-name" required error={error}>
           <input id="account-name" value={values.name} onChange={set("name")} autoComplete="name" aria-invalid={!!error} className={settingsInput} />
         </Row>
         <Row label="Job title" htmlFor="account-role">
-          <input id="account-role" value={values.role} onChange={set("role")} placeholder="Team member" className={settingsInput} />
+          <input id="account-role" value={values.role} onChange={set("role")} placeholder="e.g. Designer" className={settingsInput} />
         </Row>
-        <Row label="Email" htmlFor="account-email">
-          <input id="account-email" value={me.email} disabled className={settingsInput} />
+      </SettingsCard>
+
+      <SettingsCard title="Account">
+        <Row label="Email">
+          <p title="Managed by your admin" className="flex min-w-0 items-center gap-2 pt-2 text-sm text-stone-900">
+            <span className="truncate">{me.email}</span>
+            <Lock className="size-3.5 shrink-0 text-stone-400" aria-label="Managed by your admin" />
+          </p>
         </Row>
         <Row label="Access">
-          <p className="pt-2 text-sm text-stone-900">{me.isAdmin ? "Admin" : "Team member"}</p>
+          <span className="inline-block pt-1.5">
+            <Pill>{me.isAdmin ? "Admin" : "Team member"}</Pill>
+          </span>
         </Row>
-      </div>
-      <footer className="flex justify-end gap-2 border-t border-[var(--line)] bg-stone-50 px-5 py-3">
-        <Button size="sm" variant="ghost" disabled={!changed} onClick={discard}>
-          Discard
-        </Button>
-        <Button size="sm" type="submit" variant="primary" disabled={!changed}>
-          Save changes
-        </Button>
-      </footer>
+      </SettingsCard>
+
+      <StickySaveBar dirty={changed} onDiscard={discard} onSave={() => save()} />
     </form>
   );
 }

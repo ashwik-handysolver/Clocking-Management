@@ -1,20 +1,18 @@
 import { useState } from "react";
-import { CalendarClock } from "lucide-react";
 import { useNow } from "../../../hooks/useNow";
 import { openItem } from "../../../lib/router";
 import { HOUR, addDays, formatHours, formatTime, startOfDay } from "../../../lib/time";
 import { ancestry } from "../../../store/model";
 import { useStore } from "../../../store/store";
 import { Segmented } from "../../admin/AdminPage";
+import { CardHead, Empty, LiveDot, Panel, ProjectChip, Tip } from "../../kit";
 import { cx } from "../../ui";
-import ContextBadges from "../ContextBadges";
-import Section from "./Section";
 import { useShotCounts } from "./useShotCounts";
 
 const WORKDAY = [9, 19]; // hours; stretches to fit earlier or later work
 
-/** Today's clockings as blocks on one line: finished ones calm, the running one lit, and what's left of the day dashed. */
-export default function DayRibbon({ entries, now }) {
+/** Today's clockings as blocks on one line, in their project colours; the running one in orange, and what's left of the day dashed. */
+export default function DayRibbon({ entries, now, colors }) {
   const { allIndex } = useStore();
   const [span, setSpan] = useState("day"); // day | full
   const [hover, setHover] = useState(null);
@@ -27,6 +25,7 @@ export default function DayRibbon({ entries, now }) {
     .sort((a, b) => a.start - b.start)
     .map((e) => {
       const chain = ancestry(allIndex, e.subtaskId);
+      const project = chain.find((x) => x.type === "project") ?? { id: "", name: "Deleted project" };
       return {
         id: e.id,
         live: e.end == null,
@@ -34,19 +33,20 @@ export default function DayRibbon({ entries, now }) {
         from: Math.max(e.start, day),
         to: Math.min(e.end ?? now, end),
         subtask: chain.find((x) => x.type === "subtask"),
-        project: chain.find((x) => x.type === "project") ?? { id: "", name: "Deleted project" },
-        client: chain.find((x) => x.type === "client"),
+        project,
+        color: colors.colorOf(project.id),
       };
     });
 
   // What each project got today, in the order they were worked on.
   const projects = new Map();
   for (const b of blocks) {
-    const p = projects.get(b.project.id) ?? { ...b.project, client: b.client, seconds: 0, live: false };
+    const p = projects.get(b.project.id) ?? { ...b.project, color: b.color, seconds: 0, live: false };
     p.live ||= b.live;
     p.seconds += (b.to - b.from) / 1000;
     projects.set(b.project.id, p);
   }
+  const total = blocks.reduce((a, b) => a + (b.to - b.from) / 1000, 0);
 
   const hourOf = (t) => (t - day) / HOUR;
   const firstHour = span === "full" ? 0 : Math.max(0, Math.floor(Math.min(WORKDAY[0], ...blocks.map((b) => hourOf(b.from)), hourOf(now))));
@@ -57,15 +57,19 @@ export default function DayRibbon({ entries, now }) {
   const hovered = blocks.find((b) => b.id === hover);
 
   return (
-    <Section icon={CalendarClock} title="Today" className="flex-1" action={<Segmented size="sm" label="Hours shown" value={span} onChange={setSpan} options={[["day", "Workday"], ["full", "24h"]]} />}>
-      <div className="relative" onMouseLeave={() => setHover(null)}>
+    <Panel>
+      <CardHead title="Today" sub={`${formatHours(total)} · ${blocks.length} ${blocks.length === 1 ? "session" : "sessions"}`}>
+        <Segmented size="sm" label="Hours shown" value={span} onChange={setSpan} options={[["day", "Workday"], ["full", "24h"]]} />
+      </CardHead>
+
+      <div className="relative mt-2" onMouseLeave={() => setHover(null)}>
         {hovered && <BlockTip block={hovered} shots={hovered.manual ? null : shots.get(hovered.id)} at={(pos(hourOf(hovered.from)) + pos(hourOf(hovered.to))) / 2} />}
-        <div className="relative h-9 rounded-lg">
+        <div className="relative h-10 rounded-lg">
           {/* The day so far, then what's left of it */}
-          <span aria-hidden="true" className="absolute inset-y-0 left-0 rounded-l-lg bg-stone-50" style={{ width: `${pos(hourOf(now))}%` }} />
-          <span aria-hidden="true" className="absolute inset-y-0 right-0 rounded-r-lg border border-l-0 border-dashed border-stone-200" style={{ left: `${pos(hourOf(now))}%` }} />
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 rounded-l-lg bg-stone-100/70" style={{ width: `${pos(hourOf(now))}%` }} />
+          <span aria-hidden="true" className="absolute inset-y-0 right-0 rounded-r-lg border border-l-0 border-dashed border-stone-300/80" style={{ left: `${pos(hourOf(now))}%` }} />
           {ticks.map((h) => (
-            <span key={h} aria-hidden="true" className="absolute inset-y-0 w-px bg-stone-200/70" style={{ left: `${pos(h)}%` }} />
+            <span key={h} aria-hidden="true" className="absolute inset-y-0 w-px bg-[var(--line)]" style={{ left: `${pos(h)}%` }} />
           ))}
           {blocks.map((b) => {
             const left = pos(hourOf(b.from));
@@ -80,23 +84,19 @@ export default function DayRibbon({ entries, now }) {
                 onBlur={() => setHover(null)}
                 aria-label={`${b.subtask?.name ?? "Deleted subtask"}, ${b.project.name}, ${formatTime(b.from)} to ${b.live ? "now" : formatTime(b.to)}`}
                 className={cx(
-                  "absolute inset-y-0 flex items-center overflow-hidden rounded-[3px] text-[11px] transition-colors",
-                  width > 8 && "px-2",
-                  b.live
-                    ? "border border-orange-500/30 bg-orange-500/15 font-medium text-orange-700 hover:bg-orange-500/25 dark:text-orange-400"
-                    : // the inset line keeps slate-100 visible on a white card
-                      "border-r border-surface bg-slate-100 text-slate-700 inset-ring inset-ring-slate-300/70 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:inset-ring-white/10 dark:hover:bg-zinc-700",
+                  "absolute inset-y-1 overflow-hidden rounded-[4px] transition-[filter] hover:brightness-95",
+                  // orange only while it's running; a 2px gap of card between neighbours
+                  b.live ? "border border-orange-500/40 bg-orange-500/20" : "border-r-2 border-transparent bg-clip-padding",
                 )}
-                style={{ left: `${left}%`, width: `max(4px, ${width}%)` }}
+                style={{ left: `${left}%`, width: `max(4px, ${width}%)`, backgroundColor: b.live ? undefined : b.color }}
               >
-                {width > 8 && <span className="truncate">{b.project.name}</span>}
                 {b.live && <span aria-hidden="true" className="absolute inset-y-0 right-0 animate-pulse border-r-2 border-orange-500 motion-reduce:animate-none" />}
               </button>
             );
           })}
           <Needle at={(t) => pos(hourOf(t))} />
         </div>
-        <div aria-hidden="true" className="relative mt-1.5 h-4 font-mono text-[11px] text-stone-400 tabular-nums">
+        <div aria-hidden="true" className="relative mt-1.5 h-4 text-xs text-stone-500 tabular-nums">
           {ticks.map((h) => (
             <span key={h} className={cx("absolute", h === firstHour ? "" : h === lastHour ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${pos(h)}%` }}>
               {String(h).padStart(2, "0")}
@@ -104,20 +104,21 @@ export default function DayRibbon({ entries, now }) {
           ))}
         </div>
       </div>
+
       {projects.size ? (
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-stone-600">
+        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5">
           {[...projects.values()].map((p) => (
             <li key={p.id} className="flex min-w-0 items-center gap-1.5">
-              <ContextBadges client={p.client} project={p} />
-              {p.live && <span title="Clocked in" className="size-1.5 shrink-0 animate-pulse-dot rounded-full bg-accent" />}
-              <span className="ml-0.5 font-mono text-stone-500 tabular-nums">{formatHours(p.seconds)}</span>
+              <ProjectChip name={p.name} color={p.color} className="text-stone-700" />
+              {p.live && <LiveDot className="scale-75" />}
+              <span className="text-xs text-stone-500 tabular-nums">{formatHours(p.seconds)}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-xs text-stone-400">No time logged</p>
+        <Empty title="No time yet" className="py-4" />
       )}
-    </Section>
+    </Panel>
   );
 }
 
@@ -134,20 +135,16 @@ function Needle({ at }) {
 }
 
 function BlockTip({ block, shots, at }) {
+  const extra = block.manual ? "Manual" : shots != null ? `${shots} ${shots === 1 ? "shot" : "shots"}` : null;
   return (
-    <div
-      role="tooltip"
-      className="pointer-events-none absolute bottom-full z-10 mb-1.5 w-max max-w-60 rounded-lg border border-stone-200 bg-surface px-2.5 py-2 text-xs shadow-float"
+    <Tip
+      className="bottom-full mb-1.5"
       style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}
-    >
-      <p className="truncate font-medium text-stone-900">{block.subtask?.name ?? "Deleted subtask"}</p>
-      <p className="mt-0.5 flex items-center gap-1.5 text-stone-500">
-        <span className="truncate">{block.project.name}</span>
-      </p>
-      <p className="mt-0.5 font-mono text-stone-500 tabular-nums">
-        {formatTime(block.from)}–{block.live ? "now" : formatTime(block.to)} · {formatHours((block.to - block.from) / 1000)}
-        {block.manual ? " · Manual" : shots != null && ` · ${shots} ${shots === 1 ? "shot" : "shots"}`}
-      </p>
-    </div>
+      title={block.subtask?.name ?? "Deleted subtask"}
+      rows={[
+        { key: "p", label: block.project.name, color: block.live ? "var(--color-accent)" : block.color, value: formatHours((block.to - block.from) / 1000) },
+        { key: "t", label: `${formatTime(block.from)}–${block.live ? "now" : formatTime(block.to)}`, value: extra ?? "" },
+      ]}
+    />
   );
 }

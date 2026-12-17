@@ -85,7 +85,7 @@ export default function MicButton({ value, onChange, className }) {
         title={listening ? "Stop voice typing" : "Voice typing: speak instead of typing"}
         className={cx(
           "relative grid size-8 shrink-0 place-items-center rounded-lg transition",
-          listening ? "bg-red-500 text-white shadow-[0_0_0_4px_rgb(239_68_68/0.2)]" : "bg-stone-100 text-stone-500 hover:bg-brand-50 hover:text-brand-600",
+          listening ? "bg-red-500 text-white shadow-[0_0_0_4px_rgb(239_68_68/0.2)]" : "bg-stone-100 text-stone-500 hover:bg-brand-50 hover:text-indigo-700 dark:hover:text-indigo-300",
         )}
       >
         {listening && <span className="absolute inset-0 animate-ping rounded-lg bg-red-400/40" />}

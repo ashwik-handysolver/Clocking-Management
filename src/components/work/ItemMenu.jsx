@@ -37,7 +37,7 @@ export default function ItemMenu({ actions, label = "More actions", className })
   const shown = actions.filter((a) => a && !a.hidden);
   if (!shown.length) return null;
   return (
-    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className={className}>
+    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className={cx("row-action", className)}>
       <Popover
         align="right"
         className="w-48"

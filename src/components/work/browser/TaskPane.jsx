@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ListChecks, Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { openItem } from "../../../lib/router";
 import { dueInfo, formatHours, shortDate, startOfDay } from "../../../lib/time";
 import { assigneesOf, isDone } from "../../../store/model";
@@ -8,12 +8,12 @@ import { useStore } from "../../../store/store";
 import QuickAdd from "../../quickadd/QuickAdd";
 import { Segmented } from "../../admin/AdminPage";
 import { RichDescription } from "../../Attachments";
+import { Empty, KpiTile, MiniBar } from "../../kit";
 import { DoneName } from "../../motion";
-import { AvatarStack, Button, EmptyState, cx } from "../../ui";
+import { AvatarStack, Card, cx } from "../../ui";
 import { ItemContext } from "../ContextBadges";
 import ItemMenu, { useWorkActions } from "../ItemMenu";
 import { secondsBetween } from "../dashboard/metrics";
-import { Bar, MetricRow } from "./Metrics";
 import SubtaskRow, { StatusPill } from "./SubtaskRow";
 
 /** @typedef {"to" | "by" | "all" | "done"} SubtaskTab */
@@ -23,7 +23,7 @@ const EMPTY = { to: "No open subtasks assigned to you", by: "No open subtasks as
 /** Which tab a subtask is listed under, for the signed-in person. */
 const tabOf = (sub, meId) => (isDone(sub) ? "done" : assigneesOf(sub).includes(meId) ? "to" : sub.assignedBy === meId ? "by" : "all");
 
-/** Column 3: one task and its subtasks, ready to clock in. Mounted fresh for each task. */
+/** One task and its subtasks, ready to clock in. Mounted fresh for each task. */
 export default function TaskPane({ task, focusId, seconds, timed, now }) {
   const { index, me, memberById } = useStore();
   const subtasks = index.childrenOf(task.id);
@@ -35,6 +35,7 @@ export default function TaskPane({ task, focusId, seconds, timed, now }) {
   const list = useRef(null);
   const goUp = () => openItem(task.parentId);
   const menu = useWorkActions(task, { afterDelete: goUp });
+  const project = index.get(task.parentId);
 
   // A subtask opened by link: show its tab, scroll to it, highlight it briefly.
   useEffect(() => {
@@ -54,21 +55,25 @@ export default function TaskPane({ task, focusId, seconds, timed, now }) {
   const ids = new Set(subtasks.map((s) => s.id));
   const here = timed.filter((e) => ids.has(e.subtaskId));
   const creator = memberById.get(task.createdBy)?.name;
+  const due = task.due ? dueInfo(task.due, isDone(task)) : null;
 
   return (
-    <div className="@container/pane flex min-h-0 flex-1 animate-page-in flex-col">
+    <Card className="@container/pane animate-page-in overflow-clip">
       {adding && <QuickAdd contextId={task.id} onClose={() => setAdding(false)} />}
-      <header className="shrink-0 space-y-2.5 border-b border-stone-200/60 px-4 py-3">
+      <header className="space-y-3 px-5 pt-4 pb-4">
+        <button type="button" onClick={goUp} className="-ml-1 inline-flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-xs font-medium text-stone-500 transition-colors hover:text-stone-900">
+          <ArrowLeft className="size-3.5 shrink-0" />
+          <span className="truncate">{project?.name ?? "Back"}</span>
+        </button>
         <div className="flex items-start gap-2">
-          <Button size="sm" variant="ghost" iconOnly icon={ArrowLeft} aria-label="Back" title="Back" onClick={goUp} className="-ml-2 @3xl/browser:hidden" />
-          <h1 title={creator && `Created by ${creator}`} className={cx("min-w-0 flex-1 pt-1 text-base leading-snug font-semibold tracking-tight break-words text-stone-900", isDone(task) && "!text-stone-400")}>
+          <h2 title={creator && `Created by ${creator}`} className={cx("min-w-0 flex-1 text-[15px] leading-snug font-semibold break-words text-stone-900", isDone(task) && "!text-stone-500")}>
             <DoneName item={task}>{task.name}</DoneName>
-          </h1>
-          <ItemMenu actions={menu} />
+          </h2>
+          <ItemMenu actions={menu} className="-mt-1" />
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <ItemContext id={task.id} />
           <StatusPill item={task} />
+          <ItemContext id={task.id} className="min-w-0 flex-1" />
           {people.length > 0 && (
             <span title={people.map((m) => m.name).join(", ")} className="ml-auto">
               <AvatarStack members={people} max={4} size="xs" />
@@ -76,58 +81,56 @@ export default function TaskPane({ task, focusId, seconds, timed, now }) {
           )}
         </div>
       </header>
-      <MetricRow
-        className="shrink-0 border-b border-[var(--line)]"
-        items={[
-          { label: "Today", value: formatHours(secondsBetween(here, startOfDay(now), now + 1, now)) },
-          { label: "Total", value: formatHours(seconds.get(task.id) ?? 0) },
-          { label: "Done", value: `${doneCount} / ${subtasks.length}` },
-          { label: "Due", value: task.due ? shortDate(task.due) : "—", tone: task.due && dueInfo(task.due, isDone(task)).tone === "danger" ? "text-red-600" : undefined },
-        ]}
-      />
-      {subtasks.length > 0 && (
-        <div className="shrink-0 border-b border-[var(--line)] px-4 py-2.5">
-          <Bar pct={(doneCount / subtasks.length) * 100} label={`${doneCount} of ${subtasks.length} subtasks done`} />
-        </div>
-      )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin" data-lenis-prevent>
-        {task.description && <RichDescription text={task.description} className="border-b border-stone-200/60 px-4 py-3 text-sm leading-relaxed text-stone-600" />}
-        {subtasks.length > 0 && (
-          <div className="overflow-x-auto px-4 py-3 whitespace-nowrap scrollbar-thin">
-            <Segmented
-              size="sm"
-              label="Subtasks"
-              value={tab}
-              onChange={setTab}
-              options={[
-                ["to", "Assigned to me"],
-                ["by", "Assigned by me"],
-                ["all", "All"],
-                ["done", doneCount ? `Completed (${doneCount})` : "Completed"],
-              ]}
-            />
-          </div>
+      <section aria-label="Numbers" className="space-y-3 border-t border-[var(--line)] px-5 py-4">
+        <div className="grid grid-cols-2 gap-2 @lg/pane:grid-cols-4">
+          <KpiTile size="sm" label="Today" value={formatHours(secondsBetween(here, startOfDay(now), now + 1, now))} />
+          <KpiTile size="sm" label="Total" value={formatHours(seconds.get(task.id) ?? 0)} />
+          <KpiTile size="sm" label="Done" value={`${doneCount} / ${subtasks.length}`} />
+          <KpiTile size="sm" label="Due" value={task.due ? shortDate(task.due) : "—"} tone={due?.tone === "danger" ? "text-rose-700 dark:text-rose-300" : undefined} />
+        </div>
+        {subtasks.length > 0 && <MiniBar value={doneCount / subtasks.length} tone="bg-teal-500" label={`${doneCount} of ${subtasks.length} subtasks done`} className="h-1.5" />}
+      </section>
+
+      {task.description && <RichDescription text={task.description} className="border-t border-[var(--line)] px-5 py-4 text-sm leading-relaxed text-stone-600" />}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-5 py-3">
+        {subtasks.length > 0 ? (
+          <Segmented
+            size="sm"
+            label="Subtasks"
+            value={tab}
+            onChange={setTab}
+            options={[
+              ["to", "Assigned to me"],
+              ["by", "Assigned by me"],
+              ["all", "All"],
+              ["done", doneCount ? `Completed · ${doneCount}` : "Completed"],
+            ]}
+          />
+        ) : (
+          <span className="text-xs font-medium text-stone-600">Subtasks</span>
         )}
         {canCreate(me, "subtask") && (
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex w-full items-center gap-2 border-y border-dashed border-stone-200 px-4 py-2.5 text-left text-sm font-medium text-stone-500 transition-colors hover:bg-orange-500/5 hover:text-orange-700 focus-visible:outline-offset-[-2px] dark:hover:text-orange-300"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-stone-600 ring-1 ring-stone-900/10 transition-colors ring-inset hover:bg-indigo-500/10 hover:text-indigo-700 dark:ring-white/10 dark:hover:text-indigo-300"
           >
-            <Plus className="size-4" /> New subtask
+            <Plus className="size-3.5" /> New subtask
           </button>
         )}
-        {shown.length ? (
-          <ul ref={list} className="divide-y divide-stone-200/60">
-            {shown.map((s) => (
-              <SubtaskRow key={s.id} subtask={s} seconds={seconds.get(s.id) ?? 0} flash={flashId === s.id} />
-            ))}
-          </ul>
-        ) : (
-          <EmptyState icon={ListChecks} title={subtasks.length ? EMPTY[tab] : "No subtasks yet"} />
-        )}
       </div>
-    </div>
+
+      {shown.length ? (
+        <ul ref={list} className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+          {shown.map((s) => (
+            <SubtaskRow key={s.id} subtask={s} seconds={seconds.get(s.id) ?? 0} flash={flashId === s.id} />
+          ))}
+        </ul>
+      ) : (
+        <Empty className="border-t border-[var(--line)]" title={subtasks.length ? EMPTY[tab] : "No subtasks yet"} />
+      )}
+    </Card>
   );
 }

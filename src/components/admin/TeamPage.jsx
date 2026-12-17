@@ -176,7 +176,7 @@ function TeamListView({ active, removed, adminCount, statsFor, showRemoved, setS
         {!active.length ? (
           <EmptyState icon={Users} title="No team members yet" />
         ) : (
-          <ul className="divide-y divide-stone-200/60">
+          <ul className="divide-y divide-[var(--line)]">
             {active.map((m) => {
               const s = statsFor(m);
               const self = m.id === me.id;
@@ -209,16 +209,16 @@ function TeamListView({ active, removed, adminCount, statsFor, showRemoved, setS
                   </button>
                   <div className="grid shrink-0 grid-cols-[5.5rem_3.5rem_6rem] gap-2 text-right text-xs">
                     <span>
-                      <span className="block font-mono font-bold text-stone-900 tabular-nums">{formatHours(s.hours)}</span>
+                      <span className="block tabular-nums font-bold text-stone-900">{formatHours(s.hours)}</span>
                       <span className="text-stone-500">this month</span>
                     </span>
                     <span>
-                      <span className="block font-mono font-bold text-stone-900 tabular-nums">{s.open}</span>
+                      <span className="block tabular-nums font-bold text-stone-900">{s.open}</span>
                       <span className="text-stone-500">open</span>
                     </span>
                     {/* Same-screen alerts: their screenshots showed the same screen for 10+ minutes */}
                     <span title="Last 30 days">
-                      <span className={cx("block font-mono font-bold tabular-nums", s.alerts ? "text-amber-600" : "text-stone-900")}>{s.alerts}</span>
+                      <span className={cx("block tabular-nums font-bold", s.alerts ? "text-amber-600" : "text-stone-900")}>{s.alerts}</span>
                       <span className="text-stone-500">same screen</span>
                     </span>
                   </div>

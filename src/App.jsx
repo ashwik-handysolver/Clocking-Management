@@ -10,10 +10,12 @@ import Notifications from "./components/Notifications";
 import Sidebar from "./components/layout/Sidebar";
 import Topbar from "./components/layout/Topbar";
 import AccountPage from "./components/AccountPage";
+import OrgPage from "./components/OrgPage";
 import OfflineBanner from "./components/layout/OfflineBanner";
 import Dashboard from "./components/work/Dashboard";
 import WorkBrowser from "./components/work/browser/WorkBrowser";
 import MyWork from "./components/work/my/MyWork";
+import { GlowCanvas } from "./components/kit";
 import { ADMIN_PAGES, navigate, useRoute } from "./lib/router";
 import { StoreProvider, useStore } from "./store/store";
 import { FestiveProvider } from "@handysolver/festive";
@@ -39,9 +41,9 @@ function useSidebarCollapsed() {
   return [collapsed, setCollapsed];
 }
 
-const PAGES = ["my", "dashboard", "work", "account", ...ADMIN_PAGES];
+const PAGES = ["my", "dashboard", "work", "account", "org", ...ADMIN_PAGES];
 const PAGE_TITLE = {
-  my: "My work", dashboard: "Dashboard", account: "My account", work: "Clients & Projects", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive",
+  my: "My work", dashboard: "Dashboard", account: "My account", org: "Organization", work: "Clients & Projects", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive",
 };
 
 function Shell() {
@@ -77,7 +79,7 @@ function Shell() {
   return (
     <>
       {/* The page background: soft glows the glass surfaces blur. Everything else sits above it. */}
-      <div className="app-canvas" aria-hidden="true" />
+      <GlowCanvas />
       <div className="relative z-[1] min-h-screen">
         <Sidebar
           pinnedOpen={!collapsed}
@@ -91,27 +93,30 @@ function Shell() {
           <Topbar selectedId={routeItem?.id} page={page} onOpenMenu={() => setMenuOpen(true)} />
           <OfflineBanner />
 
-          {ADMIN_PAGES.includes(page) ? (
-            <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
-              {page === "team" ? <TeamPage /> : page === "timesheets" ? <Timesheets /> : page === "reports" ? <Reports /> : page === "screenshots" ? <ScreenshotsPage /> : <ArchivePage />}
-            </main>
-          ) : page === "my" ? (
-            <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
+          {/* Every page: the same width and edges as the dashboard. */}
+          <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
+            {page === "team" ? (
+              <TeamPage />
+            ) : page === "timesheets" ? (
+              <Timesheets />
+            ) : page === "reports" ? (
+              <Reports />
+            ) : page === "screenshots" ? (
+              <ScreenshotsPage />
+            ) : page === "archive" ? (
+              <ArchivePage />
+            ) : page === "my" ? (
               <MyWork />
-            </main>
-          ) : page === "dashboard" ? (
-            <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
+            ) : page === "dashboard" ? (
               <Dashboard />
-            </main>
-          ) : page === "account" ? (
-            <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
+            ) : page === "account" ? (
               <AccountPage />
-            </main>
-          ) : (
-            <main key={page} className="relative mt-7 animate-page-in">
+            ) : page === "org" ? (
+              <OrgPage />
+            ) : (
               <WorkBrowser item={routeItem} />
-            </main>
-          )}
+            )}
+          </main>
         </div>
       </div>
     </>

@@ -84,11 +84,11 @@ export default function SessionNote({ entry }) {
           setState("idle");
         }}
         onBlur={save}
-        placeholder="+ Add session notes…"
+        placeholder="Add a note…"
         aria-label="Session notes"
         className="block w-full resize-none overflow-hidden rounded-lg border border-transparent bg-stone-100 px-3 py-2 text-sm leading-relaxed text-stone-900 outline-none transition-colors placeholder:text-stone-500 hover:border-stone-200 focus:border-stone-300 focus:bg-surface"
       />
-      <p aria-live="polite" className="mt-1.5 flex h-4 items-center justify-between font-mono text-[11px] text-stone-500 tabular-nums">
+      <p aria-live="polite" className="mt-1.5 flex h-4 items-center justify-between tabular-nums text-[11px] text-stone-500">
         <span>
           {formatTime(entry.start)}–{entry.end ? formatTime(entry.end) : "now"}
         </span>

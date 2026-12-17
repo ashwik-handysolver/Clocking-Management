@@ -232,7 +232,7 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
               onChange={(e) => setHours(e.target.value)}
               placeholder="e.g. 120"
               aria-invalid={!!errors.hours}
-              className={cx("field h-9 w-28 rounded-lg border bg-surface px-2.5 text-sm text-stone-900 outline-none focus:ring-2 focus:ring-brand-500", errors.hours ? "border-red-400" : "border-stone-200")}
+              className={cx("field h-9 w-28 rounded-lg border bg-surface px-2.5 text-sm text-stone-900 outline-none focus:ring-2 focus:ring-indigo-500", errors.hours ? "border-red-400" : "border-stone-200")}
             />
             <span className="text-stone-500">a month</span>
           </label>
@@ -252,5 +252,5 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
 
 /** `on`: sits on a filled (accent) button. */
 function Kbd({ on, children }) {
-  return <kbd className={cx("rounded px-1.5 py-0.5 font-mono text-[10px] font-medium max-sm:hidden", on ? "bg-white/14" : "bg-black/10 dark:bg-white/10")}>{children}</kbd>;
+  return <kbd className={cx("rounded px-1.5 py-0.5 tabular-nums text-[10px] font-medium max-sm:hidden", on ? "bg-white/14" : "bg-black/10 dark:bg-white/10")}>{children}</kbd>;
 }

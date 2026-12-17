@@ -9,9 +9,9 @@ export { cx };
 /* ---------- Buttons ---------- */
 
 const BTN_VARIANT = {
-  primary: "bg-brand-500 text-white shadow-glow hover:bg-brand-600 dark:bg-orange-600 dark:shadow-sm dark:hover:bg-orange-500",
+  primary: "bg-indigo-600 text-white shadow-sm hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400",
   secondary: "bg-surface text-stone-700 ring-1 ring-stone-200 shadow-sm hover:bg-stone-50 hover:ring-stone-300",
-  soft: "bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20",
+  soft: "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-400/10 dark:text-indigo-300 dark:hover:bg-indigo-400/20",
   ghost: "text-stone-500 hover:bg-stone-900/5 hover:text-stone-900",
   accent: "bg-indigo-600 text-white shadow-sm hover:bg-indigo-500",
   field: "border border-[var(--field-border)] bg-[var(--field-fill)] text-stone-800 hover:border-[var(--field-border-hover)]",
@@ -59,20 +59,22 @@ function HalfCircle({ strokeWidth = 2, ...props }) {
   );
 }
 
+// Status chips are quiet: a neutral fill, with the colour only in the dot (indigo in progress, amber blocked, teal done).
+const QUIET = "bg-stone-100 text-stone-700 ring-1 ring-inset ring-stone-900/5 dark:bg-white/5 dark:ring-white/10";
 export const STATUS_STYLE = {
-  "To do": { pill: "bg-stone-100 text-stone-600", dot: "bg-stone-400", icon: Circle, color: "text-zinc-400" },
-  "In progress": { pill: "bg-sky-50 text-sky-700", dot: "bg-sky-500", icon: HalfCircle, color: "text-sky-500" },
-  "In review": { pill: "bg-violet-50 text-violet-700", dot: "bg-violet-500", icon: Eye, color: "text-violet-500" },
-  Blocked: { pill: "bg-red-50 text-red-700", dot: "bg-red-500", icon: CircleAlert, color: "text-red-500" },
-  Completed: { pill: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500", icon: CircleCheck, color: "text-emerald-500" },
-  Active: { pill: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500", icon: CircleDot, color: "text-emerald-500" },
-  "On hold": { pill: "bg-amber-50 text-amber-700", dot: "bg-amber-500", icon: Circle, color: "text-amber-500" },
+  "To do": { pill: QUIET, dot: "bg-stone-400", icon: Circle, color: "text-stone-400" },
+  "In progress": { pill: QUIET, dot: "bg-indigo-500", icon: HalfCircle, color: "text-indigo-500" },
+  "In review": { pill: QUIET, dot: "bg-violet-500", icon: Eye, color: "text-violet-500" },
+  Blocked: { pill: QUIET, dot: "bg-amber-500", icon: CircleAlert, color: "text-amber-500" },
+  Completed: { pill: QUIET, dot: "bg-teal-500", icon: CircleCheck, color: "text-teal-500" },
+  Active: { pill: QUIET, dot: "bg-teal-500", icon: CircleDot, color: "text-teal-500" },
+  "On hold": { pill: QUIET, dot: "bg-stone-500", icon: Circle, color: "text-stone-500" },
 };
 
 export const PRIORITY_STYLE = {
   Low: "text-stone-400",
-  Medium: "text-amber-500",
-  High: "text-orange-600",
+  Medium: "text-sky-500",
+  High: "text-amber-500",
   Urgent: "text-red-600",
 };
 
@@ -96,15 +98,17 @@ export function PriorityLabel({ priority, compact }) {
 }
 
 /** Coloured pill that opens the shared dropdown — quick inline edits. */
-export function PillSelect({ value, options, onChange, styleFor, label, className, readOnly, readOnlyTitle }) {
+export function PillSelect({ value, options, onChange, styleFor, dotFor, label, className, readOnly, readOnlyTitle }) {
+  const dot = dotFor?.(value) && <span aria-hidden="true" className={cx("size-1.5 shrink-0 rounded-full", dotFor(value))} />;
   // Read-only: the same pill, without the menu (e.g. someone else's subtask).
   if (readOnly) {
     return (
       <span
         title={readOnlyTitle}
         onClick={(e) => e.stopPropagation()}
-        className={cx("inline-flex items-center rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap", styleFor?.(value) ?? "bg-stone-100 text-stone-700", className)}
+        className={cx("inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap", styleFor?.(value) ?? "bg-stone-100 text-stone-700", className)}
       >
+        {dot}
         {value}
       </span>
     );
@@ -119,12 +123,13 @@ export function PillSelect({ value, options, onChange, styleFor, label, classNam
       renderTrigger={({ open, current }) => (
         <span
           className={cx(
-            "inline-flex items-center gap-1 rounded-full py-1 pr-2 pl-3 text-xs font-bold whitespace-nowrap transition hover:brightness-95",
-            open && "ring-2 ring-brand-500/40",
+            "inline-flex items-center gap-1.5 rounded-md py-1 pr-1.5 pl-2 text-xs font-medium whitespace-nowrap transition hover:brightness-95",
+            open && "ring-2 ring-indigo-500/40",
             styleFor?.(value) ?? "bg-stone-100 text-stone-700",
             className,
           )}
         >
+          {dot}
           {current?.label ?? value}
           <ChevronDown className={cx("size-3 opacity-60 transition", open && "rotate-180")} strokeWidth={3} />
         </span>
@@ -182,9 +187,12 @@ export function AvatarStack({ members, max = 4, size = "sm", ringClass = "ring-s
 
 /* ---------- Layout bits ---------- */
 
-/** A section container with a hairline edge. Use one per section; never nest them. */
-export function Card({ className, ...props }) {
-  return <div className={cx("card-edge rounded-2xl bg-surface", className)} {...props} />;
+/**
+ * A section container: the glass card (gradient rim, brightest top-left). Use one per section; never nest them.
+ * `variant="hero"`: the violet glass for the one headline card on a page (e.g. Live now).
+ */
+export function Card({ variant = "data", className, ...props }) {
+  return <div className={cx(variant === "hero" ? "glass-hero" : "card-glass", "rounded-2xl", className)} {...props} />;
 }
 
 /* ---------- Decorated cards: icon chip + tinted background + watermark icon ---------- */
@@ -253,7 +261,7 @@ export function useInViewOnce(ref) {
 export function ProgressBar({ value, tone = "brand", className }) {
   const ref = useRef(null);
   const shown = useInViewOnce(ref);
-  const color = { brand: "bg-brand-500", green: "bg-emerald-500", red: "bg-red-500", white: "bg-surface" }[tone];
+  const color = { brand: "bg-indigo-500", green: "bg-emerald-500", red: "bg-red-500", white: "bg-surface" }[tone];
   return (
     <div ref={ref} className={cx("h-2 overflow-hidden rounded-full", tone === "white" ? "bg-white/25" : "bg-stone-100", className)}>
       <div className={cx("h-full rounded-full transition-all duration-700 ease-smooth", color)} style={{ width: `${shown ? Math.min(100, Math.max(0, value)) : 0}%` }} />
@@ -268,7 +276,7 @@ export function ProgressRing({ value, size = 44, stroke = 5, tone = "brand", chi
   const c = 2 * Math.PI * r;
   const pct = shown ? Math.min(100, Math.max(0, value)) : 0;
   const label = Math.min(100, Math.max(0, value));
-  const color = { brand: "stroke-brand-500", green: "stroke-emerald-500", red: "stroke-red-500" }[tone];
+  const color = { brand: "stroke-indigo-500", green: "stroke-emerald-500", red: "stroke-red-500" }[tone];
   return (
     <span ref={ref} className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
@@ -292,17 +300,13 @@ export function ProgressRing({ value, size = 44, stroke = 5, tone = "brand", chi
 /** For empty lists: everything is added from the header's + button. */
 export const ADD_HINT = "Use the + button at the top to add one.";
 
-export function EmptyState({ icon: Icon, title, text, action, className }) {
+/** The dashboard's empty state (kit Empty): a short title, an optional line and action. `icon` is accepted for old callers and not drawn. */
+export function EmptyState({ title, text, action, className }) {
   return (
-    <div className={cx("flex flex-col items-center px-6 py-12 text-center", className)}>
-      {Icon && (
-        <span className="mb-3 grid place-items-center text-stone-300">
-          <Icon className="size-6" />
-        </span>
-      )}
-      <p className="font-bold text-stone-900">{title}</p>
-      {text && <p className="mt-1 max-w-xs text-xs leading-relaxed text-stone-500">{text}</p>}
-      {action && <div className="mt-5">{action}</div>}
+    <div className={cx("flex flex-col items-center gap-1 px-6 py-12 text-center", className)}>
+      <p className="text-sm font-medium text-stone-900">{title}</p>
+      {text && <p className="max-w-xs text-xs leading-relaxed text-stone-500">{text}</p>}
+      {action && <div className="mt-3">{action}</div>}
     </div>
   );
 }
@@ -319,7 +323,7 @@ export function RequiredMark() {
 }
 
 export const inputClass =
-  "field h-10 w-full rounded-xl border-0 bg-stone-100 px-3.5 text-sm text-stone-800 outline-none transition placeholder:text-stone-400 hover:bg-stone-200/70 focus:bg-surface focus:ring-2 focus:ring-brand-500 disabled:text-stone-500";
+  "field h-10 w-full rounded-xl border-0 bg-stone-100 px-3.5 text-sm text-stone-800 outline-none transition placeholder:text-stone-400 hover:bg-stone-200/70 focus:bg-surface focus:ring-2 focus:ring-indigo-500 disabled:text-stone-500";
 
 /** A labelled form field. `required` adds a red star after the label. */
 export function Field({ label, hint, error, required, className, children }) {
@@ -461,7 +465,7 @@ export function Listbox({ value, options, onChange, label, renderTrigger, option
             setOpen(true);
           }
         }}
-        className={cx("min-w-0 rounded-full text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed", triggerClass)}
+        className={cx("min-w-0 rounded-full text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed", triggerClass)}
       >
         {renderTrigger({ open, current })}
       </button>
@@ -486,7 +490,7 @@ export function Listbox({ value, options, onChange, label, renderTrigger, option
                     setActive(0);
                   }}
                   placeholder="Search…"
-                  className="h-8 w-full rounded-xl bg-stone-50 pr-2 pl-8 text-xs outline-none placeholder:text-stone-400 focus:bg-surface focus:ring-2 focus:ring-brand-500"
+                  className="h-8 w-full rounded-xl bg-stone-50 pr-2 pl-8 text-xs outline-none placeholder:text-stone-400 focus:bg-surface focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             )}
@@ -506,7 +510,7 @@ export function Listbox({ value, options, onChange, label, renderTrigger, option
                     className={cx(
                       "flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-sm transition-colors",
                       i === active && !o.disabled && "bg-stone-100",
-                      selected && "font-semibold text-brand-700",
+                      selected && "font-semibold text-indigo-700 dark:text-indigo-300",
                       o.disabled && "cursor-default text-stone-300",
                       o.value === "" && !selected && "text-stone-400",
                     )}
@@ -518,7 +522,7 @@ export function Listbox({ value, options, onChange, label, renderTrigger, option
                     ) : (
                       <span className="min-w-0 flex-1 truncate">{o.label}</span>
                     )}
-                    <Check className={cx("size-4 shrink-0 text-brand-600", !selected && "invisible")} strokeWidth={2.75} />
+                    <Check className={cx("size-4 shrink-0 text-indigo-600 dark:text-indigo-400", !selected && "invisible")} strokeWidth={2.75} />
                   </li>
                 );
               })}
@@ -541,9 +545,9 @@ export function Select({ options, className, value, onChange, disabled, ...props
       onChange={(v) => onChange?.({ target: { value: v } })}
       triggerClass="block w-full !rounded-xl"
       renderTrigger={({ open, current }) => (
-        <span className={cx(inputClass, "flex items-center gap-2 pr-3", open && "bg-surface ring-2 !ring-brand-500", className)}>
+        <span className={cx(inputClass, "flex items-center gap-2 pr-3", open && "bg-surface ring-2 !ring-indigo-500", className)}>
           <span className={cx("min-w-0 flex-1 truncate", (!current || current.value === "") && "text-stone-400")}>{current?.label ?? "Select…"}</span>
-          <ChevronDown className={cx("size-4 shrink-0 text-stone-400 transition", open && "rotate-180 text-brand-500")} strokeWidth={2.5} />
+          <ChevronDown className={cx("size-4 shrink-0 text-stone-400 transition", open && "rotate-180 text-indigo-500")} strokeWidth={2.5} />
         </span>
       )}
     />
@@ -609,7 +613,7 @@ export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, child
 
 /** Small dropdown anchored to its trigger. `children` receives a close() fn. */
 /** `fit`: opens on whichever side has more room, never taller than it, and stays within the window. */
-export function Popover({ trigger, children, align = "right", side = "bottom", fit = false, className }) {
+export function Popover({ trigger, children, align = "right", side = "bottom", fit = false, className, wrapClassName }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
@@ -662,7 +666,7 @@ export function Popover({ trigger, children, align = "right", side = "bottom", f
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={cx("relative", wrapClassName)}>
       {trigger({ open, toggle: () => setOpen((o) => !o) })}
       {open &&
         pos &&

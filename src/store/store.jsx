@@ -1,13 +1,22 @@
 import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import AuthPage from "../components/AuthPage";
+import { clearInvite, pendingInvite } from "../lib/invite";
 import { navigate } from "../lib/router";
 import { openedFromRecoveryLink, supabase, supabaseConfigured } from "../lib/supabase";
-import { loadAll, myClientAccess, pushChanges, subscribeAll, saveEntryNote } from "./db";
+import { acceptInvite, createOrg, loadAll, myClientAccess, myOrgs, pushChanges, subscribeAll, saveEntryNote, switchOrg } from "./db";
 import * as offline from "../desktop/offline"; // desktop app only: everything from it is behind offline.isDesktop
 import { flushSnapshots, waitingEntryIds } from "../lib/snapshotStore";
 
 // Client accounts get their own view-only app, loaded only for them.
 const ClientPortal = lazy(() => import("../components/client/ClientPortal"));
+// Signed in but in no organization yet: create one or accept an invite.
+const OrgSetup = lazy(() => import("../components/OrgSetup"));
+
+/** After changing org: start over on the dashboard with the new org's data. */
+function restartOnDashboard() {
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/dashboard`);
+  window.location.reload();
+}
 import { formatHours, formatTime } from "../lib/time";
 import { BILLING, billingOf, buildIndex, isArchived, descendants, dueProblem, entrySeconds, hasAssignee, uid } from "./model";
 import {
@@ -250,8 +259,10 @@ const EMPTY = { members: [], items: [], entries: [], activity: [], audit: [], ho
  */
 export function StoreProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, EMPTY);
-  const [status, setStatus] = useState(supabaseConfigured ? "loading" : "unconfigured"); // loading | signedOut | noMember | client | ready | error | unconfigured
+  const [status, setStatus] = useState(supabaseConfigured ? "loading" : "unconfigured"); // loading | signedOut | noOrg | client | ready | error | unconfigured
   const [problem, setProblem] = useState("");
+  const [orgs, setOrgs] = useState([]); // the orgs you belong to (for the switcher)
+  const [notice, setNotice] = useState(null); // { text, tone } to show once the app is up (invite accepted or refused)
   const [clientAccess, setClientAccess] = useState(null); // signed in as a client (view-only): { clientId, email }
   const [recovering, setRecovering] = useState(openedFromRecoveryLink); // signed in from a reset link, new password not set yet
   const latest = useRef(state);
@@ -276,7 +287,19 @@ export function StoreProvider({ children }) {
       return;
     }
     try {
-      const data = await loadAll();
+      // Opened an invite link: join that org (and switch to it) before loading.
+      const token = pendingInvite();
+      if (token) {
+        clearInvite();
+        try {
+          await acceptInvite(token);
+          setNotice({ text: "You've joined the organization", tone: "ok" });
+        } catch (err) {
+          setNotice({ text: `Couldn't join: ${err.message ?? err}`, tone: "error" });
+        }
+      }
+      const [data, orgList] = await Promise.all([loadAll(), myOrgs().catch(() => [])]);
+      setOrgs(orgList);
       if (pending.current > 0 || (offline.isDesktop && offline.hasPending())) {
         reloadWanted.current = true; // a write started meanwhile; this data may be stale
         return;
@@ -293,11 +316,12 @@ export function StoreProvider({ children }) {
           setClientAccess(access);
           return setStatus("client");
         }
-        return setStatus("noMember");
+        return setStatus("noOrg");
       }
       dispatch({ type: "hydrate", state: data });
       dispatch({ type: "signedIn", memberId: member.id });
       if (offline.isDesktop) {
+        offline.setMember(member.id);
         offline.markNetwork(true);
         offline.cacheLocal(authId.current, data, member.id); // so the app can open offline
       }
@@ -314,6 +338,7 @@ export function StoreProvider({ children }) {
       if (offline.isDesktop && offline.isNetworkError(err)) {
         const cached = await offline.loadCache(authId.current);
         if (cached) {
+          offline.setMember(cached.memberId);
           offline.markNetwork(false);
           dispatch({ type: "hydrate", state: cached.data });
           dispatch({ type: "signedIn", memberId: cached.memberId });
@@ -362,6 +387,13 @@ export function StoreProvider({ children }) {
     });
     return () => data.subscription.unsubscribe();
   }, [reload]);
+
+  // Say how an invite went once the app (and its toasts) are up.
+  useEffect(() => {
+    if (status !== "ready" || !notice) return;
+    window.dispatchEvent(new CustomEvent("store:notice", { detail: notice }));
+    setNotice(null);
+  }, [status, notice]);
 
   // While signed out, app pages typed into the address (e.g. #/screenshots) are cleared too.
   useEffect(() => {
@@ -453,6 +485,14 @@ export function StoreProvider({ children }) {
     // Ids and timestamps are made here so the reducer stays pure.
     // Writes go out one at a time so they reach the database in the order they happened.
     let queue = Promise.resolve();
+    // Desktop: offline changes can only be saved while their organization is the current one.
+    const savedBeforeLeaving = async () => {
+      if (!offline.isDesktop) return;
+      if (navigator.onLine && offline.hasPending()) await offline.drain(authId.current).catch(() => {});
+      if (!offline.hasPending()) return;
+      const message = "Some offline changes aren't saved yet. Connect to the internet, wait for them to sync, then try again.";
+      throw new Error(message);
+    };
     const send = (action) => {
       const prev = latest.current;
       const next = reducer(prev, { at: Date.now(), logId: uid("a"), ...action });
@@ -523,6 +563,28 @@ export function StoreProvider({ children }) {
         return member.id;
       },
       updateMember: (id, changes) => send({ type: "updateMember", id, changes }),
+      // Changing org clocks you out first (your timer belongs to this org), then starts over with the other org's data.
+      async switchOrg(orgId) {
+        send({ type: "stopTimer" });
+        await queue.catch(() => {});
+        await savedBeforeLeaving();
+        await switchOrg(orgId);
+        restartOnDashboard();
+      },
+      async createOrg(name) {
+        send({ type: "stopTimer" });
+        await queue.catch(() => {});
+        await savedBeforeLeaving();
+        await createOrg(name);
+        restartOnDashboard();
+      },
+      async joinOrg(token) {
+        send({ type: "stopTimer" });
+        await queue.catch(() => {});
+        await savedBeforeLeaving();
+        await acceptInvite(token);
+        restartOnDashboard();
+      },
       // Signing out clocks you out first, and waits until that is saved (afterwards the database would refuse it).
       async signOut() {
         send({ type: "stopTimer" });
@@ -551,9 +613,10 @@ export function StoreProvider({ children }) {
   const teamEntries = useMemo(() => state.entries.filter((e) => canSeeEntry(me, e)), [state.entries, me]);
   const activity = useMemo(() => state.activity.filter((a) => canSeeActivity(me, a)), [state.activity, me]);
 
+  const org = orgs.find((o) => o.current) ?? null;
   const value = useMemo(
-    () => ({ state, items, index, allIndex, actions, memberById, me, entries, teamEntries, activity, audit }),
-    [state, items, index, allIndex, actions, memberById, me, entries, teamEntries, activity, audit],
+    () => ({ state, items, index, allIndex, actions, memberById, me, entries, teamEntries, activity, audit, orgs, org, reloadOrgs: () => myOrgs().then(setOrgs) }),
+    [state, items, index, allIndex, actions, memberById, me, entries, teamEntries, activity, audit, orgs, org],
   );
 
   if (recovering && status !== "signedOut" && status !== "unconfigured") return <AuthPage mode="recovery" onRecovered={() => setRecovering(false)} />;
@@ -562,6 +625,12 @@ export function StoreProvider({ children }) {
     return (
       <Suspense fallback={<LoadingSkeleton />}>
         <ClientPortal access={clientAccess} />
+      </Suspense>
+    );
+  if (status === "noOrg")
+    return (
+      <Suspense fallback={<LoadingSkeleton />}>
+        <OrgSetup notice={notice} onDone={restartOnDashboard} />
       </Suspense>
     );
   if (status !== "ready" || !me) return <StoreStatus status={status} problem={problem} onRetry={reload} />;
@@ -579,7 +648,6 @@ const STATUS_TEXT = {
   loading: ["Loading your workspace…", ""],
   unconfigured: ["Supabase isn't set up", "Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local, then restart the dev server."],
   signedOut: ["You're not signed in", "Sign in to see your work."],
-  noMember: ["No team member linked to this account", "Your account has no team member profile yet. Try again in a moment, or ask the admin."],
   error: ["Couldn't load your workspace", ""],
 };
 
@@ -610,9 +678,9 @@ function StoreStatus({ status, problem, onRetry }) {
       <div className="max-w-sm">
         <h1 className="text-lg font-extrabold text-stone-900">{title}</h1>
         {(text || problem) && <p className="mt-1.5 text-sm text-stone-500">{status === "error" ? problem : text}</p>}
-        {(status === "error" || status === "noMember") && (
+        {status === "error" && (
           <div className="mt-4 flex justify-center gap-2">
-          <button type="button" onClick={onRetry} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 dark:bg-orange-600 dark:hover:bg-orange-500">
+          <button type="button" onClick={onRetry} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-orange-500">
             Try again
           </button>
           <button type="button" onClick={() => supabase.auth.signOut({ scope: "local" })} className="rounded-xl px-4 py-2 text-sm font-bold text-stone-600 hover:bg-stone-100">

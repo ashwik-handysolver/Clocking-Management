@@ -14,7 +14,7 @@ import AddMenu from "./AddMenu";
 import NotificationBell from "./NotificationBell";
 import { desktopNotificationsOn, desktopPermission, sendTestNotification, setDesktopNotifications } from "../Notifications";
 
-const PAGE_TITLE = { my: "My work", dashboard: "Dashboard", account: "My account", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive" };
+const PAGE_TITLE = { my: "My work", dashboard: "Dashboard", account: "My account", org: "Organization", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive" };
 
 /** The one live timer: what you're clocked in on, for how long, and Stop. Dark in both themes. */
 function TimerPill() {
@@ -30,7 +30,7 @@ function TimerPill() {
       key={running.id}
       role="status"
       aria-label={`Clocked in on ${sub?.name}`}
-      className="flex shrink-0 animate-clock-in items-center gap-2 rounded-full border border-[var(--line)] bg-zinc-900/90 px-3 py-1.5 font-mono text-xs text-white tabular-nums motion-reduce:animate-none dark:bg-zinc-800/90"
+      className="flex shrink-0 animate-clock-in items-center gap-2 rounded-full border border-[var(--line)] bg-zinc-900/90 px-3 py-1.5 tabular-nums text-xs text-white motion-reduce:animate-none dark:bg-zinc-800/90"
     >
       <button type="button" onClick={() => openItem(running.subtaskId)} title={`Open “${sub?.name}”`} className="flex min-w-0 items-center gap-2 rounded-full">
         <span className="relative flex size-2 shrink-0">
@@ -70,7 +70,7 @@ function PageName({ selectedId, page }) {
   const title = PAGE_TITLE[page] ?? "Clients & Projects";
   if (selectedId)
     return (
-      <button type="button" onClick={() => navigate(page)} className="block max-w-full truncate text-base font-extrabold tracking-tight text-stone-900 hover:text-brand-700">
+      <button type="button" onClick={() => navigate(page)} className="block max-w-full truncate text-base font-extrabold tracking-tight text-stone-900 hover:text-indigo-700 dark:hover:text-indigo-300">
         {title}
       </button>
     );
@@ -154,6 +154,7 @@ function ProfileMenu() {
     <Popover
       align="right"
       className="w-72 !p-0 overflow-hidden"
+      wrapClassName="shrink-0"
       trigger={({ toggle, open }) => (
         <button
           type="button"
@@ -167,7 +168,7 @@ function ProfileMenu() {
           )}
           title={me.name}
         >
-          <span className="relative">
+          <span className="relative shrink-0">
             <Avatar member={me} />
             <span className={cx("absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-surface", clocking ? "bg-emerald-500" : "bg-stone-300")} />
           </span>
@@ -211,7 +212,7 @@ function ProfileMenu() {
                   {notify === "on" ? <BellRing className="size-4 text-brand-500" /> : <Bell className="size-4 text-stone-400" />}
                   <span className="flex-1">Push notifications</span>
                   {/* switch */}
-                  <span className={cx("relative h-5 w-9 shrink-0 rounded-full transition-colors", notify === "on" ? "bg-brand-500 dark:bg-orange-600" : "bg-stone-300")}>
+                  <span className={cx("relative h-5 w-9 shrink-0 rounded-full transition-colors", notify === "on" ? "bg-indigo-600 dark:bg-indigo-500" : "bg-stone-300")}>
                     <span className={cx("absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform", notify === "on" && "translate-x-4")} />
                   </span>
                 </button>

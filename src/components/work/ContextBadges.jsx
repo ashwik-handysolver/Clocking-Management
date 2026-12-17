@@ -1,5 +1,6 @@
 import { ancestry } from "../../store/model";
 import { useStore } from "../../store/store";
+import { ProjectDot, useProjectColorMap } from "../kit";
 import { cx } from "../ui";
 
 /**
@@ -16,39 +17,40 @@ export function contextOf(index, id) {
   return Object.fromEntries(above.map((x) => [x.type, x]));
 }
 
-// The colours (badge-…) are in index.css. Spans only: badges sit inside buttons too.
-const BADGE = "min-w-8 max-w-[140px] truncate rounded px-2 py-0.5 text-xs leading-4";
-
 /**
- * Where a piece of work belongs: client (orange), project (blue) and task (grey). Always one line;
- * long names shorten, with the full name on hover.
- * @param {WorkContext & { className?: string }} props
+ * Where a piece of work belongs, as one muted line: Client · ● Project · Task (the dot in the project's
+ * colour). Only the last part shortens; every part has its full name on hover. Spans only: it sits inside buttons too.
+ * @param {WorkContext & { color?: string, className?: string }} props
  */
-export default function ContextBadges({ client, project, task, className }) {
-  if (!client && !project && !task) return null;
+export default function ContextBadges({ client, project, task, color, className }) {
+  const parts = [
+    client && { key: "client", name: client.name },
+    project && { key: "project", name: project.name, dot: color },
+    task && { key: "task", name: task.name },
+  ].filter(Boolean);
+  if (!parts.length) return null;
   return (
-    <span className={cx("flex min-w-0 items-center gap-1 overflow-hidden", className)}>
-      {client && (
-        <span title={client.name} className={cx(BADGE, "badge-client shrink-0 font-medium")}>
-          {client.name}
+    <span className={cx("flex min-w-0 items-center gap-1.5 overflow-hidden text-xs text-stone-500", className)}>
+      {parts.map((p, i) => (
+        <span key={p.key} title={p.name} className={cx("flex items-center gap-1.5", i === parts.length - 1 ? "min-w-0" : "shrink-0")}>
+          {i > 0 && (
+            <span aria-hidden="true" className="text-stone-300">
+              ·
+            </span>
+          )}
+          {p.dot && <ProjectDot color={p.dot} />}
+          <span className={cx(i === parts.length - 1 ? "truncate" : "max-w-[160px] truncate")}>{p.name}</span>
         </span>
-      )}
-      {project && (
-        <span title={project.name} className={cx(BADGE, "badge-project font-normal")}>
-          {project.name}
-        </span>
-      )}
-      {task && (
-        <span title={task.name} className={cx(BADGE, "badge-task font-normal")}>
-          {task.name}
-        </span>
-      )}
+      ))}
     </span>
   );
 }
 
-/** ContextBadges for an item already in the store. */
-export function ItemContext({ id, className }) {
+/** ContextBadges for an item already in the store. `hide`: parts to leave out (e.g. "client" where the page names it). */
+export function ItemContext({ id, hide = [], className }) {
   const { allIndex } = useStore(); // archived places still name old time
-  return <ContextBadges {...contextOf(allIndex, id)} className={className} />;
+  const colors = useProjectColorMap();
+  const ctx = contextOf(allIndex, id);
+  for (const k of hide) delete ctx[k];
+  return <ContextBadges {...ctx} color={ctx.project && colors.colorOf(ctx.project.id)} className={className} />;
 }

@@ -1,6 +1,5 @@
-import { ChevronDown } from "lucide-react";
 import { BILLING, BILLING_LABEL, STATUSES, assigneesOf, isDone, isOverdue } from "../../../store/model";
-import { Listbox, cx } from "../../ui";
+import { FilterPill } from "../../kit";
 
 /**
  * What narrows the task column.
@@ -34,38 +33,14 @@ export function taskPasses(index, task, f, meId, today) {
   });
 }
 
-/** The three small dropdowns above the tasks. */
+/** The three filters in the projects card head: "Billing: All", "Assignee: Anyone", "Status: Any". */
 export function TaskFilterBar({ filters, onChange, members }) {
   const set = (key) => (value) => onChange({ ...filters, [key]: value });
   return (
-    <div className="flex gap-1.5">
-      <FilterSelect label="Billing" value={filters.billing} onChange={set("billing")} options={[{ value: "all", label: "Billing" }, ...BILLING.map((b) => ({ value: b, label: BILLING_LABEL[b] }))]} />
-      <FilterSelect label="Assignee" value={filters.assignee} onChange={set("assignee")} options={[{ value: "all", label: "Anyone" }, { value: "me", label: "Me" }, ...members.map((m) => ({ value: m.id, label: m.name }))]} />
-      <FilterSelect label="Status" value={filters.status} onChange={set("status")} options={[{ value: "all", label: "Status" }, { value: "open", label: "Open" }, { value: "overdue", label: "Overdue" }, ...STATUSES]} />
-    </div>
-  );
-}
-
-function FilterSelect({ label, value, onChange, options }) {
-  return (
-    <Listbox
-      label={label}
-      value={value}
-      options={options}
-      onChange={onChange}
-      triggerClass="flex-1 basis-0"
-      renderTrigger={({ open, current }) => (
-        <span
-          className={cx(
-            "flex h-7 w-full items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
-            value !== "all" ? "bg-brand-100 text-brand-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200/70",
-            open && "ring-2 ring-brand-500/40",
-          )}
-        >
-          <span className="min-w-0 flex-1 truncate">{current?.label}</span>
-          <ChevronDown className="size-3 shrink-0 opacity-60" />
-        </span>
-      )}
-    />
+    <>
+      <FilterPill label="Billing" value={filters.billing} onChange={set("billing")} options={[{ value: "all", label: "All" }, ...BILLING.map((b) => ({ value: b, label: BILLING_LABEL[b] }))]} />
+      <FilterPill label="Assignee" value={filters.assignee} onChange={set("assignee")} options={[{ value: "all", label: "Anyone" }, { value: "me", label: "Me" }, ...members.map((m) => ({ value: m.id, label: m.name }))]} />
+      <FilterPill label="Status" value={filters.status} onChange={set("status")} options={[{ value: "all", label: "Any" }, { value: "open", label: "Open" }, { value: "overdue", label: "Overdue" }, ...STATUSES]} />
+    </>
   );
 }

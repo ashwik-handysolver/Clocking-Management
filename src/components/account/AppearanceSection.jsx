@@ -1,12 +1,13 @@
 import { useTheme } from "../../hooks/useTheme";
 import { Segmented } from "../admin/AdminPage";
-import { Row } from "./parts";
+import { Row, SettingsCard } from "./parts";
 
 /** Remembered in this browser. */
 export default function AppearanceSection() {
   const { dark, toggle } = useTheme();
   return (
-    <Row label="Theme">
+    <SettingsCard title="Appearance">
+      <Row label="Theme">
       <Segmented
         size="sm"
         label="Theme"
@@ -17,6 +18,7 @@ export default function AppearanceSection() {
           ["dark", "Dark"],
         ]}
       />
-    </Row>
+      </Row>
+    </SettingsCard>
   );
 }

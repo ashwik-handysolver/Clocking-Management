@@ -39,7 +39,7 @@ function Toasts({ toasts, dismiss }) {
         t.tone === "notify" ? (
           // Notification toast: title, detail, an action and a close button.
           <div key={t.id} className="pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 palette-fixed rounded-2xl bg-stone-900 p-3.5 text-white shadow-float ring-1 ring-white/10">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-500 dark:bg-orange-600">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-600 dark:bg-indigo-500">
               <Bell className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
@@ -98,8 +98,14 @@ export function DialogsProvider({ children }) {
   // A change the database refused (or couldn't reach): say so, since the screen reverts to what's saved.
   useEffect(() => {
     const onFail = (e) => toast(`Couldn't save that change${e.detail ? `: ${e.detail}` : ""}. Showing what's saved.`, "error");
+    // Something the store wants to say once the app is up, e.g. "Joined Acme".
+    const onNotice = (e) => toast(e.detail.text, e.detail.tone);
     window.addEventListener("store:save-failed", onFail);
-    return () => window.removeEventListener("store:save-failed", onFail);
+    window.addEventListener("store:notice", onNotice);
+    return () => {
+      window.removeEventListener("store:save-failed", onFail);
+      window.removeEventListener("store:notice", onNotice);
+    };
   }, [toast]);
 
   const api = useMemo(

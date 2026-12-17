@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Archive, CalendarRange, Camera, CircleUserRound, FileBarChart, FolderKanban, LayoutDashboard, ListTodo, Pin, PinOff, Users, X,
+  Archive, Building2, CalendarRange, Camera, CircleUserRound, FileBarChart, FolderKanban, LayoutDashboard, ListTodo, Pin, PinOff, Users, X,
 } from "lucide-react";
 import { ADMIN_PAGES, useRoute } from "../../lib/router";
 import { isAdmin } from "../../store/permissions";
@@ -14,6 +14,7 @@ const NAV = [
   { icon: FolderKanban, label: "Clients & Projects", page: "work" },
   { icon: Camera, label: "Screenshots", page: "screenshots" },
   { icon: CircleUserRound, label: "My account", page: "account" },
+  { icon: Building2, label: "Organization", page: "org" },
 ];
 
 // Shown only to the admin, under their own heading.
@@ -37,14 +38,9 @@ const fade = (expanded) =>
 function Logo({ labelClass }) {
   return (
     <div className="flex items-center gap-3">
-      {/* The HandySolver "hs" mark (same file as the favicon) */}
-      <img src="/favicon.svg" alt="HandySolver" className="size-10 shrink-0 rounded-[8px] dark:ring-1 dark:ring-white/15" />
-      <span className={cx("leading-tight whitespace-nowrap", labelClass)}>
-        <span className="block text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-zinc-100">
-          Clock<span className="text-accent">work</span>
-        </span>
-        <span className="block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">by HandySolver</span>
-      </span>
+      {/* The Clockwork mark; the name beside it fades out when the sidebar collapses */}
+      <img src="/clockwork-icon.svg" alt="" className="size-10 shrink-0" />
+      <span className={cx("text-[17px] font-bold tracking-tight whitespace-nowrap text-stone-900", labelClass)}>Clockwork</span>
     </div>
   );
 }
@@ -93,7 +89,7 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
   const expanded = pinnedOpen || hovered;
   const route = useRoute();
   const { me, actions } = useStore();
-  const currentPage = ["work", "dashboard", "account", ...ADMIN_PAGES].includes(route.page) ? route.page : "my";
+  const currentPage = ["work", "dashboard", "account", "org", ...ADMIN_PAGES].includes(route.page) ? route.page : "my";
 
   // The page reads this attribute in CSS (.app-content) to make room — same frame as our width change.
   useLayoutEffect(() => {

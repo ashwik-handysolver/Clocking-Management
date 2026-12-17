@@ -99,22 +99,34 @@ export const OTHER = { id: "other", name: "Other", color: "var(--color-stone-300
  * Returns { projectOf(subtaskId), colorOf(projectId), named: [{ id, name, color }] }.
  */
 export function useProjectColors(entries, index) {
-  return useMemo(() => {
-    const cache = new Map();
-    const projectOf = (subtaskId) => {
-      if (!cache.has(subtaskId)) cache.set(subtaskId, ancestry(index, subtaskId).find((x) => x.type === "project") ?? null);
-      return cache.get(subtaskId);
-    };
-    const totals = new Map();
-    for (const e of entries) {
-      const p = projectOf(e.subtaskId);
-      if (p) totals.set(p.id, (totals.get(p.id) ?? 0) + ((e.end ?? e.start) - e.start));
-    }
-    const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, SERIES.length);
-    const named = top.map(([id], i) => ({ id, name: index.get(id)?.name ?? "Project", color: SERIES[i] }));
-    const colors = new Map(named.map((n) => [n.id, n.color]));
-    return { projectOf, named, colorOf: (id) => colors.get(id) ?? OTHER.color, keyOf: (id) => (colors.has(id) ? id : OTHER.id) };
-  }, [entries, index]);
+  return useMemo(() => projectColors(entries, index), [entries, index]);
+}
+
+// One answer per (entries, index) pair, so a colour dot on every row doesn't redo the sums.
+const colorCache = new WeakMap();
+
+function projectColors(entries, index) {
+  const byIndex = colorCache.get(entries) ?? new WeakMap();
+  colorCache.set(entries, byIndex);
+  if (!byIndex.has(index)) byIndex.set(index, buildProjectColors(entries, index));
+  return byIndex.get(index);
+}
+
+function buildProjectColors(entries, index) {
+  const cache = new Map();
+  const projectOf = (subtaskId) => {
+    if (!cache.has(subtaskId)) cache.set(subtaskId, ancestry(index, subtaskId).find((x) => x.type === "project") ?? null);
+    return cache.get(subtaskId);
+  };
+  const totals = new Map();
+  for (const e of entries) {
+    const p = projectOf(e.subtaskId);
+    if (p) totals.set(p.id, (totals.get(p.id) ?? 0) + ((e.end ?? e.start) - e.start));
+  }
+  const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, SERIES.length);
+  const named = top.map(([id], i) => ({ id, name: index.get(id)?.name ?? "Project", color: SERIES[i] }));
+  const colors = new Map(named.map((n) => [n.id, n.color]));
+  return { projectOf, named, colorOf: (id) => colors.get(id) ?? OTHER.color, keyOf: (id) => (colors.has(id) ? id : OTHER.id) };
 }
 
 /** Seconds per colour key ({ [projectId | "other"]: seconds }) for the clockings inside [from, to). */

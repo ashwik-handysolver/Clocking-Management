@@ -78,7 +78,7 @@ export function WorkPage({ client, index, entries, team, projectId }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search tasks…"
-            className="h-10 w-full rounded-2xl bg-stone-100 pr-3 pl-10 text-sm outline-none placeholder:text-stone-400 focus:bg-surface focus:ring-2 focus:ring-brand-500"
+            className="h-10 w-full rounded-2xl bg-stone-100 pr-3 pl-10 text-sm outline-none placeholder:text-stone-400 focus:bg-surface focus:ring-2 focus:ring-indigo-500"
           />
         </div>
       </Card>

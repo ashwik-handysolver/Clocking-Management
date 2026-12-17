@@ -83,12 +83,12 @@ export default function Lightbox({ shots, index, onIndex, onClose, urls, needUrl
         <Avatar member={member} size="sm" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-white">{subtask?.name ?? "Deleted subtask"}</p>
-          <p className="truncate font-mono text-xs text-white/70 tabular-nums">
+          <p className="truncate tabular-nums text-xs text-white/70">
             {member?.name ?? "Someone"} · {formatDate(shot.takenAt, { weekday: "short", day: "numeric", month: "short" })} {formatTime(shot.takenAt)}
           </p>
         </div>
         {subtask && <ItemContext id={subtask.id} className="hidden md:flex" />}
-        <span className="font-mono text-xs text-white/70 tabular-nums">
+        <span className="tabular-nums text-xs text-white/70">
           {index + 1}/{shots.length}
         </span>
         <button type="button" onClick={() => setZoom((v) => !v)} aria-label={zoom ? "Fit to screen" : "Actual size"} title={zoom ? "Fit to screen (Z)" : "Actual size (Z)"} aria-pressed={zoom} className={ICON}>
@@ -139,7 +139,7 @@ export default function Lightbox({ shots, index, onIndex, onClose, urls, needUrl
               onClick={() => go(i)}
               aria-label={`Screenshot at ${formatTime(s.takenAt)}`}
               aria-current={i === index}
-              className={cx("w-20 shrink-0 overflow-hidden rounded-md border-2 transition", i === index ? "border-accent" : "border-transparent opacity-60 hover:opacity-100")}
+              className={cx("w-20 shrink-0 overflow-hidden rounded-md border-2 transition", i === index ? "border-indigo-500" : "border-transparent opacity-60 hover:opacity-100")}
             >
               <Thumb url={urls.get(s.path)} />
             </button>

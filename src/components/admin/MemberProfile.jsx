@@ -16,8 +16,10 @@ import DateRangePicker from "../DateRangePicker";
 import { Legend, StackedBars } from "../charts";
 import { useDialogs } from "../dialogs";
 import { CountUp, DoneName, useReveal } from "../motion";
-import { Avatar, Button, Card, EmptyState, IconChip, Popover, Select, StatusIcon, cx, inputClass } from "../ui";
+import { Avatar, Button, Card, EmptyState, Popover, Select, StatusIcon, cx, inputClass } from "../ui";
 import { StatStrip, StatTile } from "../work/DashboardParts";
+import { OTHER, byProject } from "../work/admin/data";
+import { CardHead, Empty, LiveDot, Panel, Pill, Legend as ProjectLegend, StackedBarChart, useProjectColorMap } from "../kit";
 import { loadSameScreenCounts } from "../../lib/sameScreen";
 import { AdminPage, Segmented } from "./AdminPage";
 import { EditMember, sortedTeam, useMemberActions } from "./TeamPage";
@@ -61,15 +63,12 @@ function secondsBetween(entries, from, to, now) {
   return total;
 }
 
-function SectionTitle({ icon, title, children }) {
+/** A card's title row, as on the dashboard (kit CardHead). */
+function SectionTitle({ title, sub, children }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-heading">
-        <IconChip icon={icon} tone="brand" size="sm" />
-        {title}
-      </h2>
+    <CardHead title={title} sub={sub}>
       {children}
-    </div>
+    </CardHead>
   );
 }
 
@@ -202,7 +201,7 @@ export default function MemberProfile({ memberId }) {
                 className="!h-9 w-48"
                 aria-label="Switch person"
               />
-              <span className="hidden shrink-0 font-mono text-xs whitespace-nowrap text-stone-500 tabular-nums sm:inline">
+              <span className="hidden shrink-0 tabular-nums text-xs whitespace-nowrap text-stone-500 sm:inline">
                 {at + 1} of {team.length}
               </span>
               <Button size="sm" variant="ghost" iconOnly icon={ChevronRight} disabled={!next} onClick={() => next && navigate("team", next.id)} aria-label={next ? `Next: ${next.name}` : "Next"} title={next?.name} />
@@ -214,7 +213,7 @@ export default function MemberProfile({ memberId }) {
         <Card className="flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
           <span className="relative shrink-0">
             <Avatar member={member} size="lg" />
-            {live && <span title="Clocked in" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-surface" />}
+            {live && <LiveDot className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-surface" />}
           </span>
           <div className="min-w-0 flex-1 basis-72">
             <h1 className="flex flex-wrap items-center gap-2 text-base font-semibold tracking-tight text-stone-900">
@@ -252,7 +251,7 @@ export default function MemberProfile({ memberId }) {
                 </span>
               )}
               <span className="flex items-center gap-1.5">
-                <span className={cx("size-2 rounded-full", live ? "animate-pulse-dot bg-emerald-500" : "bg-stone-300")} />
+                {live ? <LiveDot /> : <span className="size-2 rounded-full bg-stone-300" />}
                 {live
                   ? `Clocked in now on ${index.get(live.subtaskId)?.name ?? "a subtask"}`
                   : lastWorked
@@ -403,7 +402,7 @@ export default function MemberProfile({ memberId }) {
                       <button type="button" onClick={() => sub && openItem(sub.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold text-stone-900">{sub?.name ?? "Deleted subtask"}</span>
-                          <span className="block truncate font-mono text-xs text-stone-500 tabular-nums">
+                          <span className="block truncate tabular-nums text-xs text-stone-500">
                             {formatDate(e.start)} · {formatTime(e.start)}–{e.end ? formatTime(e.end) : "now"}
                             {e.source === "manual" && (
                               <>
@@ -413,7 +412,7 @@ export default function MemberProfile({ memberId }) {
                             )}
                           </span>
                         </span>
-                        <span className="shrink-0 font-mono text-xs font-bold text-stone-900 tabular-nums">
+                        <span className="shrink-0 tabular-nums text-xs font-bold text-stone-900">
                           {e.end == null && <span className="mr-1.5 inline-block size-2 animate-pulse-dot rounded-full bg-emerald-500" />}
                           {formatHours(entrySeconds(e, now))}
                         </span>
@@ -479,13 +478,13 @@ function ShotsPreview({ member }) {
                 type="button"
                 disabled={!s}
                 onClick={() => s && navigate("screenshots", null, { member: member.id, date: toDateKey(s.takenAt) })}
-                className="relative block w-full overflow-hidden rounded-lg border border-[var(--line)] bg-stone-100 text-left shadow-sm transition-all hover:border-accent/50 hover:shadow-md"
+                className="relative block w-full overflow-hidden rounded-lg border border-[var(--line)] bg-stone-100 text-left shadow-sm transition-all hover:border-indigo-500/50 hover:shadow-md"
               >
                 <span className={cx("relative block aspect-video bg-stone-200/70", !s && "animate-skeleton")}>
                   {s && urls.get(s.path) && <img src={urls.get(s.path)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
                 </span>
                 {s && (
-                  <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white tabular-nums">
+                  <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 tabular-nums text-[10px] text-white">
                     {formatDate(s.takenAt)} · {formatTime(s.takenAt)}
                   </span>
                 )}
@@ -503,24 +502,19 @@ function CompareCard({ name, mine, team }) {
   const diff = mine - team;
   const flat = Math.abs(diff) < 60; // within a minute
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-3 bg-surface p-4">
+    <div className="card-glass flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl p-5 max-sm:p-4">
       <div>
         <p className="text-xs text-stone-500">{name} · per day</p>
-        <p className="mt-1.5 font-mono text-xl font-bold tracking-tight text-stone-900 tabular-nums">
+        <p className="mt-1 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">
           <CountUp text={formatHours(mine)} />
         </p>
       </div>
-      <span
-        className={cx(
-          "rounded-md border px-2 py-0.5 font-mono text-xs font-medium tabular-nums",
-          flat ? "border-stone-200 bg-stone-100 text-stone-600" : diff > 0 ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-700" : "border-amber-400/20 bg-amber-400/10 text-amber-800",
-        )}
-      >
+      <Pill tone={flat ? "none" : diff > 0 ? "good" : "warn"} className="tabular-nums">
         {flat ? "=" : `${diff > 0 ? "+" : "−"}${formatHours(Math.abs(diff))}`}
-      </span>
+      </Pill>
       <div>
         <p className="text-xs text-stone-500">Team · per day</p>
-        <p className="mt-1.5 font-mono text-xl font-bold tracking-tight text-stone-500 tabular-nums">
+        <p className="mt-1 text-2xl font-semibold tracking-tight text-stone-500 tabular-nums">
           <CountUp text={formatHours(team)} />
         </p>
       </div>
@@ -555,11 +549,25 @@ function HoursChart({ entries, onPick }) {
     const end = addMonths(m, 1);
     months.push({ start: m, end, secs: secondsBetween(entries, m, end, now) });
   }
-  const top = Math.max(...months.map((m) => m.secs), 3600) * 1.15; // headroom for the labels
+  const colors = useProjectColorMap();
+  const buckets = months.map((m) => {
+    const parts = byProject(entries, m.start, m.end, now, colors);
+    return {
+      from: m.start,
+      end: m.end,
+      label: formatDate(m.start, { month: "short", ...(months.length > 1 && new Date(m.start).getMonth() === 0 && { year: "numeric" }) }),
+      long: formatDate(m.start, { month: "long", year: "numeric" }),
+      current: m.start === thisMonth,
+      parts,
+      total: m.secs,
+    };
+  });
+  const keys = [...colors.named, OTHER].filter((k) => buckets.some((b) => b.parts[k.id]));
+  const total = months.reduce((a, m) => a + m.secs, 0);
 
   return (
-    <Card className="p-5">
-      <SectionTitle icon={Clock} title="Hours by month">
+    <Panel>
+      <SectionTitle title="Hours by month" sub={formatHours(total)}>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {span === "custom" && (
             <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-500">
@@ -572,39 +580,12 @@ function HoursChart({ entries, onPick }) {
         </div>
       </SectionTitle>
 
-      <div key={`${span}-${customFrom}-${customTo}`} className="mt-7 flex h-40 items-end gap-3 sm:gap-6">
-        {months.map((m, i) => {
-          const current = m.start === thisMonth;
-          return (
-            <button
-              key={m.start}
-              type="button"
-              onClick={() => onPick(m.start, Math.min(m.end, startOfDay(now) + DAY) - DAY)}
-              aria-label={`${formatDate(m.start, { month: "long", year: "numeric" })}: ${formatHours(m.secs)}`}
-              className="group relative h-full min-w-0 flex-1 outline-none"
-            >
-              <span aria-hidden="true" className="absolute inset-0 mx-auto w-3 rounded-full bg-zinc-200/60 dark:bg-zinc-800/60" />
-              <span
-                className={cx(
-                  "absolute inset-x-0 bottom-0 mx-auto w-3 origin-bottom animate-grow-y rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-stone-400",
-                  current ? "bg-accent" : "bg-zinc-400 group-hover:bg-zinc-500 dark:bg-zinc-600 dark:group-hover:bg-zinc-500",
-                )}
-                style={{ height: m.secs ? `max(${(m.secs / top) * 100}%, 12px)` : "0px", animationDelay: `${i * 60}ms` }}
-              />
-              <span className="absolute inset-x-0 bottom-full mb-2 truncate text-center font-mono text-xs font-bold text-stone-900 tabular-nums">
-                {formatHours(m.secs)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-2 flex gap-3 sm:gap-6">
-        {months.map((m) => (
-          <span key={m.start} className={cx("min-w-0 flex-1 truncate text-center font-mono text-xs", m.start === thisMonth ? "font-medium text-stone-900" : "text-stone-500")}>
-            {formatDate(m.start, { month: "short", ...(months.length > 1 && new Date(m.start).getMonth() === 0 && { year: "numeric" }) })}
-          </span>
-        ))}
-      </div>
-    </Card>
+      <ProjectLegend keys={keys} className="mb-3" />
+      {!total ? (
+        <Empty title="No time yet" />
+      ) : (
+        <StackedBarChart key={`${span}-${customFrom}-${customTo}`} buckets={buckets} keys={keys} minHeight="min-h-44" onPick={(b) => onPick(b.from, Math.min(b.end, startOfDay(now) + DAY) - DAY)} />
+      )}
+    </Panel>
   );
 }

@@ -100,7 +100,7 @@ function Entries() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" iconOnly icon={ChevronLeft} aria-label="Previous week" onClick={() => reset(setWeek)(week - 1)} />
-          <span className="min-w-36 text-center font-mono text-sm font-medium text-stone-900 tabular-nums">
+          <span className="min-w-36 text-center tabular-nums text-sm font-medium text-stone-900">
             {formatDate(from)} – {formatDate(addDays(to, -1))}
           </span>
           <Button size="sm" variant="ghost" iconOnly icon={ChevronRight} aria-label="Next week" disabled={week >= 0} onClick={() => reset(setWeek)(week + 1)} />
@@ -132,7 +132,7 @@ function Entries() {
         </div>
       </div>
 
-      <p className="mb-3 text-xs text-stone-500 [&>span]:font-mono [&>span]:tabular-nums">
+      <p className="mb-3 text-xs text-stone-500 [&>span]:tabular-nums [&>span]:tabular-nums">
         <span className="font-bold text-stone-900">{formatHours(total)}</span> in {rows.length} clocking{rows.length === 1 ? "" : "s"} ·{" "}
         <span>{formatHours(billable)}</span> billable · <span>{formatHours(total - billable)}</span> non-billable
       </p>
@@ -170,7 +170,7 @@ function Entries() {
                       </span>
                     </td>
                     <td className="max-w-0 px-2 py-2.5">
-                      <button type="button" onClick={() => sub && openItem(sub.id)} className="block w-full truncate text-left font-semibold text-stone-800 hover:text-brand-700">
+                      <button type="button" onClick={() => sub && openItem(sub.id)} className="block w-full truncate text-left font-semibold text-stone-800 hover:text-indigo-700 dark:hover:text-indigo-300">
                         {sub?.name ?? "Deleted subtask"}
                       </button>
                       <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap text-stone-400">
@@ -187,10 +187,10 @@ function Entries() {
                         {sub && <ItemContext id={sub.id} />}
                       </span>
                     </td>
-                    <td className="px-2 py-2.5 font-mono text-xs whitespace-nowrap text-stone-600 tabular-nums">
+                    <td className="px-2 py-2.5 tabular-nums text-xs whitespace-nowrap text-stone-600">
                       {formatDate(e.start)} · {formatTime(e.start)}–{live ? "now" : formatTime(e.end)}
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-xs whitespace-nowrap tabular-nums">
+                    <td className="px-2 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">
                       {live && <span className="mr-1.5 inline-block size-2 animate-pulse-dot rounded-full bg-emerald-500" />}
                       <span className="font-bold text-stone-900">{formatHours(entrySeconds(e, now))}</span>
                     </td>

@@ -5,8 +5,8 @@ import { Button, Field, cx, inputClass } from "./ui";
 
 /*
  * Sign in / sign up / reset password with email and password (Supabase Auth).
- * A new account automatically gets a team member profile (never admin) — see the
- * on_auth_user_created trigger in the database. The store notices the session by itself.
+ * A new account belongs to no organization: it then creates one or accepts an invite (OrgSetup).
+ * The store notices the session by itself.
  *
  * Password reset: "Forgot password?" emails a link. The link opens the app signed in for
  * recovery (Supabase's PASSWORD_RECOVERY event), and the store shows this page with
@@ -144,13 +144,8 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.12)_1px,transparent_1px)] [background-size:18px_18px]" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[40px] border-white/10" />
           <div className="relative flex items-center gap-3">
-            <img src="/favicon.svg" alt="HandySolver" className="size-11 shrink-0 rounded-[10px] shadow-soft ring-1 ring-white/30" />
-            <span className="leading-tight">
-              <span className="block text-xl font-extrabold tracking-tight">
-                Clock<span className="text-white/70">work</span>
-              </span>
-              <span className="block text-xs font-semibold text-white/65">by HandySolver</span>
-            </span>
+            <img src="/clockwork-icon.svg" alt="" className="size-11 shrink-0 shadow-soft" />
+            <span className="text-xl font-bold tracking-tight">Clockwork</span>
           </div>
           {/* The drawing fills the panel under the logo, balanced between the logo and the bottom edge. */}
           <div className="relative flex flex-1 items-center justify-center pt-4 pb-6">
@@ -161,13 +156,8 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
         {/* Form */}
         <div className="p-6 sm:p-9">
           <div className="mb-6 flex items-center gap-3 md:hidden">
-            <img src="/favicon.svg" alt="HandySolver" className="size-10 shrink-0 rounded-[8px] shadow-soft" />
-            <span className="leading-tight">
-              <span className="block text-[17px] font-extrabold tracking-tight text-stone-900">
-                Clock<span className="text-brand-500">work</span>
-              </span>
-              <span className="block text-[11px] font-semibold text-stone-400">by HandySolver</span>
-            </span>
+            <img src="/clockwork-icon.svg" alt="" className="size-10 shrink-0" />
+            <span className="text-[17px] font-bold tracking-tight text-stone-900">Clockwork</span>
           </div>
           <LoginIllustration className="mx-auto mb-6 w-full max-w-[240px] md:hidden" tone="light" />
           {tabs && (

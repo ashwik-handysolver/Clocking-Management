@@ -107,7 +107,7 @@ const listeners = new Set();
 let snapshot = { online: true, pending: 0, syncing: false, rejected: [], synced: 0, tampered: [] };
 
 const emit = () => {
-  snapshot = { ...snapshot, online: typeof navigator === "undefined" ? true : navigator.onLine && !netDown, pending: queue.length, rejected, tampered };
+  snapshot = { ...snapshot, online: typeof navigator === "undefined" ? true : navigator.onLine && !netDown, pending: queue.filter(mine).length, rejected, tampered };
   listeners.forEach((fn) => fn());
 };
 export const subscribe = (fn) => (listeners.add(fn), () => listeners.delete(fn));
@@ -173,7 +173,27 @@ const persist = () =>
     .then(() => Promise.all([putSealed("meta", "queue", "queue", queue), putSealed("meta", "rejected", "rejected", rejected), putSealed("meta", "verify", "verify", verify)]))
     .catch((err) => console.warn("Couldn't save offline queue", err)));
 
-export const hasPending = () => queue.length > 0;
+/*
+ * A change belongs to one organization (the one its member row is in), and the database only accepts it while that
+ * organization is the current one. Changes of another organization are kept until the user is back in it.
+ */
+let currentMember = null;
+const mine = (op) => !currentMember || op.member === currentMember;
+export const setMember = (id) => {
+  currentMember = id ?? null;
+  emit();
+};
+/** The member row you are in the current organization (the database only shows that one), or null if unknown. */
+async function lookupMember(owner) {
+  try {
+    const { data, error } = await supabase.from("members").select("id").eq("auth_user_id", owner);
+    return !error && data.length === 1 ? data[0].id : null;
+  } catch {
+    return null;
+  }
+}
+
+export const hasPending = () => queue.some(mine);
 
 const TYPE_RANK = { client: 0, project: 1, task: 2, subtask: 3 };
 const diff = (prev = [], next = []) => {
@@ -281,11 +301,15 @@ export function drain(owner) {
   draining = (async () => {
     await ready();
     let synced = 0;
+    if (queue.some((o) => o.owner === owner)) {
+      const id = await lookupMember(owner); // may have changed: switched organization here or in the browser
+      if (id) currentMember = id;
+    }
     trace("drain start: waiting", queue.length, "for this account", queue.filter((o) => o.owner === owner).length);
-    snapshot = { ...snapshot, syncing: queue.some((o) => o.owner === owner) };
+    snapshot = { ...snapshot, syncing: queue.some((o) => o.owner === owner && mine(o)) };
     emit();
     for (;;) {
-      const op = queue.find((o) => o.owner === owner);
+      const op = queue.find((o) => o.owner === owner && mine(o));
       if (!op) break;
       try {
         const toVerify = await applyDelta(op.rows, op.member);
@@ -461,6 +485,7 @@ export const _reset = async () => {
   tampered = [];
   loaded = null;
   draining = null;
+  currentMember = null;
   netDown = false;
   await persist(); // also empties what is stored on disk
 };

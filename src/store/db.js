@@ -380,6 +380,51 @@ export async function attachmentUrls(paths) {
   return new Map(data.filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
 }
 
+/* ---------- Organizations ---------- */
+
+/** The orgs you belong to: [{ id, name, isAdmin, isClient, current }]. */
+export async function myOrgs() {
+  const rows = check(await supabase.rpc("my_orgs"));
+  return rows.map((r) => ({ id: r.id, name: r.name, isAdmin: r.is_admin, isClient: r.is_client, current: r.is_current }));
+}
+
+/** Open invites to your own email: [{ token, orgId, orgName }]. */
+export async function myInvites() {
+  const rows = check(await supabase.rpc("my_invites"));
+  return rows.map((r) => ({ token: r.token, orgId: r.org_id, orgName: r.org_name }));
+}
+
+/** Start a new org (you become its admin and switch to it). Returns its id. */
+export const createOrg = async (name) => check(await supabase.rpc("create_org", { p_name: name }));
+export const switchOrg = async (orgId) => check(await supabase.rpc("switch_org", { p_org: orgId }));
+export const acceptInvite = async (token) => check(await supabase.rpc("accept_invite", { p_token: token }));
+/** The org where you're clocked in, if it isn't the one you're in now; else null. */
+export const runningElsewhere = async () => check(await supabase.rpc("running_elsewhere"));
+
+export async function renameOrg(orgId, name) {
+  const rows = check(await supabase.from("organizations").update({ name }).eq("id", orgId).select("id"));
+  if (!rows.length) throw new Error("only an admin can rename the organization");
+}
+
+/** Admin: invite people by email. Returns [{ email, result }], result: invited | pending | member | invalid. */
+export async function inviteMembers(emails, admin = false) {
+  const rows = check(await supabase.rpc("invite_members", { p_emails: emails, p_admin: admin }));
+  return rows.map((r) => ({ email: r.invite_email, result: r.result }));
+}
+
+/** Admin: invites not accepted yet, newest first. */
+export async function listInvites() {
+  const rows = check(await supabase.from("org_invites").select("*").is("accepted_at", null).order("created_at", { ascending: false }));
+  return rows.map((r) => ({ id: r.id, email: r.email, isAdmin: r.is_admin, token: r.token, expiresAt: ms(r.expires_at) }));
+}
+
+export async function cancelInvite(id) {
+  check(await supabase.from("org_invites").delete().eq("id", id));
+}
+
+/** The link that joins an org: opens the app, signs in or up, then accepts. */
+export const inviteLink = (token) => `${window.location.origin}${window.location.pathname}#/invite/${token}`;
+
 /** The hours someone set for a month (null: none): a personal setting on their own sign-in account. */
 export async function loadMonthHours() {
   const { data, error } = await supabase.auth.getUser();

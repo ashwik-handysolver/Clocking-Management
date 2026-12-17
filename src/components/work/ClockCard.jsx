@@ -8,7 +8,10 @@ import { useClock } from "../clock";
 import { useDialogs } from "../dialogs";
 import { cx } from "../ui";
 
-/** Play/stop toggle for the current user on one subtask. `labelled` spells it out: "Clock in" / "Stop". */
+/**
+ * Play/stop toggle for the current user on one subtask. `labelled` spells it out: "Clock in" / "Stop".
+ * Someone else's subtask gets no button (the round one leaves an empty slot, so rows still line up).
+ */
 export function ClockButton({ subtask, labelled = false }) {
   const { entries, me } = useStore();
   const { toast } = useDialogs();
@@ -18,11 +21,14 @@ export function ClockButton({ subtask, labelled = false }) {
   const done = isDone(subtask);
   const allowed = canClockOn(me, subtask); // only assignees can start a timer
 
+  if (!onThis && !allowed) return labelled ? null : <span aria-hidden="true" title="Assigned to someone else" className="size-8 shrink-0" />;
+
   return (
     <button
       type="button"
+      data-clock
       disabled={!onThis && (busyElsewhere || done || !allowed)}
-      title={onThis ? "Stop timer" : busyElsewhere ? "You're clocked in from another tab or device" : !allowed ? "Only people assigned to this subtask can clock in" : done ? "Subtask is completed" : "Start timer"}
+      title={onThis ? "Stop timer" : busyElsewhere ? "You're clocked in from another tab or device" : done ? "Subtask is completed" : "Start timer"}
       aria-label={onThis ? `Stop timer on ${subtask.name}` : `Start timer on ${subtask.name}`}
       onClick={async (e) => {
         e.stopPropagation();
@@ -35,10 +41,12 @@ export function ClockButton({ subtask, labelled = false }) {
       className={cx(
         labelled ? "inline-flex h-8 w-24 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold whitespace-nowrap" : "grid size-8 place-items-center rounded-full",
         "shrink-0 transition duration-200 ease-out active:scale-95 disabled:cursor-not-allowed disabled:opacity-50",
-        // Solid orange while it's running; otherwise a raised grey button that warms up on hover (when it can be used).
+        // Solid orange only while it's running. The spelled-out one is the primary action (indigo); the round one stays quiet until hovered.
         onThis
           ? "bg-accent text-white hover:scale-105 hover:bg-accent-strong"
-          : "border border-stone-200 bg-stone-100 text-stone-600 enabled:hover:border-orange-500/40 enabled:hover:bg-orange-500/15 enabled:hover:text-orange-700 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-300 dark:enabled:hover:border-orange-500/40 dark:enabled:hover:bg-orange-500/15 dark:enabled:hover:text-orange-400",
+          : labelled
+            ? "bg-indigo-600 text-white shadow-sm enabled:hover:bg-indigo-700 dark:bg-indigo-500 dark:enabled:hover:bg-indigo-400"
+            : "text-stone-500 ring-1 ring-stone-900/10 ring-inset enabled:hover:bg-indigo-500/10 enabled:hover:text-indigo-600 enabled:hover:ring-indigo-500/30 dark:ring-white/10 dark:enabled:hover:bg-indigo-400/15 dark:enabled:hover:text-indigo-300",
       )}
     >
       {/* Keyed so the icon spins in whenever it switches between play and stop */}
@@ -55,5 +63,5 @@ export function ClockButton({ subtask, labelled = false }) {
 /** The running time of one clocking. Its own component, so only it redraws every second. */
 export function RunningClock({ entry, className }) {
   const now = useNow();
-  return <span className={cx("font-mono tabular-nums", className)}>{formatClock(entrySeconds(entry, now))}</span>;
+  return <span className={cx("tabular-nums", className)}>{formatClock(entrySeconds(entry, now))}</span>;
 }
