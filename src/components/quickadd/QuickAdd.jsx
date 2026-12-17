@@ -232,7 +232,7 @@ export default function QuickAdd({ kind: initialKind = "subtask", contextId, ass
               onChange={(e) => setHours(e.target.value)}
               placeholder="e.g. 120"
               aria-invalid={!!errors.hours}
-              className={cx("field h-9 w-28 rounded-lg border bg-surface px-2.5 text-sm text-stone-900 outline-none focus:ring-2 focus:ring-brand-500", errors.hours ? "border-red-400" : "border-stone-200")}
+              className={cx("field h-9 w-28 rounded-lg border bg-surface px-2.5 text-sm text-stone-900 outline-none focus:ring-2 focus:ring-indigo-500", errors.hours ? "border-red-400" : "border-stone-200")}
             />
             <span className="text-stone-500">a month</span>
           </label>

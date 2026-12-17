@@ -29,7 +29,7 @@ export default function ClientsColumn({ selectedId, seconds, live }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search"
             aria-label="Search clients"
-            className="h-9 w-full rounded-lg bg-stone-100 pr-3 pl-9 text-sm outline-none placeholder:text-stone-400 focus:bg-surface focus:ring-2 focus:ring-brand-500"
+            className="h-9 w-full rounded-lg bg-stone-100 pr-3 pl-9 text-sm outline-none placeholder:text-stone-400 focus:bg-surface focus:ring-2 focus:ring-indigo-500"
           />
         </div>
       </div>

@@ -35,7 +35,7 @@ export default function DateRangePicker({ from, to, all = false, onChange, class
           aria-expanded={open}
           className={cx(
             "flex h-9 items-center gap-2 rounded-lg bg-stone-100 px-3 text-sm whitespace-nowrap text-stone-800 transition-colors hover:bg-stone-200/70",
-            open && "ring-2 ring-brand-500/40",
+            open && "ring-2 ring-indigo-500/40",
             className,
           )}
         >

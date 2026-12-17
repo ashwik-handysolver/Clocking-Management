@@ -45,7 +45,7 @@ export default function SubtaskRow({ subtask, seconds, flash, context = false })
       aria-label={subtask.name}
       className={cx(
         "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 transition-colors duration-500 focus-visible:outline-offset-[-2px] @xl/pane:flex-nowrap",
-        flash ? "bg-brand-50" : onThis ? "bg-accent/5" : "hover:bg-stone-50",
+        flash ? "bg-indigo-50 dark:bg-indigo-400/10" : onThis ? "bg-accent/5" : "hover:bg-stone-50",
       )}
     >
       <div className="min-w-0 flex-1 basis-full @xl/pane:basis-0">

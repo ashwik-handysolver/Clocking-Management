@@ -119,7 +119,7 @@ export default function TaskPane({ task, focusId, seconds, timed, now }) {
           </button>
         )}
         {shown.length ? (
-          <ul ref={list} className="divide-y divide-stone-200/60">
+          <ul ref={list} className="divide-y divide-[var(--line)]">
             {shown.map((s) => (
               <SubtaskRow key={s.id} subtask={s} seconds={seconds.get(s.id) ?? 0} flash={flashId === s.id} />
             ))}

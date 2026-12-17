@@ -121,7 +121,7 @@ function ExportPicker({ count, onClose, onExport }) {
       next.has(key) ? next.delete(key) : next.add(key);
       return next;
     });
-  const box = "size-4 accent-brand-600";
+  const box = "size-4 accent-indigo-600";
   return (
     <Modal
       title="Choose columns"
@@ -351,7 +351,7 @@ function Legend() {
 /** Billable / non-billable split as one bar, scaled to `max`. */
 function SplitBar({ billable, non, max, title }) {
   return (
-    <div className="flex h-2 gap-[2px] overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800" title={title}>
+    <div className="flex h-2 gap-[2px] overflow-hidden rounded-full bg-stone-100" title={title}>
       {billable > 0 && <div className="h-full bg-chart-billable" style={{ width: `${(billable / max) * 100}%` }} />}
       {non > 0 && <div className="h-full bg-chart-non" style={{ width: `${(non / max) * 100}%` }} />}
     </div>
@@ -414,7 +414,7 @@ function TaskList({ lines, showMembers }) {
         return (
           <li key={t.key}>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => first.task && openItem(first.task.id)} className="min-w-0 flex-1 truncate text-left text-sm font-bold text-stone-800 hover:text-brand-700">
+              <button type="button" onClick={() => first.task && openItem(first.task.id)} className="min-w-0 flex-1 truncate text-left text-sm font-bold text-stone-800 hover:text-indigo-700 dark:hover:text-indigo-300">
                 {first.task?.name ?? "Deleted task"}
                 <span className="ml-1.5 text-xs font-normal text-stone-400">{first.project?.name}</span>
               </button>
@@ -425,7 +425,7 @@ function TaskList({ lines, showMembers }) {
             <ul className="mt-1 space-y-0.5">
               {subs.map((s) => (
                 <li key={s.key} className="flex items-center gap-2 text-xs text-stone-500">
-                  <button type="button" onClick={() => s.item && openItem(s.item.id)} className="min-w-0 flex-1 truncate text-left hover:text-brand-700">
+                  <button type="button" onClick={() => s.item && openItem(s.item.id)} className="min-w-0 flex-1 truncate text-left hover:text-indigo-700 dark:hover:text-indigo-300">
                     {s.item?.name ?? "Deleted subtask"} Â· {plural(s.count, "clocking")}
                   </button>
                   <span className="w-16 shrink-0 text-right tabular-nums">{formatHours(s.secs)}</span>
@@ -436,7 +436,7 @@ function TaskList({ lines, showMembers }) {
         );
       })}
       {tasks.length > TASKS_SHOWN && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="text-xs font-bold text-brand-600 hover:underline">
+        <button type="button" onClick={() => setAll((v) => !v)} className="text-xs font-medium text-indigo-700 hover:underline dark:text-indigo-300">
           {all ? "Show fewer tasks" : `Show all ${tasks.length} tasks`}
         </button>
       )}

@@ -170,7 +170,7 @@ function Entries() {
                       </span>
                     </td>
                     <td className="max-w-0 px-2 py-2.5">
-                      <button type="button" onClick={() => sub && openItem(sub.id)} className="block w-full truncate text-left font-semibold text-stone-800 hover:text-brand-700">
+                      <button type="button" onClick={() => sub && openItem(sub.id)} className="block w-full truncate text-left font-semibold text-stone-800 hover:text-indigo-700 dark:hover:text-indigo-300">
                         {sub?.name ?? "Deleted subtask"}
                       </button>
                       <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap text-stone-400">

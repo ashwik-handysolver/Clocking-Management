@@ -70,7 +70,7 @@ function PageName({ selectedId, page }) {
   const title = PAGE_TITLE[page] ?? "Clients & Projects";
   if (selectedId)
     return (
-      <button type="button" onClick={() => navigate(page)} className="block max-w-full truncate text-base font-extrabold tracking-tight text-stone-900 hover:text-brand-700">
+      <button type="button" onClick={() => navigate(page)} className="block max-w-full truncate text-base font-extrabold tracking-tight text-stone-900 hover:text-indigo-700 dark:hover:text-indigo-300">
         {title}
       </button>
     );

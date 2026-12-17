@@ -61,7 +61,7 @@ export default function ClientPane({ client, seconds, timed, now }) {
       )}
       <h3 className="px-4 pt-4 pb-1.5 text-xs font-semibold tracking-wider text-stone-500 uppercase">Recent subtasks</h3>
       {recent.length ? (
-        <ul className="divide-y divide-stone-200/60">
+        <ul className="divide-y divide-[var(--line)]">
           {recent.map((s) => (
             <SubtaskRow key={s.id} subtask={s} seconds={seconds.get(s.id) ?? 0} context />
           ))}

@@ -295,17 +295,13 @@ export function ProgressRing({ value, size = 44, stroke = 5, tone = "brand", chi
 /** For empty lists: everything is added from the header's + button. */
 export const ADD_HINT = "Use the + button at the top to add one.";
 
-export function EmptyState({ icon: Icon, title, text, action, className }) {
+/** The dashboard's empty state (kit Empty): a short title, an optional line and action. `icon` is accepted for old callers and not drawn. */
+export function EmptyState({ title, text, action, className }) {
   return (
-    <div className={cx("flex flex-col items-center px-6 py-12 text-center", className)}>
-      {Icon && (
-        <span className="mb-3 grid place-items-center text-stone-300">
-          <Icon className="size-6" />
-        </span>
-      )}
-      <p className="font-bold text-stone-900">{title}</p>
-      {text && <p className="mt-1 max-w-xs text-xs leading-relaxed text-stone-500">{text}</p>}
-      {action && <div className="mt-5">{action}</div>}
+    <div className={cx("flex flex-col items-center gap-1 px-6 py-12 text-center", className)}>
+      <p className="text-sm font-medium text-stone-900">{title}</p>
+      {text && <p className="max-w-xs text-xs leading-relaxed text-stone-500">{text}</p>}
+      {action && <div className="mt-3">{action}</div>}
     </div>
   );
 }

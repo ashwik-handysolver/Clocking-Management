@@ -32,7 +32,7 @@ export default function ArchivePage() {
         {!archived.length ? (
           <EmptyState icon={Archive} title="Nothing archived" />
         ) : (
-          <ul className="divide-y divide-stone-200/60">
+          <ul className="divide-y divide-[var(--line)]">
             {archived.map((item) => {
               const Icon = item.type === "client" ? Building : Folder;
               const inside = descendants(index, item.id).length - 1;

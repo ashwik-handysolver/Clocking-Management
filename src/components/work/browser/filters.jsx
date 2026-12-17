@@ -58,8 +58,8 @@ function FilterSelect({ label, value, onChange, options }) {
         <span
           className={cx(
             "flex h-7 w-full items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
-            value !== "all" ? "bg-brand-100 text-brand-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200/70",
-            open && "ring-2 ring-brand-500/40",
+            value !== "all" ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300" : "bg-stone-100 text-stone-600 hover:bg-stone-200/70",
+            open && "ring-2 ring-indigo-500/40",
           )}
         >
           <span className="min-w-0 flex-1 truncate">{current?.label}</span>

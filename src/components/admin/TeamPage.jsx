@@ -176,7 +176,7 @@ function TeamListView({ active, removed, adminCount, statsFor, showRemoved, setS
         {!active.length ? (
           <EmptyState icon={Users} title="No team members yet" />
         ) : (
-          <ul className="divide-y divide-stone-200/60">
+          <ul className="divide-y divide-[var(--line)]">
             {active.map((m) => {
               const s = statsFor(m);
               const self = m.id === me.id;

@@ -71,13 +71,13 @@ export function StackedBars({ rows }) {
               {r.lead}
               <Label
                 {...(r.onClick && { type: "button", onClick: r.onClick })}
-                className={cx("min-w-0 flex-1 truncate text-left text-sm font-medium text-stone-900", r.onClick && "hover:text-brand-700")}
+                className={cx("min-w-0 flex-1 truncate text-left text-sm font-medium text-stone-900", r.onClick && "hover:text-indigo-700 dark:hover:text-indigo-300")}
               >
                 {r.label}
               </Label>
               <span className="shrink-0 tabular-nums text-sm font-bold text-stone-900">{formatHours(total)}</span>
             </div>
-            <div className="h-2 rounded-full bg-slate-100 dark:bg-zinc-800" aria-label={`${r.label}: ${formatHours(r.billable)} billable, ${formatHours(r.non)} non-billable`}>
+            <div className="h-2 rounded-full bg-stone-100" aria-label={`${r.label}: ${formatHours(r.billable)} billable, ${formatHours(r.non)} non-billable`}>
               {/* The coloured part grows in from the left */}
               <div className="flex h-full origin-left animate-grow-x gap-[2px]">
                 {r.billable > 0 && <div className="h-full rounded-l-full bg-chart-billable" style={{ width: `${(r.billable / max) * 100}%`, borderRadius: r.non ? undefined : 9999 }} />}

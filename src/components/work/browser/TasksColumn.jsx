@@ -84,7 +84,7 @@ export default function TasksColumn({ client, projectId, taskId, seconds, live, 
                   </span>
                 )}
                 {client.contactEmail && (
-                  <a href={`mailto:${client.contactEmail}`} title={client.contactEmail} className="flex min-w-0 items-center gap-1 hover:text-brand-700">
+                  <a href={`mailto:${client.contactEmail}`} title={client.contactEmail} className="flex min-w-0 items-center gap-1 hover:text-indigo-700 dark:hover:text-indigo-300">
                     <Mail className="size-3 shrink-0 text-stone-400" />
                     <span className="truncate">{client.contactEmail}</span>
                   </a>
@@ -132,7 +132,7 @@ function ProjectHeading({ project, on, seconds }) {
   const { menu } = usePlaceActions(project);
   return (
     <div data-place={project.id} className="sticky top-0 z-[1] flex h-9 items-center gap-2 bg-surface pr-3 pl-4">
-      <h2 className={cx("min-w-0 flex-1 truncate text-xs font-semibold tracking-wider uppercase", on ? "text-brand-700" : "text-stone-500")} title={[project.name, project.description].filter(Boolean).join("\n")}>
+      <h2 className={cx("min-w-0 flex-1 truncate text-xs font-semibold tracking-wider uppercase", on ? "text-indigo-700 dark:text-indigo-300" : "text-stone-500")} title={[project.name, project.description].filter(Boolean).join("\n")}>
         {project.name}
       </h2>
       <span className="shrink-0 tabular-nums text-[11px] text-stone-400">{formatHours(seconds)}</span>

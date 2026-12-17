@@ -2,7 +2,7 @@ import { cx } from "../ui";
 
 /** Every text box in settings. */
 export const settingsInput =
-  "h-9 w-full rounded-lg border border-stone-200 bg-surface px-3 text-sm text-stone-900 outline-none transition-colors placeholder:text-stone-400 hover:border-stone-300 focus:border-transparent focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-stone-100 disabled:text-stone-600";
+  "h-9 w-full rounded-lg border border-stone-200 bg-surface px-3 text-sm text-stone-900 outline-none transition-colors placeholder:text-stone-400 hover:border-stone-300 focus:border-transparent focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-stone-100 disabled:text-stone-600";
 
 /** One setting: its name on the left, its control on the right (stacked on phones). */
 export function Row({ label, htmlFor, required, error, children }) {
