@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { ArrowLeft, Clock, KeyRound, LogIn, Mail, MonitorSmartphone, UserPlus } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import BrandMark from "./layout/BrandMark";
+import { BrandLogo } from "./layout/BrandMark";
 import { Button, Field, cx, inputClass } from "./ui";
 
 /*
@@ -144,9 +144,8 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
         <aside className="brand-fixed relative hidden overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-orange-700 p-9 text-white md:flex md:flex-col">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.12)_1px,transparent_1px)] [background-size:18px_18px]" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[40px] border-white/10" />
-          <div className="relative flex items-center gap-3">
-            <img src="/clockwork-icon.svg" alt="" className="size-11 shrink-0 shadow-soft" />
-            <span className="text-xl font-bold tracking-tight">Clockwork</span>
+          <div className="relative flex items-center">
+            <BrandLogo onDark className="h-9" />
           </div>
           {/* The drawing fills the panel under the logo, balanced between the logo and the bottom edge. */}
           <div className="relative flex flex-1 items-center justify-center pt-4 pb-6">
@@ -156,9 +155,8 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
 
         {/* Form */}
         <div className="p-6 sm:p-9">
-          <div className="mb-6 flex items-center gap-3 md:hidden">
-            <BrandMark className="size-8" />
-            <span className="text-[17px] font-bold tracking-tight text-stone-900">Clockwork</span>
+          <div className="mb-6 flex items-center md:hidden">
+            <BrandLogo className="h-8" />
           </div>
           <LoginIllustration className="mx-auto mb-6 w-full max-w-[240px] md:hidden" tone="light" />
           {tabs && (

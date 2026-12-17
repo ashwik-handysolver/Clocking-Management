@@ -6,7 +6,7 @@ import { ADMIN_PAGES, useRoute } from "../../lib/router";
 import { isAdmin } from "../../store/permissions";
 import { useStore } from "../../store/store";
 import { cx } from "../ui";
-import BrandMark from "./BrandMark";
+import { BrandIcon, BrandLogo } from "./BrandMark";
 
 // Items without a `page` aren't built yet.
 const NAV = [
@@ -38,10 +38,12 @@ const fade = (expanded) =>
 
 function Logo({ labelClass }) {
   return (
-    <div className="flex items-center gap-2.5">
-      {/* The Clockwork mark (32px, centred in the collapsed 60px column); the name fades out when the sidebar collapses */}
-      <BrandMark className="size-8" />
-      <span className={cx("text-base font-semibold tracking-tight whitespace-nowrap text-stone-900", labelClass)}>Clockwork</span>
+    // The icon (32px, centred in the collapsed 60px column); the full logo fades in exactly over it when the sidebar opens.
+    <div className="relative size-8 shrink-0">
+      <BrandIcon className="size-8" />
+      <span className={cx("absolute inset-y-0 left-0 flex", labelClass)}>
+        <BrandLogo className="h-8" />
+      </span>
     </div>
   );
 }

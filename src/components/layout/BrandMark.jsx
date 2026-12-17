@@ -1,20 +1,27 @@
 import { cx } from "../ui";
 
-/**
- * The Clockwork mark as it sits inside the app: the same shape as public/clockwork-icon.svg,
- * but a flat tile in the app's indigo with no glow, so it doesn't outshine the page.
- * The full-colour file stays for the favicon and the sign-in panel.
+/*
+ * The Clockwork brand, from the files in public/: the icon alone, or the full logo (icon + name).
+ * Each comes in a light-mode and a dark-mode file; the one for the current theme is shown.
+ * `onDark`: always use the dark-mode file (for a dark or coloured background).
  */
-export default function BrandMark({ className }) {
+
+function Themed({ light, dark, alt, onDark, className }) {
+  if (onDark) return <img src={dark} alt={alt} className={className} />;
   return (
-    <svg viewBox="0 0 360 360" aria-hidden="true" className={cx("shrink-0 text-indigo-600 dark:text-indigo-500", className)}>
-      <rect width="360" height="360" rx="84" fill="currentColor" />
-      <path d="M180 62 A118 118 0 0 0 62 180 A118 118 0 0 0 190.2 297.6" fill="none" stroke="#fff" strokeWidth="32" />
-      <circle cx="180" cy="62" r="16" fill="#fff" />
-      <path d="M180 298 A118 118 0 0 0 298 180" fill="none" stroke="#fdba74" strokeWidth="32" />
-      <circle cx="298" cy="180" r="16" fill="#fdba74" />
-      <line x1="180" y1="180" x2="256" y2="104" stroke="#fff" strokeWidth="24" strokeLinecap="round" />
-      <circle cx="180" cy="180" r="25" fill="#fff" />
-    </svg>
+    <>
+      <img src={light} alt={alt} className={cx(className, "dark:hidden")} />
+      <img src={dark} alt={alt} className={cx(className, "hidden dark:block")} />
+    </>
   );
+}
+
+/** The icon alone (square). */
+export function BrandIcon({ className, onDark }) {
+  return <Themed light="/clockwork-icon-light.svg" dark="/clockwork-icon-dark.svg" alt="" onDark={onDark} className={cx("shrink-0", className)} />;
+}
+
+/** Icon and name together (set the height; the width follows). */
+export function BrandLogo({ className, onDark }) {
+  return <Themed light="/clockwork-logo-light.svg" dark="/clockwork-logo-dark.svg" alt="Clockwork" onDark={onDark} className={cx("w-auto max-w-none shrink-0", className)} />;
 }
