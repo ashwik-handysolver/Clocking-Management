@@ -25,3 +25,25 @@ export function BrandIcon({ className, onDark }) {
 export function BrandLogo({ className, onDark }) {
   return <Themed light="/clockwork-logo-light.svg" dark="/clockwork-logo-dark.svg" alt="Clockwork" onDark={onDark} className={cx("w-auto max-w-none shrink-0", className)} />;
 }
+
+/*
+ * The wordmark alone, cropped from the logo file (not redrawn), so it can be sized apart from the icon.
+ * The crop is the letters' own box in the file (x 204–911.6, y 38.68–122.52); set the height, the width follows.
+ */
+const WORD_BOX = "204 38.68 707.6 83.84";
+
+export function BrandWordmark({ className, onDark }) {
+  const image = (href, extra) => <image href={href} width="912" height="160" className={extra} />;
+  return (
+    <svg viewBox={WORD_BOX} role="img" aria-label="Clockwork" className={cx("w-auto shrink-0", className)}>
+      {onDark ? (
+        image("/clockwork-logo-dark.svg")
+      ) : (
+        <>
+          {image("/clockwork-logo-light.svg", "dark:hidden")}
+          {image("/clockwork-logo-dark.svg", "hidden dark:inline")}
+        </>
+      )}
+    </svg>
+  );
+}
