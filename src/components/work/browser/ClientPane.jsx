@@ -1,34 +1,37 @@
 import { useMemo } from "react";
-import { ListChecks } from "lucide-react";
+import { Mail, UserRound } from "lucide-react";
 import { formatHours, startOfDay, todayKey } from "../../../lib/time";
-import { cycleStats } from "../../../store/clientHours";
-import { assigneesOf, clientCycle, descendants, isDone, isOverdue } from "../../../store/model";
-import { isAdmin } from "../../../store/permissions";
+import { assigneesOf, descendants, isDone, isOverdue } from "../../../store/model";
 import { useStore } from "../../../store/store";
-import { EmptyState } from "../../ui";
+import { RichDescription } from "../../Attachments";
+import { CardHead, Empty, KpiTile, Monogram, Ring, StackedProgressBar, useProjectColorMap } from "../../kit";
+import { Card } from "../../ui";
+import { OTHER } from "../admin/data";
 import { secondsBetween } from "../dashboard/metrics";
 import ClientCyclesCard from "../ClientCyclesCard";
+import ItemMenu from "../ItemMenu";
 import { useClientHoursEntries } from "../useClientHoursEntries";
-import { Bar, MetricRow } from "./Metrics";
 import SubtaskRow from "./SubtaskRow";
+import ProjectsCard, { usePlaceActions } from "./TasksColumn";
 
-const ROWS = 8;
-const CYCLE_TONE = { over: "bg-red-500", behind: "bg-amber-400", "on-track": "bg-emerald-500", ahead: "bg-emerald-500", upcoming: "bg-stone-400" };
+const ROWS = 6;
+const CAP_TONE = { over: "bad", behind: "warn", "on-track": "good", ahead: "good", upcoming: "none" };
 
-/** Column 3 while no task is open: the client's numbers and the subtasks worked on last. */
-export default function ClientPane({ client, seconds, timed, now }) {
-  const { index, allIndex, me, state } = useStore();
+/**
+ * One client: its header (numbers, cap, hours by project), its projects and tasks, the subtasks worked on last,
+ * and (for the admin) its billing cycles. `periodSeconds` are the period's hours; `cap` the current cycle, when it has one.
+ */
+export default function ClientPane({ client, projectId, periodSeconds, period, timed, now, live, cap, filters, onFilters }) {
+  const { index, me } = useStore();
+  const colors = useProjectColorMap();
   const today = todayKey();
   const cycleEntries = useClientHoursEntries();
+  const { menu, dialog } = usePlaceActions(client);
   const subs = useMemo(() => descendants(index, client.id).filter((x) => x.type === "subtask"), [index, client.id]);
   const ids = new Set(subs.map((s) => s.id));
   const here = timed.filter((e) => ids.has(e.subtaskId));
   const open = subs.filter((s) => !isDone(s));
   const overdue = open.filter((s) => isOverdue(s, today)).length;
-
-  // The billing cycle needs everyone's time, so only the admin's is right.
-  const cycle = isAdmin(me) ? clientCycle(client, today) : null;
-  const stats = cycle && cycleStats({ cycle, entries: here, index: allIndex, holidays: new Set((state.holidays ?? []).map((h) => h.day)), now, today });
 
   // Last worked on first; then what's assigned to you.
   const last = new Map();
@@ -36,42 +39,94 @@ export default function ClientPane({ client, seconds, timed, now }) {
   const rank = (s) => (last.get(s.id) ?? 0) + (assigneesOf(s).includes(me.id) ? 1 : 0);
   const recent = [...open].sort((a, b) => rank(b) - rank(a)).slice(0, ROWS);
 
+  // Hours by project for the period: the coloured projects, then the rest as one grey "Other".
+  const parts = [];
+  let other = 0;
+  for (const p of index.childrenOf(client.id)) {
+    const s = periodSeconds.get(p.id) ?? 0;
+    if (!s) continue;
+    if (colors.keyOf(p.id) === p.id) parts.push({ id: p.id, name: p.name, color: colors.colorOf(p.id), seconds: s });
+    else other += s;
+  }
+  parts.sort((a, b) => b.seconds - a.seconds);
+  if (other) parts.push({ ...OTHER, seconds: other });
+
   return (
-    <div className="@container/pane flex min-h-0 flex-1 animate-page-in flex-col overflow-y-auto scrollbar-thin" data-lenis-prevent>
-      {/* No title: column 2 already names the client */}
-      <MetricRow
-        className="shrink-0 border-b border-[var(--line)]"
-        items={[
-          { label: "Today", value: formatHours(secondsBetween(here, startOfDay(now), now + 1, now)) },
-          { label: "Total", value: formatHours(seconds.get(client.id) ?? 0) },
-          { label: "Open", value: open.length },
-          { label: "Overdue", value: overdue, tone: overdue ? "text-red-600" : undefined },
-        ]}
-      />
-      {stats && (
-        <div className="space-y-2 border-b border-[var(--line)] px-4 py-3">
-          <p className="flex items-center justify-between text-xs text-stone-500">
-            This cycle
-            <span className="tabular-nums">
-              <span className="font-bold text-stone-900">{formatHours(stats.used)}</span> / {cycle.hours}h
-            </span>
-          </p>
-          <Bar pct={stats.pct} label={`${Math.round(stats.pct)}% of this cycle's hours`} tone={CYCLE_TONE[stats.status]} />
+    <>
+      {dialog}
+      <Card className="p-5">
+        <div className="flex items-start gap-3">
+          <Monogram name={client.name} className="size-10 text-xs" />
+          <div className="min-w-0 flex-1">
+            <h2 title={client.name} className="truncate text-[15px] font-semibold text-stone-900">
+              {client.name}
+            </h2>
+            <p className="flex flex-wrap items-center gap-x-3 text-xs text-stone-500">
+              {client.budgetHours ? <span>{client.budgetHours}h cap / {(client.cycleMonths || 1) === 1 ? "month" : `${client.cycleMonths} months`}</span> : <span>No cap</span>}
+              {client.contactName && client.contactName !== client.name && (
+                <span className="flex min-w-0 items-center gap-1">
+                  <UserRound className="size-3 shrink-0 text-stone-400" />
+                  <span className="truncate">{client.contactName}</span>
+                </span>
+              )}
+              {client.contactEmail && (
+                <a href={`mailto:${client.contactEmail}`} title={client.contactEmail} className="flex min-w-0 items-center gap-1 hover:text-indigo-700 dark:hover:text-indigo-300">
+                  <Mail className="size-3 shrink-0 text-stone-400" />
+                  <span className="truncate">{client.contactEmail}</span>
+                </a>
+              )}
+            </p>
+          </div>
+          {cap && (
+            <div className="flex shrink-0 items-center gap-2.5">
+              <div className="text-right">
+                <p className="text-xs text-stone-500">This cycle</p>
+                <p className="text-sm font-semibold tabular-nums text-stone-900">
+                  {formatHours(cap.used)} <span className="font-normal text-stone-500">/ {cap.hours}h</span>
+                </p>
+              </div>
+              <Ring pct={cap.pct} tone={CAP_TONE[cap.status] ?? "none"} label={`${Math.round(cap.pct)}% of this cycle's hours`} />
+            </div>
+          )}
+          <ItemMenu actions={menu} label="Client actions" className="-mr-2" />
         </div>
+        {client.description && <RichDescription text={client.description} className="mt-3 text-xs leading-relaxed text-stone-500" />}
+
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <KpiTile size="sm" label="Today" value={formatHours(secondsBetween(here, startOfDay(now), now + 1, now))} />
+          <KpiTile size="sm" label={period.label} value={formatHours(periodSeconds.get(client.id) ?? 0)} />
+          <KpiTile size="sm" label="Open" value={String(open.length)} />
+          <KpiTile size="sm" label="Overdue" value={String(overdue)} tone={overdue ? "text-rose-700 dark:text-rose-300" : undefined} />
+        </div>
+
+        {parts.length > 0 && (
+          <div className="mt-5">
+            <p className="mb-2 text-xs font-medium text-stone-600">Hours by project</p>
+            <StackedProgressBar parts={parts} />
+          </div>
+        )}
+      </Card>
+
+      <ProjectsCard client={client} projectId={projectId} seconds={periodSeconds} live={live} filters={filters} onFilters={onFilters} />
+
+      <Card className="@container/pane overflow-clip">
+        <CardHead className="mb-0 px-5 pt-5 pb-4" title="Recent tasks" sub={`${open.length} open`} />
+        {recent.length ? (
+          <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+            {recent.map((s) => (
+              <SubtaskRow key={s.id} subtask={s} seconds={periodSeconds.get(s.id) ?? 0} context />
+            ))}
+          </ul>
+        ) : (
+          <Empty className="border-t border-[var(--line)]" title="No open subtasks" />
+        )}
+      </Card>
+
+      {cycleEntries && client.budgetHours > 0 && (
+        <Card>
+          <ClientCyclesCard clientId={client.id} entries={cycleEntries} now={now} />
+        </Card>
       )}
-      <h3 className="px-4 pt-4 pb-1.5 text-xs font-semibold tracking-wider text-stone-500 uppercase">Recent subtasks</h3>
-      {recent.length ? (
-        <ul className="divide-y divide-[var(--line)]">
-          {recent.map((s) => (
-            <SubtaskRow key={s.id} subtask={s} seconds={seconds.get(s.id) ?? 0} context />
-          ))}
-        </ul>
-      ) : (
-        <EmptyState icon={ListChecks} title="No open subtasks" />
-      )}
-      <div className="calm border-t border-[var(--line)]">
-        {cycleEntries && <ClientCyclesCard clientId={client.id} entries={cycleEntries} now={now} />}
-      </div>
-    </div>
+    </>
   );
 }

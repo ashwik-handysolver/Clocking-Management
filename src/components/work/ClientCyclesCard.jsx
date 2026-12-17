@@ -69,11 +69,11 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
   const months = client.cycleMonths || 1;
 
   return (
-    <Frame className={clientId ? "px-4 py-4" : "p-5"}>
+    <Frame className="p-5">
       {/* Title, client picker, summary */}
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h2 className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-heading">
-          <IconChip icon={BarChart3} tone="brand" size="sm" />
+        <h2 className="flex items-center gap-2.5 text-[15px] font-semibold text-heading">
+          {!clientId && <IconChip icon={BarChart3} tone="brand" size="sm" />}
           Billing cycles
         </h2>
         {clientId ? null : clients.length > PILLS_MAX ? (

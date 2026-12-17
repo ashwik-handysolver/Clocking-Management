@@ -35,7 +35,7 @@ export function useColumnKeys(routeId, onBack) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       const rows = [...col.querySelectorAll("[data-row]")];
       rows[rows.indexOf(row) + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
-    } else if (e.key === "ArrowRight" && n < 2) {
+    } else if (e.key === "ArrowRight" && n < 1) {
       if (row.getAttribute("aria-current") === "true") {
         if (!focusColumn(n + 1)) return;
       } else {
