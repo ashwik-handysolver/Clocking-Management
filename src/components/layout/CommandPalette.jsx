@@ -114,7 +114,7 @@ export default function CommandPalette({ onClose }) {
             placeholder="Search work…"
             className="h-13 min-w-0 flex-1 bg-transparent text-base text-stone-900 outline-none placeholder:text-stone-500"
           />
-          <kbd className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-stone-600">Esc</kbd>
+          <kbd className="rounded bg-stone-100 px-1.5 py-0.5 tabular-nums text-[11px] text-stone-600">Esc</kbd>
         </label>
         <div id="palette-list" ref={list} role="listbox" aria-label="Results" className="min-h-0 overflow-y-auto p-2 scrollbar-thin" data-lenis-prevent>
           {groups.map((g) => (
@@ -158,7 +158,7 @@ function Row({ n, item, on, blocked, onHover, onOpen, onClock }) {
       {on && (
         <span className="flex shrink-0 items-center gap-2">
           <span className="rounded px-1.5 py-1 text-xs whitespace-nowrap text-stone-600 max-sm:hidden">
-            <kbd className="font-mono">↵</kbd> Open
+            <kbd className="tabular-nums">↵</kbd> Open
           </span>
           {item.type === "subtask" && (
             <button
@@ -172,10 +172,10 @@ function Row({ n, item, on, blocked, onHover, onOpen, onClock }) {
                 e.stopPropagation();
                 onClock();
               }}
-              className="inline-flex items-center gap-1.5 rounded border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-xs font-medium whitespace-nowrap text-orange-700 transition-all enabled:hover:bg-orange-600 enabled:hover:text-white disabled:cursor-not-allowed disabled:opacity-50 dark:text-orange-300"
+              className="inline-flex items-center gap-1.5 rounded border border-[var(--card-glass-border)] bg-stone-100 px-2 py-1 text-xs font-medium whitespace-nowrap text-stone-700 transition-all enabled:hover:bg-indigo-600 enabled:hover:text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/5 dark:text-stone-300"
             >
               <Play className="size-3" fill="currentColor" />
-              <kbd className="font-mono max-sm:hidden">{MOD} ↵</kbd> Clock In
+              <kbd className="tabular-nums max-sm:hidden">{MOD} ↵</kbd> Clock In
             </button>
           )}
         </span>

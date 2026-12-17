@@ -7,7 +7,7 @@ export function MetricRow({ items, className }) {
       {items.map(({ label, value, tone }) => (
         <div key={label} className="min-w-0 bg-surface px-4 py-2.5">
           <dt className="text-xs text-stone-500">{label}</dt>
-          <dd className={cx("mt-0.5 truncate font-mono text-sm font-bold tabular-nums", tone ?? "text-stone-900")}>{value}</dd>
+          <dd className={cx("mt-0.5 truncate tabular-nums text-sm font-bold", tone ?? "text-stone-900")}>{value}</dd>
         </div>
       ))}
     </dl>

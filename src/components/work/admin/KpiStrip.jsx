@@ -1,27 +1,9 @@
 import { formatHours } from "../../../lib/time";
-import { CountUp } from "../../motion";
 import { Avatar } from "../../ui";
 import { bucketsOf, change, clip, touching } from "./data";
-import { Delta, Panel, Sparkline } from "./parts";
+import { Delta, KpiTile, Sparkline } from "./parts";
 
 /* Key numbers for the period, each with a small picture of where it came from. */
-
-function Kpi({ label, value, children, foot }) {
-  return (
-    <Panel className="gap-3 max-sm:p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-stone-500">{label}</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">
-            <CountUp text={value} />
-          </p>
-        </div>
-        {children}
-      </div>
-      <div className="mt-auto">{foot}</div>
-    </Panel>
-  );
-}
 
 export default function KpiStrip({ p, team, entries, now }) {
   const inPeriod = touching(entries, p.from, p.end, now);
@@ -43,7 +25,7 @@ export default function KpiStrip({ p, team, entries, now }) {
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-      <Kpi
+      <KpiTile
         label="Team hours"
         value={formatHours(seconds)}
         foot={
@@ -54,7 +36,7 @@ export default function KpiStrip({ p, team, entries, now }) {
         }
       />
 
-      <Kpi
+      <KpiTile
         label="Live now"
         value={`${live.length} / ${team.length}`}
         foot={
@@ -73,7 +55,7 @@ export default function KpiStrip({ p, team, entries, now }) {
         }
       />
 
-      <Kpi
+      <KpiTile
         label="Tasks worked on"
         value={String(tasks)}
         foot={
@@ -83,7 +65,6 @@ export default function KpiStrip({ p, team, entries, now }) {
           </>
         }
       />
-
     </div>
   );
 }

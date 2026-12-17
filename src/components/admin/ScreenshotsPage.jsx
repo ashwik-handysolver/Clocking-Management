@@ -398,12 +398,12 @@ export default function ScreenshotsPage() {
                               {x.subtask?.name ?? "Deleted subtask"}
                             </span>
                             {x.subtask && <ItemContext id={x.subtask.id} className="my-1" />}
-                            <span className="block truncate font-mono text-xs text-stone-500 tabular-nums">
+                            <span className="block truncate tabular-nums text-xs text-stone-500">
                               {formatTime(x.start)}–{x.end ? formatTime(x.end) : "now"} · {durationLabel((x.end ?? Date.now()) - x.start)}
                               {x.end == null && <span className="ml-1.5 inline-block size-1.5 animate-pulse-dot rounded-full bg-emerald-500 align-middle" />}
                             </span>
                           </span>
-                          <span className="shrink-0 rounded-md px-1.5 py-1 font-mono text-xs text-stone-500">
+                          <span className="shrink-0 rounded-md px-1.5 py-1 tabular-nums text-xs text-stone-500">
                             {x.shots.length} <Camera className="mb-0.5 inline size-3.5 text-stone-400" />
                           </span>
                           <ChevronDown className={cx("size-4 shrink-0 text-stone-400 transition-transform group-hover:text-stone-700", isOpen && "rotate-180")} />
@@ -442,7 +442,7 @@ export default function ScreenshotsPage() {
                                     // The last preview tile stands for the rest; the viewer has them all.
                                     <span className="absolute inset-0 grid place-items-center bg-black/60 text-white">
                                       <span className="text-center leading-tight">
-                                        <span className="block font-mono text-lg font-bold">+{hidden + 1}</span>
+                                        <span className="block tabular-nums text-lg font-bold">+{hidden + 1}</span>
                                       </span>
                                     </span>
                                   ) : (

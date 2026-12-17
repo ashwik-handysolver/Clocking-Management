@@ -34,12 +34,12 @@ export default function GreetingHeader({ today, streak }) {
         <span className={CHIP}>
           <Clock className="size-3.5 text-stone-400" />
           Today
-          <span className="font-mono font-bold text-stone-900 tabular-nums">{formatHours(today)}</span>
+          <span className="tabular-nums font-bold text-stone-900">{formatHours(today)}</span>
         </span>
         <span className={CHIP}>
           <Flame className="size-3.5 text-stone-400" />
           Streak
-          <span className="font-mono font-bold text-stone-900 tabular-nums">{streak}d</span>
+          <span className="tabular-nums font-bold text-stone-900">{streak}d</span>
         </span>
       </div>
     </header>

@@ -104,17 +104,17 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
         <dl className="ml-auto flex flex-wrap gap-x-5 gap-y-1 text-xs">
           <div>
             <dt className="font-semibold text-stone-400">Client hours</dt>
-            <dd className="font-mono font-bold text-stone-900 tabular-nums">
+            <dd className="tabular-nums font-bold text-stone-900">
               {client.budgetHours}h <span className="font-semibold text-stone-400">/ {months === 1 ? "month" : `${months} months`}</span>
             </dd>
           </div>
           <div>
             <dt className="font-semibold text-stone-400">Average per cycle</dt>
-            <dd className="font-mono font-bold text-stone-900 tabular-nums">{avg == null ? "—" : formatHours(avg)}</dd>
+            <dd className="tabular-nums font-bold text-stone-900">{avg == null ? "—" : formatHours(avg)}</dd>
           </div>
           <div>
             <dt className="font-semibold text-stone-400">Cycles over</dt>
-            <dd className={cx("font-mono font-bold tabular-nums", overCount ? "text-red-600" : "text-stone-900")}>
+            <dd className={cx("tabular-nums font-bold", overCount ? "text-red-600" : "text-stone-900")}>
               {finished.length ? `${overCount} of ${finished.length}` : "—"}
             </dd>
           </div>
@@ -124,7 +124,7 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
       {/* Chart: y-axis, recessive grid, dashed target line, one bar per cycle with its hours on top.
           pt-8 keeps the top labels clear of the header. */}
       <div className="flex gap-2 pt-8">
-        <div className="relative w-9 shrink-0 text-right font-mono text-[11px] text-stone-400" style={{ height: PLOT_H }}>
+        <div className="relative w-9 shrink-0 text-right tabular-nums text-[11px] text-stone-400" style={{ height: PLOT_H }}>
           {ticks.map((t) => (
             <span key={t} className="absolute right-0 -translate-y-1/2 tabular-nums" style={{ bottom: `${pct(t)}%` }}>
               {Math.round(t / 3600)}h
@@ -164,7 +164,7 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
                       />
                       {/* Hours just above the bar (the plot keeps headroom for it); appear once the bar has grown */}
                       <span
-                        className={cx("absolute inset-x-0 animate-fade-in text-center font-mono text-xs font-bold tabular-nums", over ? "text-red-600" : "text-stone-800")}
+                        className={cx("absolute inset-x-0 animate-fade-in text-center tabular-nums text-xs font-bold", over ? "text-red-600" : "text-stone-800")}
                         style={{ bottom: `calc(${pct(c.seconds)}% + 4px)`, animationDelay: `${300 + i * 60}ms` }}
                       >
                         {formatHours(c.seconds)}
@@ -181,10 +181,10 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
                             {formatDate(c.start, { day: "numeric", month: "short", year: "numeric" })} – {formatDate(c.end, { day: "numeric", month: "short", year: "numeric" })}
                           </p>
                           <p className="mt-0.5">
-                            <b className="font-mono tabular-nums">{formatHours(c.seconds)}</b> of {client.budgetHours}h · {Math.round((c.seconds / target) * 100)}%
+                            <b className="tabular-nums">{formatHours(c.seconds)}</b> of {client.budgetHours}h · {Math.round((c.seconds / target) * 100)}%
                             {over && <span className="ml-1 font-bold text-red-300">over</span>}
                           </p>
-                          {c.nonBillable > 0 && <p className="text-white/60">+ <span className="font-mono tabular-nums">{formatHours(c.nonBillable)}</span> non-billable</p>}
+                          {c.nonBillable > 0 && <p className="text-white/60">+ <span className="tabular-nums">{formatHours(c.nonBillable)}</span> non-billable</p>}
                           {c.current && <p className="text-white/60">In progress</p>}
                         </div>
                       )}
@@ -196,7 +196,7 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
             {/* Cycle labels */}
             <div className="mt-2 flex gap-3 px-1 sm:gap-5">
               {cycles.map((c) => (
-                <span key={c.start} className={cx("flex-1 text-center font-mono text-[11px] leading-tight", c.current ? "text-stone-900" : "text-stone-500")}>
+                <span key={c.start} className={cx("flex-1 text-center tabular-nums text-[11px] leading-tight", c.current ? "text-stone-900" : "text-stone-500")}>
                   {cycleLabel(c, months)}
                   {c.current && <span className="block font-semibold">now</span>}
                   {c.upcoming && <span className="block font-semibold">starts soon</span>}

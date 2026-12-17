@@ -21,7 +21,7 @@ export function Legend({ values }) {
         <span key={s.key} className="flex items-center gap-1.5">
           <span className={cx("size-2.5 rounded-sm", s.swatch)} />
           {s.label}
-          {values && <span className="font-mono font-bold text-stone-800 tabular-nums">{formatHours(values[s.key])}</span>}
+          {values && <span className="tabular-nums font-bold text-stone-800">{formatHours(values[s.key])}</span>}
         </span>
       ))}
     </div>
@@ -36,11 +36,11 @@ function Tooltip({ title, values }) {
         <span key={s.key} className="flex items-center gap-2">
           <span className={cx("size-2 rounded-sm", s.swatch)} />
           <span className="flex-1 text-white/75">{s.label}</span>
-          <span className="font-mono font-bold tabular-nums">{formatHours(values[s.key])}</span>
+          <span className="tabular-nums font-bold">{formatHours(values[s.key])}</span>
         </span>
       ))}
       <span className="mt-1 flex justify-between gap-4 border-t border-white/15 pt-1 text-white/75">
-        Total <span className="font-mono font-bold text-white tabular-nums">{formatHours(values.billable + values.non)}</span>
+        Total <span className="tabular-nums font-bold text-white">{formatHours(values.billable + values.non)}</span>
       </span>
     </span>
   );
@@ -75,7 +75,7 @@ export function StackedBars({ rows }) {
               >
                 {r.label}
               </Label>
-              <span className="shrink-0 font-mono text-sm font-bold text-stone-900 tabular-nums">{formatHours(total)}</span>
+              <span className="shrink-0 tabular-nums text-sm font-bold text-stone-900">{formatHours(total)}</span>
             </div>
             <div className="h-2 rounded-full bg-slate-100 dark:bg-zinc-800" aria-label={`${r.label}: ${formatHours(r.billable)} billable, ${formatHours(r.non)} non-billable`}>
               {/* The coloured part grows in from the left */}

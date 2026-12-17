@@ -267,7 +267,7 @@ function Report() {
           {period === "custom" ? (
             <DateRangePicker from={custom[0]} to={custom[1]} onChange={setCustom} />
           ) : (
-            <span className="font-mono text-xs text-stone-500 tabular-nums">
+            <span className="tabular-nums text-xs text-stone-500">
               {formatDate(fromKey)} – {formatDate(toKey)}
             </span>
           )}
@@ -377,7 +377,7 @@ const billingOfGroup = (g) => (g.billable && g.non ? "mixed" : g.billable ? "bil
 /** Numbers column shared by every breakdown row. */
 function Figures({ g }) {
   return (
-    <span className="flex shrink-0 items-baseline gap-3 text-right font-mono tabular-nums">
+    <span className="flex shrink-0 items-baseline gap-3 text-right tabular-nums">
       <span className="hidden w-32 text-xs whitespace-nowrap text-stone-500 @lg:block">{formatHours(g.billable)} billable</span>
       <span className="w-20 text-xs font-bold whitespace-nowrap text-stone-900">{formatHours(g.secs)}</span>
     </span>

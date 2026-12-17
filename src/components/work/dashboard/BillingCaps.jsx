@@ -69,7 +69,7 @@ export default function BillingCaps({ holidays, now }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="font-mono text-sm font-medium text-stone-900 tabular-nums">
+        <p className="tabular-nums text-sm font-medium text-stone-900">
           {formatHours(stats.used)} <span className="text-stone-500">/ {cycle.hours}h {cycle.months === 1 ? "monthly " : ""}cap</span>
         </p>
         <span className={cx("inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap", look.pill)}>
@@ -80,7 +80,7 @@ export default function BillingCaps({ holidays, now }) {
       <div role="img" aria-label={`${Math.round(stats.pct)}% of the cap used`} className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
         <div className={cx("h-full rounded-full transition-[width] duration-500 ease-smooth", look.bar)} style={{ width: `${Math.min(100, stats.pct)}%` }} />
       </div>
-      <p className="mt-2 font-mono text-xs text-stone-500 tabular-nums">
+      <p className="mt-2 tabular-nums text-xs text-stone-500">
         {formatDate(cycle.start)} – {formatDate(cycle.end)} · {left}
       </p>
     </Card>

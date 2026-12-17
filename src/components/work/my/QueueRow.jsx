@@ -46,7 +46,7 @@ export default function QueueRow({ sub, byMe, secs, selected, onSelect }) {
       </div>
       <div className="ml-11 flex basis-full items-center gap-3 text-xs @xl/queue:ml-0 @xl/queue:basis-auto">
         {sub.due && <span className={cx("font-medium whitespace-nowrap", DUE_TONE[due.tone])}>{due.label}</span>}
-        <span className="font-mono whitespace-nowrap text-stone-500 tabular-nums @xl/queue:w-16 @xl/queue:text-right">{secs > 0 ? formatHours(secs) : ""}</span>
+        <span className="tabular-nums whitespace-nowrap text-stone-500 @xl/queue:w-16 @xl/queue:text-right">{secs > 0 ? formatHours(secs) : ""}</span>
         <span className="flex @xl/queue:w-28">
           <StatusPill item={sub} />
         </span>

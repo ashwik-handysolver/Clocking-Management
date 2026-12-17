@@ -40,10 +40,10 @@ export default function RecentSessions({ entries, now }) {
                   <span title={sub?.name} className="block truncate text-sm font-semibold text-stone-900">{sub?.name ?? "Deleted subtask"}</span>
                   {sub && <ItemContext id={sub.id} className="mt-1" />}
                 </button>
-                <span className="font-mono text-xs whitespace-nowrap text-stone-500 tabular-nums">
+                <span className="tabular-nums text-xs whitespace-nowrap text-stone-500">
                   {formatDate(e.start)} · {formatTime(e.start)}–{live ? "now" : formatTime(e.end)}
                 </span>
-                <span className="ml-auto inline-flex items-center justify-center @2xl/sessions:ml-0 gap-1.5 rounded-md bg-stone-100 px-2 py-1 font-mono text-xs font-medium whitespace-nowrap text-stone-900 tabular-nums">
+                <span className="ml-auto inline-flex items-center justify-center @2xl/sessions:ml-0 gap-1.5 rounded-md bg-stone-100 px-2 py-1 tabular-nums text-xs font-medium whitespace-nowrap text-stone-900">
                   {live && <span className="size-1.5 animate-pulse-dot rounded-full bg-accent" />}
                   {formatHours(entrySeconds(e, now))}
                 </span>
@@ -56,7 +56,7 @@ export default function RecentSessions({ entries, now }) {
                     <button
                       type="button"
                       onClick={() => setOpenId(e.id)}
-                      className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs whitespace-nowrap text-stone-500 transition-colors hover:bg-stone-200/70 hover:text-stone-900"
+                      className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 tabular-nums text-xs whitespace-nowrap text-stone-500 transition-colors hover:bg-stone-200/70 hover:text-stone-900"
                     >
                       <Camera className="size-3.5" />
                       <span className="tabular-nums">{shots}</span> {shots === 1 ? "shot" : "shots"}

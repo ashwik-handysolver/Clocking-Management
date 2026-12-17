@@ -96,7 +96,7 @@ export default function DayRibbon({ entries, now }) {
           })}
           <Needle at={(t) => pos(hourOf(t))} />
         </div>
-        <div aria-hidden="true" className="relative mt-1.5 h-4 font-mono text-[11px] text-stone-400 tabular-nums">
+        <div aria-hidden="true" className="relative mt-1.5 h-4 tabular-nums text-[11px] text-stone-400">
           {ticks.map((h) => (
             <span key={h} className={cx("absolute", h === firstHour ? "" : h === lastHour ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${pos(h)}%` }}>
               {String(h).padStart(2, "0")}
@@ -110,7 +110,7 @@ export default function DayRibbon({ entries, now }) {
             <li key={p.id} className="flex min-w-0 items-center gap-1.5">
               <ContextBadges client={p.client} project={p} />
               {p.live && <span title="Clocked in" className="size-1.5 shrink-0 animate-pulse-dot rounded-full bg-accent" />}
-              <span className="ml-0.5 font-mono text-stone-500 tabular-nums">{formatHours(p.seconds)}</span>
+              <span className="ml-0.5 tabular-nums text-stone-500">{formatHours(p.seconds)}</span>
             </li>
           ))}
         </ul>
@@ -144,7 +144,7 @@ function BlockTip({ block, shots, at }) {
       <p className="mt-0.5 flex items-center gap-1.5 text-stone-500">
         <span className="truncate">{block.project.name}</span>
       </p>
-      <p className="mt-0.5 font-mono text-stone-500 tabular-nums">
+      <p className="mt-0.5 tabular-nums text-stone-500">
         {formatTime(block.from)}–{block.live ? "now" : formatTime(block.to)} · {formatHours((block.to - block.from) / 1000)}
         {block.manual ? " · Manual" : shots != null && ` · ${shots} ${shots === 1 ? "shot" : "shots"}`}
       </p>

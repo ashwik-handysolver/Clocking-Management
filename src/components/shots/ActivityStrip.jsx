@@ -19,7 +19,7 @@ export default function ActivityStrip({ slots, className }) {
           </span>
         ))}
       </div>
-      <span className="w-20 shrink-0 text-right font-mono text-xs text-stone-500 tabular-nums">{pct}% active</span>
+      <span className="w-20 shrink-0 text-right tabular-nums text-xs text-stone-500">{pct}% active</span>
     </div>
   );
 }

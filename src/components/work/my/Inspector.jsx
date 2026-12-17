@@ -124,7 +124,7 @@ export default function Inspector({ subtask, entries, now }) {
               <li key={s.id}>
                 <button type="button" onClick={() => open(s)} aria-label={`Screenshot at ${formatTime(s.takenAt)}`} className={SHOT_TILE}>
                   <Thumb url={urls.get(s.path)} />
-                  <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white tabular-nums backdrop-blur-sm">{formatTime(s.takenAt)}</span>
+                  <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 tabular-nums text-[10px] text-white backdrop-blur-sm">{formatTime(s.takenAt)}</span>
                 </button>
               </li>
             ))}
@@ -145,7 +145,7 @@ export default function Inspector({ subtask, entries, now }) {
             {notes.map((e) => (
               <li key={e.id} className="text-sm text-stone-800">
                 <p className="break-words">{e.note}</p>
-                <p className="mt-0.5 font-mono text-[11px] text-stone-500 tabular-nums">
+                <p className="mt-0.5 tabular-nums text-[11px] text-stone-500">
                   {formatDate(e.start)} · {formatTime(e.start)}
                 </p>
               </li>
@@ -176,7 +176,7 @@ function Metric({ label, className, children }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-stone-500">{label}</dt>
-      <dd className={cx("mt-0.5 truncate font-mono text-sm font-bold tabular-nums", className ?? "text-stone-900")}>{children}</dd>
+      <dd className={cx("mt-0.5 truncate tabular-nums text-sm font-bold", className ?? "text-stone-900")}>{children}</dd>
     </div>
   );
 }

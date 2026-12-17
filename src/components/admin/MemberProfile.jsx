@@ -202,7 +202,7 @@ export default function MemberProfile({ memberId }) {
                 className="!h-9 w-48"
                 aria-label="Switch person"
               />
-              <span className="hidden shrink-0 font-mono text-xs whitespace-nowrap text-stone-500 tabular-nums sm:inline">
+              <span className="hidden shrink-0 tabular-nums text-xs whitespace-nowrap text-stone-500 sm:inline">
                 {at + 1} of {team.length}
               </span>
               <Button size="sm" variant="ghost" iconOnly icon={ChevronRight} disabled={!next} onClick={() => next && navigate("team", next.id)} aria-label={next ? `Next: ${next.name}` : "Next"} title={next?.name} />
@@ -403,7 +403,7 @@ export default function MemberProfile({ memberId }) {
                       <button type="button" onClick={() => sub && openItem(sub.id)} className="flex w-full items-center gap-3 py-2.5 text-left">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold text-stone-900">{sub?.name ?? "Deleted subtask"}</span>
-                          <span className="block truncate font-mono text-xs text-stone-500 tabular-nums">
+                          <span className="block truncate tabular-nums text-xs text-stone-500">
                             {formatDate(e.start)} · {formatTime(e.start)}–{e.end ? formatTime(e.end) : "now"}
                             {e.source === "manual" && (
                               <>
@@ -413,7 +413,7 @@ export default function MemberProfile({ memberId }) {
                             )}
                           </span>
                         </span>
-                        <span className="shrink-0 font-mono text-xs font-bold text-stone-900 tabular-nums">
+                        <span className="shrink-0 tabular-nums text-xs font-bold text-stone-900">
                           {e.end == null && <span className="mr-1.5 inline-block size-2 animate-pulse-dot rounded-full bg-emerald-500" />}
                           {formatHours(entrySeconds(e, now))}
                         </span>
@@ -485,7 +485,7 @@ function ShotsPreview({ member }) {
                   {s && urls.get(s.path) && <img src={urls.get(s.path)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
                 </span>
                 {s && (
-                  <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white tabular-nums">
+                  <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 tabular-nums text-[10px] text-white">
                     {formatDate(s.takenAt)} · {formatTime(s.takenAt)}
                   </span>
                 )}
@@ -506,13 +506,13 @@ function CompareCard({ name, mine, team }) {
     <div className="flex flex-wrap items-center gap-x-8 gap-y-3 bg-surface p-4">
       <div>
         <p className="text-xs text-stone-500">{name} · per day</p>
-        <p className="mt-1.5 font-mono text-xl font-bold tracking-tight text-stone-900 tabular-nums">
+        <p className="mt-1.5 tabular-nums text-xl font-bold tracking-tight text-stone-900">
           <CountUp text={formatHours(mine)} />
         </p>
       </div>
       <span
         className={cx(
-          "rounded-md border px-2 py-0.5 font-mono text-xs font-medium tabular-nums",
+          "rounded-md border px-2 py-0.5 tabular-nums text-xs font-medium",
           flat ? "border-stone-200 bg-stone-100 text-stone-600" : diff > 0 ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-700" : "border-amber-400/20 bg-amber-400/10 text-amber-800",
         )}
       >
@@ -520,7 +520,7 @@ function CompareCard({ name, mine, team }) {
       </span>
       <div>
         <p className="text-xs text-stone-500">Team · per day</p>
-        <p className="mt-1.5 font-mono text-xl font-bold tracking-tight text-stone-500 tabular-nums">
+        <p className="mt-1.5 tabular-nums text-xl font-bold tracking-tight text-stone-500">
           <CountUp text={formatHours(team)} />
         </p>
       </div>
@@ -591,7 +591,7 @@ function HoursChart({ entries, onPick }) {
                 )}
                 style={{ height: m.secs ? `max(${(m.secs / top) * 100}%, 12px)` : "0px", animationDelay: `${i * 60}ms` }}
               />
-              <span className="absolute inset-x-0 bottom-full mb-2 truncate text-center font-mono text-xs font-bold text-stone-900 tabular-nums">
+              <span className="absolute inset-x-0 bottom-full mb-2 truncate text-center tabular-nums text-xs font-bold text-stone-900">
                 {formatHours(m.secs)}
               </span>
             </button>
@@ -600,7 +600,7 @@ function HoursChart({ entries, onPick }) {
       </div>
       <div className="mt-2 flex gap-3 sm:gap-6">
         {months.map((m) => (
-          <span key={m.start} className={cx("min-w-0 flex-1 truncate text-center font-mono text-xs", m.start === thisMonth ? "font-medium text-stone-900" : "text-stone-500")}>
+          <span key={m.start} className={cx("min-w-0 flex-1 truncate text-center tabular-nums text-xs", m.start === thisMonth ? "font-medium text-stone-900" : "text-stone-500")}>
             {formatDate(m.start, { month: "short", ...(months.length > 1 && new Date(m.start).getMonth() === 0 && { year: "numeric" }) })}
           </span>
         ))}

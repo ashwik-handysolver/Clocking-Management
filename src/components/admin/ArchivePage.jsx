@@ -43,7 +43,7 @@ export default function ArchivePage() {
                     <p className="truncate text-sm font-semibold text-stone-900">{item.name}</p>
                     <p className="truncate text-xs text-stone-500">
                       {item.type === "client" ? "Client" : `Project in ${pathLabel(index, item.id)}`} · {inside} item{inside === 1 ? "" : "s"} ·{" "}
-                      <span className="font-mono tabular-nums">{formatHours(seconds.get(item.id) ?? 0)}</span> logged
+                      <span className="tabular-nums">{formatHours(seconds.get(item.id) ?? 0)}</span> logged
                     </p>
                   </div>
                   <span className="flex gap-1">

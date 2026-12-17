@@ -127,7 +127,7 @@ export default function MyWork() {
                 <section key={g.key} aria-label={g.label}>
                   <h2 className={cx("flex items-center gap-2 border-y border-[var(--line)] bg-stone-50 px-4 py-1.5 text-xs font-medium", g.key === "overdue" || g.key === "Blocked" ? "text-red-700" : "text-stone-600")}>
                     {g.label}
-                    <span className="font-mono text-stone-500 tabular-nums">{g.subs.length}</span>
+                    <span className="tabular-nums text-stone-500">{g.subs.length}</span>
                   </h2>
                   <ul className="divide-y divide-stone-200/60">
                     {g.subs.map((s) => (
@@ -153,7 +153,7 @@ export default function MyWork() {
 function Count({ n, label }) {
   return (
     <span>
-      <span className="font-mono font-bold text-stone-900 tabular-nums">{n}</span> {label}
+      <span className="tabular-nums font-bold text-stone-900">{n}</span> {label}
     </span>
   );
 }

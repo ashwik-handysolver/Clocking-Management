@@ -50,7 +50,7 @@ export default function ContinueWork({ entries, now }) {
                   <span title={sub.name} className="block truncate text-sm font-semibold text-stone-900">{sub.name}</span>
                   <ItemContext id={sub.id} className="mt-1" />
                 </span>
-                <span className="shrink-0 text-right font-mono text-[11px] leading-tight text-stone-400 tabular-nums">
+                <span className="shrink-0 text-right tabular-nums text-[11px] leading-tight text-stone-400">
                   <span className="block font-bold text-stone-700">{formatHours(secs)}</span>
                   {timeAgo(last, now)}
                 </span>

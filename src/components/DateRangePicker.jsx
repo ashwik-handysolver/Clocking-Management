@@ -207,7 +207,7 @@ function Month({ from, to, onPick, single = false, min, max }) {
                 onClick={() => pick(day)}
                 onMouseEnter={() => setHover(day)}
                 className={cx(
-                  "grid h-9 w-full place-items-center rounded-lg font-mono text-xs tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-30",
+                  "grid h-9 w-full place-items-center rounded-lg tabular-nums text-xs transition-colors disabled:pointer-events-none disabled:opacity-30",
                   edge ? "bg-stone-900 font-bold text-surface" : day.startsWith(month) ? "text-stone-800 hover:bg-stone-200/70" : "text-stone-400 hover:bg-stone-200/70",
                   day === today && !edge && "ring-1 ring-stone-300 ring-inset",
                 )}

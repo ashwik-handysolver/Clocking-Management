@@ -69,7 +69,7 @@ export default function SubtaskRow({ subtask, seconds, flash, context = false })
       </span>
       <span className="ml-auto flex shrink-0 items-center gap-2 @xl/pane:ml-0">
         <span className="w-16 text-right whitespace-nowrap">
-          {onThis ? <RunningClock entry={running} className="text-xs font-bold text-accent" /> : <span className="font-mono text-xs text-stone-500 tabular-nums">{formatHours(seconds)}</span>}
+          {onThis ? <RunningClock entry={running} className="text-xs font-bold text-accent" /> : <span className="tabular-nums text-xs text-stone-500">{formatHours(seconds)}</span>}
         </span>
         <ClockButton subtask={subtask} labelled />
         <ItemMenu actions={menu} />

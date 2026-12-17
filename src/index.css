@@ -85,7 +85,7 @@
 
   --shadow-soft: 0 1px 2px rgb(28 25 23 / 0.04), 0 8px 24px -8px rgb(28 25 23 / 0.08);
   --shadow-float: 0 12px 40px -12px rgb(28 25 23 / 0.18);
-  --shadow-glow: 0 10px 24px -8px rgb(255 107 26 / 0.55);
+  --shadow-glow: 0 8px 20px -8px rgb(79 70 229 / 0.45);
 
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -230,10 +230,10 @@
     @apply cursor-pointer;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-500;
+    @apply outline-2 outline-offset-2 outline-indigo-500;
   }
   ::selection {
-    @apply bg-brand-200 text-stone-900;
+    @apply bg-indigo-100 text-stone-900;
   }
 }
 
@@ -254,32 +254,16 @@
     box-shadow: 0 24px 60px rgb(0 0 0 / 0.7);
   }
 
-  /* Context badges (ContextBadges.jsx): a colour per level, so the hierarchy reads at a glance. */
-  .badge-client {
-    border: 1px solid rgb(255 91 20 / 0.25);
-    background: rgb(255 91 20 / 0.08);
-    color: #b03a05;
-  }
-  .badge-project {
-    border: 1px solid rgb(14 165 233 / 0.25);
-    background: rgb(14 165 233 / 0.08);
-    color: #0369a1;
-  }
+  /* Context badges (ContextBadges.jsx): neutral chips; a project adds its colour dot. */
+  .badge-client,
+  .badge-project,
   .badge-task {
     border: 1px solid #e2e8f0;
     background: #f1f5f9;
     color: #475569;
   }
-  html.dark .badge-client {
-    border-color: color-mix(in srgb, var(--color-orange-500) 25%, transparent);
-    background: color-mix(in srgb, var(--color-orange-500) 10%, transparent);
-    color: var(--color-orange-300);
-  }
-  html.dark .badge-project {
-    border-color: color-mix(in srgb, var(--color-sky-500) 20%, transparent);
-    background: color-mix(in srgb, var(--color-sky-500) 10%, transparent);
-    color: var(--color-sky-300);
-  }
+  html.dark .badge-client,
+  html.dark .badge-project,
   html.dark .badge-task {
     border-color: rgb(63 63 70 / 0.6);
     background: rgb(39 39 42 / 0.8);
@@ -464,8 +448,9 @@
   --hero-glow: rgb(249 115 22 / 0.55);
 }
 
-/* Accent discipline on the dashboard: brand tints go neutral, so only --color-accent is orange. */
-html:not(.dark) .calm {
+/* Accent discipline everywhere: brand tints are neutral, so only --color-accent (clocked in) is orange.
+   Actions are indigo (Button "primary"). */
+html:not(.dark) {
   --color-brand-50: #f8fafc;
   --color-brand-100: #f1f5f9;
   --color-brand-200: #e2e8f0;
@@ -602,7 +587,7 @@ html.dark .palette-fixed {
 }
 
 /* The sign-in artwork keeps the brand colours in both themes. */
-html.dark .brand-fixed {
+html .brand-fixed {
   --color-brand-500: #ff6b1a;
   --color-brand-600: #f05306;
 }
@@ -620,7 +605,11 @@ html.dark .shadow-glow:not([class*="dark:shadow"]) {
 }
 
 html.dark :focus-visible {
-  outline-color: var(--color-stone-500);
+  outline-color: var(--color-indigo-400);
+}
+html.dark ::selection {
+  background: rgb(129 140 248 / 0.3);
+  color: #f4f4f5;
 }
 
 
@@ -691,7 +680,7 @@ html.dark {
   --glass-hero-border: rgb(255 255 255 / 0.1);
   --glass-hero-shadow: 0 1px 0 0 rgb(255 255 255 / 0.1) inset, 0 24px 60px -20px rgb(0 0 0 / 0.6);
 
-  --gc-fill: linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, rgb(255 255 255 / 0.015) 100%), rgb(18 18 28 / 0.74);
+  --gc-fill: linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, rgb(255 255 255 / 0.015) 100%), rgb(18 18 28 / 0.84); /* data cards stay ≥ ~82% opaque */
   --gc-rim: linear-gradient(160deg, rgb(255 255 255 / 0.24) 0%, rgb(255 255 255 / 0.09) 22%, rgb(255 255 255 / 0.03) 55%, rgb(255 255 255 / 0.07) 100%);
   --gc-inset: inset 0 1px 0 rgb(255 255 255 / 0.06);
   --gc-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 34px -14px rgb(0 0 0 / 0.65);

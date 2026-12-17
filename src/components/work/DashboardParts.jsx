@@ -49,7 +49,7 @@ export function StatTile({ icon, label, value, sub, bare }) {
         <p className="text-xs text-stone-500">{label}</p>
         <IconChip icon={icon} size="sm" />
       </div>
-      <p className="relative mt-1.5 font-mono text-xl font-bold tracking-tight text-stone-900 tabular-nums">
+      <p className="relative mt-1.5 tabular-nums text-xl font-bold tracking-tight text-stone-900">
         <CountUp text={value} />
       </p>
       {sub && <div className="relative mt-0.5 truncate text-xs text-stone-500">{sub}</div>}

@@ -514,7 +514,7 @@ function StoreStatus({ status, problem, onRetry }) {
         {(text || problem) && <p className="mt-1.5 text-sm text-stone-500">{status === "error" ? problem : text}</p>}
         {(status === "error" || status === "noMember") && (
           <div className="mt-4 flex justify-center gap-2">
-          <button type="button" onClick={onRetry} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 dark:bg-orange-600 dark:hover:bg-orange-500">
+          <button type="button" onClick={onRetry} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-orange-500">
             Try again
           </button>
           <button type="button" onClick={() => supabase.auth.signOut({ scope: "local" })} className="rounded-xl px-4 py-2 text-sm font-bold text-stone-600 hover:bg-stone-100">

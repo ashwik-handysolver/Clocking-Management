@@ -38,7 +38,7 @@ export function ClockButton({ subtask, labelled = false }) {
         // Solid orange while it's running; otherwise a raised grey button that warms up on hover (when it can be used).
         onThis
           ? "bg-accent text-white hover:scale-105 hover:bg-accent-strong"
-          : "border border-stone-200 bg-stone-100 text-stone-600 enabled:hover:border-orange-500/40 enabled:hover:bg-orange-500/15 enabled:hover:text-orange-700 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-300 dark:enabled:hover:border-orange-500/40 dark:enabled:hover:bg-orange-500/15 dark:enabled:hover:text-orange-400",
+          : "border border-stone-200 bg-stone-100 text-stone-600 enabled:hover:border-indigo-500/40 enabled:hover:bg-indigo-500/15 enabled:hover:text-indigo-700 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-300 dark:enabled:hover:border-orange-500/40 dark:enabled:hover:bg-orange-500/15 dark:enabled:hover:text-orange-400",
       )}
     >
       {/* Keyed so the icon spins in whenever it switches between play and stop */}
@@ -55,5 +55,5 @@ export function ClockButton({ subtask, labelled = false }) {
 /** The running time of one clocking. Its own component, so only it redraws every second. */
 export function RunningClock({ entry, className }) {
   const now = useNow();
-  return <span className={cx("font-mono tabular-nums", className)}>{formatClock(entrySeconds(entry, now))}</span>;
+  return <span className={cx("tabular-nums", className)}>{formatClock(entrySeconds(entry, now))}</span>;
 }

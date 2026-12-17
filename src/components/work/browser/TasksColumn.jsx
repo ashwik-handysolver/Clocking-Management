@@ -135,7 +135,7 @@ function ProjectHeading({ project, on, seconds }) {
       <h2 className={cx("min-w-0 flex-1 truncate text-xs font-semibold tracking-wider uppercase", on ? "text-brand-700" : "text-stone-500")} title={[project.name, project.description].filter(Boolean).join("\n")}>
         {project.name}
       </h2>
-      <span className="shrink-0 font-mono text-[11px] text-stone-400 tabular-nums">{formatHours(seconds)}</span>
+      <span className="shrink-0 tabular-nums text-[11px] text-stone-400">{formatHours(seconds)}</span>
       <ItemMenu actions={menu} label="Project actions" className="-mr-1" />
     </div>
   );
@@ -169,12 +169,12 @@ function TaskRow({ task, on, seconds, live, subtasks }) {
       </span>
       {live && <span title="Clocked in" className="size-1.5 shrink-0 animate-pulse-dot rounded-full bg-emerald-500" />}
       {subtasks.length > 0 && (
-        <span title={`${done} of ${subtasks.length} subtasks done`} className="inline-flex shrink-0 items-center gap-1 rounded-md bg-stone-200/60 px-1.5 font-mono text-[11px] leading-4 text-stone-600 tabular-nums">
+        <span title={`${done} of ${subtasks.length} subtasks done`} className="inline-flex shrink-0 items-center gap-1 rounded-md bg-stone-200/60 px-1.5 tabular-nums text-[11px] leading-4 text-stone-600">
           <ListChecks className="size-3" />
           {subtasks.length}
         </span>
       )}
-      <span className="w-14 shrink-0 text-right font-mono text-xs whitespace-nowrap text-stone-500 tabular-nums">{formatHours(seconds)}</span>
+      <span className="w-14 shrink-0 text-right tabular-nums text-xs whitespace-nowrap text-stone-500">{formatHours(seconds)}</span>
     </button>
   );
 }

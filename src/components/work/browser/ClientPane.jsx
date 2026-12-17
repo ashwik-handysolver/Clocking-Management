@@ -52,7 +52,7 @@ export default function ClientPane({ client, seconds, timed, now }) {
         <div className="space-y-2 border-b border-[var(--line)] px-4 py-3">
           <p className="flex items-center justify-between text-xs text-stone-500">
             This cycle
-            <span className="font-mono tabular-nums">
+            <span className="tabular-nums">
               <span className="font-bold text-stone-900">{formatHours(stats.used)}</span> / {cycle.hours}h
             </span>
           </p>

@@ -193,7 +193,7 @@ export default function ItemForm({ id, type: initialType = "client", contextId, 
                 onClick={() => changeType(t)}
                 className={cx(
                   "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition",
-                  type === t ? "bg-brand-500 dark:bg-orange-600 text-white shadow-glow" : "text-stone-500 hover:text-stone-800",
+                  type === t ? "bg-indigo-600 text-white shadow-sm dark:bg-indigo-500" : "text-stone-500 hover:text-stone-800",
                 )}
               >
                 <Icon className="size-3.5" />

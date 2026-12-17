@@ -30,7 +30,7 @@ export function Switch({ on, onChange, label, disabled }) {
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={cx("relative mt-2 block h-5 w-9 rounded-full transition-colors disabled:opacity-50", on ? "bg-brand-500 dark:bg-orange-600" : "bg-stone-300")}
+      className={cx("relative mt-2 block h-5 w-9 rounded-full transition-colors disabled:opacity-50", on ? "bg-indigo-600 dark:bg-indigo-500" : "bg-stone-300")}
     >
       <span className={cx("absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform", on && "translate-x-4")} />
     </button>

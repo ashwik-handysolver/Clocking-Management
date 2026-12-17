@@ -113,7 +113,7 @@ export default function TaskPane({ task, focusId, seconds, timed, now }) {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex w-full items-center gap-2 border-y border-dashed border-stone-200 px-4 py-2.5 text-left text-sm font-medium text-stone-500 transition-colors hover:bg-orange-500/5 hover:text-orange-700 focus-visible:outline-offset-[-2px] dark:hover:text-orange-300"
+            className="flex w-full items-center gap-2 border-y border-dashed border-stone-200 px-4 py-2.5 text-left text-sm font-medium text-stone-500 transition-colors hover:bg-indigo-500/5 hover:text-indigo-700 focus-visible:outline-offset-[-2px] dark:hover:text-indigo-300"
           >
             <Plus className="size-4" /> New subtask
           </button>

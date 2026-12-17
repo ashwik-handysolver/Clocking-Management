@@ -9,7 +9,7 @@ import { matchesText } from "./filters";
 
 /** Selected rows in any column: a quiet fill with an accent line on the left edge. */
 export const ROW = "relative block w-full text-left transition-colors focus-visible:outline-offset-[-2px]";
-export const ROW_ON = "bg-stone-100 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-brand-500 dark:before:bg-orange-500";
+export const ROW_ON = "bg-stone-100 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-indigo-500 dark:before:bg-indigo-400";
 
 /** Column 1: every client. The search also finds clients by what's inside them. */
 export default function ClientsColumn({ selectedId, seconds, live }) {
@@ -50,10 +50,10 @@ export default function ClientsColumn({ selectedId, seconds, live }) {
                 {c.name}
               </span>
               {live.has(c.id) && <span title="Clocked in" className="size-1.5 shrink-0 animate-pulse-dot rounded-full bg-emerald-500" />}
-              <span title={`${projects} ${projects === 1 ? "project" : "projects"}`} className="shrink-0 rounded-md bg-stone-200/60 px-1.5 font-mono text-[11px] leading-4 text-stone-600 tabular-nums">
+              <span title={`${projects} ${projects === 1 ? "project" : "projects"}`} className="shrink-0 rounded-md bg-stone-200/60 px-1.5 tabular-nums text-[11px] leading-4 text-stone-600">
                 {projects}
               </span>
-              <span className="ml-auto shrink-0 font-mono text-xs text-stone-500 tabular-nums">{formatHours(seconds.get(c.id) ?? 0)}</span>
+              <span className="ml-auto shrink-0 tabular-nums text-xs text-stone-500">{formatHours(seconds.get(c.id) ?? 0)}</span>
             </button>
           );
         })}

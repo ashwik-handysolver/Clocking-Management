@@ -65,7 +65,7 @@ export default function SessionShots({ entry, onClose }) {
           <div className="min-w-0 flex-1 space-y-1.5">
             <h2 title={sub?.name} className="truncate text-sm font-semibold text-stone-900">{sub?.name ?? "Deleted subtask"}</h2>
             {sub && <ItemContext id={sub.id} />}
-            <p className="font-mono text-xs text-stone-500 tabular-nums">
+            <p className="tabular-nums text-xs text-stone-500">
               {formatDate(entry.start)} · {formatTime(entry.start)}–{entry.end ? formatTime(entry.end) : "now"}
             </p>
           </div>
@@ -91,7 +91,7 @@ export default function SessionShots({ entry, onClose }) {
                   <button type="button" onClick={() => setAt(i)} aria-label={`Screenshot at ${formatTime(s.takenAt)}`} className={SHOT_TILE}>
                     <Thumb url={urls.get(s.path)} />
                   </button>
-                  <span className="mt-1 block font-mono text-[11px] text-stone-500 tabular-nums">{formatTime(s.takenAt)}</span>
+                  <span className="mt-1 block tabular-nums text-[11px] text-stone-500">{formatTime(s.takenAt)}</span>
                 </li>
               ))}
             </ul>

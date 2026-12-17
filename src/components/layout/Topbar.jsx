@@ -30,7 +30,7 @@ function TimerPill() {
       key={running.id}
       role="status"
       aria-label={`Clocked in on ${sub?.name}`}
-      className="flex shrink-0 animate-clock-in items-center gap-2 rounded-full border border-[var(--line)] bg-zinc-900/90 px-3 py-1.5 font-mono text-xs text-white tabular-nums motion-reduce:animate-none dark:bg-zinc-800/90"
+      className="flex shrink-0 animate-clock-in items-center gap-2 rounded-full border border-[var(--line)] bg-zinc-900/90 px-3 py-1.5 tabular-nums text-xs text-white motion-reduce:animate-none dark:bg-zinc-800/90"
     >
       <button type="button" onClick={() => openItem(running.subtaskId)} title={`Open “${sub?.name}”`} className="flex min-w-0 items-center gap-2 rounded-full">
         <span className="relative flex size-2 shrink-0">
@@ -211,7 +211,7 @@ function ProfileMenu() {
                   {notify === "on" ? <BellRing className="size-4 text-brand-500" /> : <Bell className="size-4 text-stone-400" />}
                   <span className="flex-1">Push notifications</span>
                   {/* switch */}
-                  <span className={cx("relative h-5 w-9 shrink-0 rounded-full transition-colors", notify === "on" ? "bg-brand-500 dark:bg-orange-600" : "bg-stone-300")}>
+                  <span className={cx("relative h-5 w-9 shrink-0 rounded-full transition-colors", notify === "on" ? "bg-indigo-600 dark:bg-indigo-500" : "bg-stone-300")}>
                     <span className={cx("absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform", notify === "on" && "translate-x-4")} />
                   </span>
                 </button>
