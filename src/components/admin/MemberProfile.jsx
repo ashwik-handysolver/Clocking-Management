@@ -478,7 +478,7 @@ function ShotsPreview({ member }) {
                 type="button"
                 disabled={!s}
                 onClick={() => s && navigate("screenshots", null, { member: member.id, date: toDateKey(s.takenAt) })}
-                className="relative block w-full overflow-hidden rounded-lg border border-[var(--line)] bg-stone-100 text-left shadow-sm transition-all hover:border-accent/50 hover:shadow-md"
+                className="relative block w-full overflow-hidden rounded-lg border border-[var(--line)] bg-stone-100 text-left shadow-sm transition-all hover:border-indigo-500/50 hover:shadow-md"
               >
                 <span className={cx("relative block aspect-video bg-stone-200/70", !s && "animate-skeleton")}>
                   {s && urls.get(s.path) && <img src={urls.get(s.path)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}

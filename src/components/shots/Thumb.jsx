@@ -4,7 +4,7 @@ import { cx } from "../ui";
 
 /** The look of every screenshot tile: goes on the button around a <Thumb>. */
 export const SHOT_TILE =
-  "relative block w-full overflow-hidden rounded-lg border border-[var(--line)] bg-stone-100 text-left shadow-sm transition-all hover:border-accent/50 hover:shadow-md focus-visible:border-accent/50";
+  "relative block w-full overflow-hidden rounded-lg border border-[var(--line)] bg-stone-100 text-left shadow-sm transition-all hover:border-indigo-500/50 hover:shadow-md focus-visible:border-indigo-500/50";
 
 export default function Thumb({ url, className }) {
   const [failed, setFailed] = useState(false);

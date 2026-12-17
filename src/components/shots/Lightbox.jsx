@@ -139,7 +139,7 @@ export default function Lightbox({ shots, index, onIndex, onClose, urls, needUrl
               onClick={() => go(i)}
               aria-label={`Screenshot at ${formatTime(s.takenAt)}`}
               aria-current={i === index}
-              className={cx("w-20 shrink-0 overflow-hidden rounded-md border-2 transition", i === index ? "border-accent" : "border-transparent opacity-60 hover:opacity-100")}
+              className={cx("w-20 shrink-0 overflow-hidden rounded-md border-2 transition", i === index ? "border-indigo-500" : "border-transparent opacity-60 hover:opacity-100")}
             >
               <Thumb url={urls.get(s.path)} />
             </button>
