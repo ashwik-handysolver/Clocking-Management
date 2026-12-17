@@ -95,7 +95,7 @@ jobs:
         working-directory: desktop
         run: |
           code=0
-          xvfb-run -a npx electron --no-sandbox test/features.cjs > features.log 2>&1 || code=$?
+          xvfb-run -a -s "-screen 0 1280x800x24" npx electron --no-sandbox test/features.cjs > features.log 2>&1 || code=$?
           cat features.log
           grep -E "^(PASS|SKIP)" features.log | sed "s/^/::notice::/" || true
           grep -E "^FAIL" features.log | sed "s/^/::error::/" || true
