@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useState } from "react";
 import { ArrowLeft, Clock, KeyRound, LogIn, Mail, MonitorSmartphone, UserPlus } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { BrandLogo } from "./layout/BrandMark";
+import MadeBy from "./layout/MadeBy";
 import { Button, Field, cx, inputClass } from "./ui";
 
 /*
@@ -13,11 +15,11 @@ import { Button, Field, cx, inputClass } from "./ui";
  * mode="recovery" to choose a new password.
  */
 export default function AuthPage({ mode: initialMode = "signin", onRecovered, notice: initialNotice = "" }) {
-  // Always light, whatever the saved or system theme; the app's theme comes back after sign-in.
+  // Always dark, whatever the saved or system theme; the app's theme comes back after sign-in.
   useLayoutEffect(() => {
     const root = document.documentElement;
     const wasDark = root.classList.contains("dark");
-    root.classList.remove("dark");
+    root.classList.add("dark");
     return () => root.classList.toggle("dark", wasDark);
   }, []);
 
@@ -117,35 +119,32 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
   }[mode];
 
   return (
-    <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-[linear-gradient(135deg,#fff4ea_0%,#f6efe8_45%,#efeaf8_100%)] p-4">
-      {/* Background: colour blobs, a faint grid that fades out at the edges, and floating time chips */}
+    <div className="canvas-auth relative grid min-h-dvh place-items-center overflow-hidden p-4">
+      {/* Background: a soft mid-tone indigo, a faint grid that fades out at the edges, and floating time chips */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-48 -left-40 size-[620px] rounded-full bg-[radial-gradient(closest-side,rgb(255_150_90/0.55),transparent)] blur-2xl" />
-        <div className="absolute -right-48 -bottom-56 size-[680px] rounded-full bg-[radial-gradient(closest-side,rgb(167_139_250/0.45),transparent)] blur-2xl" />
-        <div className="absolute top-1/3 right-1/4 size-[360px] rounded-full bg-[radial-gradient(closest-side,rgb(45_212_191/0.22),transparent)] blur-2xl" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgb(28_25_23/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(28_25_23/0.05)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
-        <span className="absolute top-[7%] left-[3%] hidden rotate-[-8deg] rounded-2xl bg-white/80 px-3.5 py-2 text-xs font-bold text-stone-700 shadow-soft ring-1 ring-stone-900/5 backdrop-blur xl:block">
-          <span className="mr-1.5 inline-block size-2 rounded-full bg-emerald-500" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.06)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.06)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+        <span className="absolute top-[7%] left-[3%] hidden rotate-[-8deg] rounded-2xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white/80 ring-1 ring-white/15 backdrop-blur xl:block">
+          <span className="mr-1.5 inline-block size-2 rounded-full bg-emerald-400" />
           Clocked in · 02:14:36
         </span>
-        <span className="absolute right-[3%] bottom-[7%] hidden rotate-[6deg] rounded-2xl bg-white/80 px-3.5 py-2 text-xs font-bold text-stone-700 shadow-soft ring-1 ring-stone-900/5 backdrop-blur xl:block">
-          <span className="mr-1.5 text-brand-600">●</span>
+        <span className="absolute right-[3%] bottom-[7%] hidden rotate-[6deg] rounded-2xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white/80 ring-1 ring-white/15 backdrop-blur xl:block">
+          <span className="mr-1.5 text-indigo-400">●</span>
           32h of 40h this week
         </span>
-        <span className="absolute top-[9%] right-[4%] hidden rotate-[10deg] rounded-2xl bg-white/80 px-3.5 py-2 text-xs font-bold text-stone-700 shadow-soft ring-1 ring-stone-900/5 backdrop-blur 2xl:block">
-          <span className="mr-1.5 text-violet-600">●</span>
+        <span className="absolute top-[9%] right-[4%] hidden rotate-[10deg] rounded-2xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white/80 ring-1 ring-white/15 backdrop-blur 2xl:block">
+          <span className="mr-1.5 text-violet-400">●</span>
           Report ready
         </span>
       </div>
 
-      <div className="relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-surface shadow-float ring-1 ring-stone-900/5 md:grid-cols-[1.05fr_1fr]">
-        {/* Brand panel (wide screens) */}
-        <aside className="brand-fixed relative hidden overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-orange-700 p-9 text-white md:flex md:flex-col">
+      <div className="auth-indigo relative grid w-full max-w-4xl overflow-hidden rounded-[28px] bg-surface shadow-float ring-1 ring-indigo-300/15 md:grid-cols-[1.05fr_1fr]">
+        {/* Brand panel (wide screens), in the app's indigo */}
+        <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#6366f1] via-[#4f46e5] to-[#5b21b6] p-9 text-white md:flex md:flex-col">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.12)_1px,transparent_1px)] [background-size:18px_18px]" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border-[40px] border-white/10" />
-          <div className="relative flex items-center gap-3">
-            <img src="/clockwork-icon.svg" alt="" className="size-11 shrink-0 shadow-soft" />
-            <span className="text-xl font-bold tracking-tight">Clockwork</span>
+          {/* The logo on a dark glass tile: its inner indigo would vanish straight on the indigo panel. */}
+          <div className="relative flex w-fit items-center rounded-2xl bg-[#0b0b12]/55 px-4 py-3 ring-1 ring-white/10 backdrop-blur">
+            <BrandLogo onDark className="h-7" />
           </div>
           {/* The drawing fills the panel under the logo, balanced between the logo and the bottom edge. */}
           <div className="relative flex flex-1 items-center justify-center pt-4 pb-6">
@@ -155,9 +154,8 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
 
         {/* Form */}
         <div className="p-6 sm:p-9">
-          <div className="mb-6 flex items-center gap-3 md:hidden">
-            <img src="/clockwork-icon.svg" alt="" className="size-10 shrink-0" />
-            <span className="text-[17px] font-bold tracking-tight text-stone-900">Clockwork</span>
+          <div className="mb-6 flex items-center md:hidden">
+            <BrandLogo className="h-8" />
           </div>
           <LoginIllustration className="mx-auto mb-6 w-full max-w-[240px] md:hidden" tone="light" />
           {tabs && (
@@ -256,7 +254,7 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
 
             {mode === "signin" && (
               <div className="-mt-1 flex justify-end">
-                <button type="button" onClick={() => switchMode("forgot")} className="text-xs font-bold text-brand-700 hover:underline">
+                <button type="button" onClick={() => switchMode("forgot")} className="text-xs font-bold text-indigo-600 hover:underline">
                   Forgot password?
                 </button>
               </div>
@@ -275,6 +273,7 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
               {busy ? "Please wait…" : button[0]}
             </Button>
           </form>
+          <MadeBy className="mt-5 justify-center" />
         </div>
       </div>
     </div>
@@ -284,30 +283,32 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
 /** The Google "G" (official colours). */
 /**
  * A clock with a running timer, a week of hour bars and a screenshot card: what Clockwork does, drawn.
- * `tone="dark"` sits on the orange brand panel; "light" on the white form (phones).
+ * `tone="dark"` sits on the indigo brand panel; "light" on the white form (phones).
  */
 function LoginIllustration({ className, tone = "dark" }) {
   const onBrand = tone === "dark";
+  // Each copy needs its own shadow id: the phone and desktop drawings are both on the page, one hidden.
+  const shadow = `lg-shadow-${useId().replace(/:/g, "")}`;
   const card = onBrand ? "rgb(255 255 255 / 0.95)" : "#ffffff";
   const ink = "#292524";
   const soft = "#e7e5e4";
-  const accent = "#f97316";
+  const accent = "#4f46e5";
   const bars = [38, 56, 30, 64, 48];
   return (
     <svg viewBox="10 10 288 208" role="img" aria-label="A clock, a week of logged hours and a screenshot" className={className}>
       <defs>
-        <filter id="lg-shadow" x="-20%" y="-20%" width="140%" height="160%">
-          <feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#7c2d12" floodOpacity={onBrand ? 0.28 : 0.12} />
+        <filter id={shadow} x="-20%" y="-20%" width="140%" height="160%">
+          <feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#312e81" floodOpacity={onBrand ? 0.28 : 0.12} />
         </filter>
       </defs>
 
       {/* On the white form (phones) the cards need a tinted backdrop to stand out. */}
-      {!onBrand && <rect x="10" y="10" width="288" height="208" rx="24" fill="#fff7ed" />}
+      {!onBrand && <rect x="10" y="10" width="288" height="208" rx="24" fill="rgb(99 102 241 / 0.12)" />}
       {/* soft ground */}
-      <ellipse cx="150" cy="204" rx="128" ry="10" fill={onBrand ? "rgb(255 255 255 / 0.14)" : "#f5f5f4"} />
+      <ellipse cx="150" cy="204" rx="128" ry="10" fill={onBrand ? "rgb(255 255 255 / 0.14)" : "rgb(255 255 255 / 0.06)"} />
 
       {/* Hours card */}
-      <g filter="url(#lg-shadow)">
+      <g filter={`url(#${shadow})`}>
         <rect x="20" y="70" width="168" height="124" rx="16" fill={card} />
       </g>
       <rect x="36" y="86" width="64" height="8" rx="4" fill={ink} opacity="0.85" />
@@ -315,21 +316,21 @@ function LoginIllustration({ className, tone = "dark" }) {
       {bars.map((h, i) => (
         <g key={i}>
           <rect x={40 + i * 28} y={180 - h} width="16" height={h} rx="4" fill={i === 3 ? accent : soft} />
-          <rect x={40 + i * 28} y={180 - h} width="16" height={Math.round(h * 0.45)} rx="4" fill={i === 3 ? "#fdba74" : "#d6d3d1"} />
+          <rect x={40 + i * 28} y={180 - h} width="16" height={Math.round(h * 0.45)} rx="4" fill={i === 3 ? "#a5b4fc" : "#d6d3d1"} />
         </g>
       ))}
 
       {/* Screenshot card */}
-      <g filter="url(#lg-shadow)" transform="rotate(6 236 150)">
+      <g filter={`url(#${shadow})`} transform="rotate(6 236 150)">
         <rect x="190" y="112" width="92" height="74" rx="12" fill={card} />
-        <rect x="198" y="120" width="76" height="44" rx="6" fill="#fff7ed" />
-        <path d="M200 160 l20 -18 l14 12 l12 -10 l26 16 z" fill="#fdba74" />
+        <rect x="198" y="120" width="76" height="44" rx="6" fill="#eef2ff" />
+        <path d="M200 160 l20 -18 l14 12 l12 -10 l26 16 z" fill="#a5b4fc" />
         <circle cx="258" cy="132" r="6" fill={accent} />
         <rect x="198" y="170" width="44" height="6" rx="3" fill={soft} />
       </g>
 
       {/* Clock */}
-      <g filter="url(#lg-shadow)">
+      <g filter={`url(#${shadow})`}>
         <circle cx="214" cy="66" r="48" fill={card} />
       </g>
       <circle cx="214" cy="66" r="40" fill="none" stroke={soft} strokeWidth="6" />
@@ -344,7 +345,7 @@ function LoginIllustration({ className, tone = "dark" }) {
       <circle cx="214" cy="66" r="5" fill={accent} />
 
       {/* "Clocked in" pill */}
-      <g filter="url(#lg-shadow)">
+      <g filter={`url(#${shadow})`}>
         <rect x="40" y="30" width="112" height="28" rx="14" fill={card} />
       </g>
       <circle cx="56" cy="44" r="5" fill="#10b981">

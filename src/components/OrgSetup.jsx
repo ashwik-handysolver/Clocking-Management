@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LogIn, Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { acceptInvite, createOrg, myInvites } from "../store/db";
+import { BrandLogo } from "./layout/BrandMark";
 import { Monogram } from "./kit";
 import { Button, Card, Field, inputClass } from "./ui";
 
@@ -43,8 +44,8 @@ export default function OrgSetup({ notice, onDone }) {
     <div className="grid min-h-dvh place-items-center bg-canvas p-4">
       <div className="app-canvas" aria-hidden="true" />
       <Card className="relative z-[1] w-full max-w-md p-6 sm:p-8">
-        <div className="mb-6 flex items-center gap-3">
-          <img src="/clockwork-icon.svg" alt="" className="size-10 shrink-0" />
+        <div className="mb-6 space-y-5">
+          <BrandLogo className="h-7" />
           <h1 className="text-lg font-semibold text-stone-900">Set up your organization</h1>
         </div>
 

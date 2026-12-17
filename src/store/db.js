@@ -407,24 +407,13 @@ export async function renameOrg(orgId, name) {
   if (!rows.length) throw new Error("only an admin can rename the organization");
 }
 
-/** Admin: invite people by email. Returns [{ email, result }], result: invited | pending | member | invalid. */
-export async function inviteMembers(emails, admin = false) {
-  const rows = check(await supabase.rpc("invite_members", { p_emails: emails, p_admin: admin }));
-  return rows.map((r) => ({ email: r.invite_email, result: r.result }));
-}
+/** Admin: the current org's join token (`fresh`: replace it, so the old link and QR stop working). */
+export const orgJoinToken = async (fresh = false) => check(await supabase.rpc("org_join_token", { p_new: fresh }));
+/** Join the org a join link is for (as a team member) and switch to it. */
+export const joinOrgByLink = async (token) => check(await supabase.rpc("join_org", { p_token: token }));
 
-/** Admin: invites not accepted yet, newest first. */
-export async function listInvites() {
-  const rows = check(await supabase.from("org_invites").select("*").is("accepted_at", null).order("created_at", { ascending: false }));
-  return rows.map((r) => ({ id: r.id, email: r.email, isAdmin: r.is_admin, token: r.token, expiresAt: ms(r.expires_at) }));
-}
-
-export async function cancelInvite(id) {
-  check(await supabase.from("org_invites").delete().eq("id", id));
-}
-
-/** The link that joins an org: opens the app, signs in or up, then accepts. */
-export const inviteLink = (token) => `${webAppUrl()}#/invite/${token}`;
+/** The link (and QR) that joins an org: opens the web app, signs in or up, then joins. */
+export const joinLink = (token) => `${webAppUrl()}#/join/${token}`;
 
 /** The hours someone set for a month (null: none): a personal setting on their own sign-in account. */
 export async function loadMonthHours() {
