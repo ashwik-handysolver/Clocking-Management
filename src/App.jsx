@@ -10,6 +10,7 @@ import Notifications from "./components/Notifications";
 import Sidebar from "./components/layout/Sidebar";
 import Topbar from "./components/layout/Topbar";
 import AccountPage from "./components/AccountPage";
+import OrgPage from "./components/OrgPage";
 import OfflineBanner from "./components/layout/OfflineBanner";
 import Dashboard from "./components/work/Dashboard";
 import WorkBrowser from "./components/work/browser/WorkBrowser";
@@ -39,9 +40,9 @@ function useSidebarCollapsed() {
   return [collapsed, setCollapsed];
 }
 
-const PAGES = ["my", "dashboard", "work", "account", ...ADMIN_PAGES];
+const PAGES = ["my", "dashboard", "work", "account", "org", ...ADMIN_PAGES];
 const PAGE_TITLE = {
-  my: "My work", dashboard: "Dashboard", account: "My account", work: "Clients & Projects", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive",
+  my: "My work", dashboard: "Dashboard", account: "My account", org: "Organization", work: "Clients & Projects", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive",
 };
 
 function Shell() {
@@ -106,6 +107,10 @@ function Shell() {
           ) : page === "account" ? (
             <main key={page} className="relative mx-auto mt-7 max-w-7xl animate-page-in">
               <AccountPage />
+            </main>
+          ) : page === "org" ? (
+            <main key={page} className="relative mx-auto mt-7 max-w-4xl animate-page-in">
+              <OrgPage />
             </main>
           ) : (
             <main key={page} className="relative mt-7 animate-page-in">
