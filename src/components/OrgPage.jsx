@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowRightLeft, Crown, LogIn, Pencil, Plus, UserPlus } from "lucide-react";
+import { ArrowRightLeft, Crown, LogIn, Pencil, Plus } from "lucide-react";
 import { myInvites, renameOrg } from "../store/db";
 import { useStore } from "../store/store";
 import { AdminPage } from "./admin/AdminPage";
-import { InviteDialog, PendingInvites } from "./admin/Invites";
+import { JoinLinkCard } from "./admin/Invites";
 import { sortedTeam } from "./admin/TeamPage";
 import { useDialogs } from "./dialogs";
 import { CardHead, Empty, Monogram, Pill, Strong } from "./kit";
@@ -19,14 +19,13 @@ const RoleChip =({ admin }) => (
 
 const ROW = "flex min-h-14 items-center gap-3 px-5 py-2.5";
 
-/** The organization you're in: its name, invites (admins), and your other orgs. */
+/** The organization you're in: its name, its join link and QR (admins), and your other orgs. */
 export default function OrgPage() {
   const { org, orgs, me, state, actions } = useStore();
   const { toast } = useDialogs();
   const [invites, setInvites] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState(null); // "invite" | "rename" | "new"
-  const [invitesVersion, setInvitesVersion] = useState(0);
+  const [dialog, setDialog] = useState(null); // "rename" | "new"
   const people = sortedTeam(state.members).length;
   const name = org?.name ?? "—";
 
@@ -63,13 +62,6 @@ export default function OrgPage() {
           </span>
         </>
       }
-      action={
-        me.isAdmin && (
-          <Button variant="primary" icon={UserPlus} onClick={() => setDialog("invite")}>
-            Invite
-          </Button>
-        )
-      }
     >
       <div className="grid items-start gap-gutter @4xl:grid-cols-2">
         <div className="space-y-gutter">
@@ -93,7 +85,7 @@ export default function OrgPage() {
             )}
           </Card>
 
-          {me.isAdmin && <PendingInvites version={invitesVersion} />}
+          {me.isAdmin && <JoinLinkCard orgName={org?.name} />}
         </div>
 
         <Card className="overflow-hidden">
@@ -135,7 +127,6 @@ export default function OrgPage() {
         </Card>
       </div>
 
-      {dialog === "invite" && <InviteDialog onClose={() => setDialog(null)} onInvited={() => setInvitesVersion((v) => v + 1)} />}
       {(dialog === "rename" || dialog === "new") && <OrgNameDialog kind={dialog} onClose={() => setDialog(null)} />}
     </AdminPage>
   );

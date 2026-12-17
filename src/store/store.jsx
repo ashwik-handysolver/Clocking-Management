@@ -3,7 +3,7 @@ import AuthPage from "../components/AuthPage";
 import { clearInvite, pendingInvite } from "../lib/invite";
 import { navigate } from "../lib/router";
 import { openedFromRecoveryLink, supabase, supabaseConfigured } from "../lib/supabase";
-import { acceptInvite, createOrg, loadAll, myClientAccess, myOrgs, pushChanges, subscribeAll, saveEntryNote, switchOrg } from "./db";
+import { acceptInvite, createOrg, joinOrgByLink, loadAll, myClientAccess, myOrgs, pushChanges, subscribeAll, saveEntryNote, switchOrg } from "./db";
 
 // Client accounts get their own view-only app, loaded only for them.
 const ClientPortal = lazy(() => import("../components/client/ClientPortal"));
@@ -270,11 +270,11 @@ export function StoreProvider({ children }) {
     }
     try {
       // Opened an invite link: join that org (and switch to it) before loading.
-      const token = pendingInvite();
-      if (token) {
+      const link = pendingInvite();
+      if (link) {
         clearInvite();
         try {
-          await acceptInvite(token);
+          await (link.kind === "join" ? joinOrgByLink(link.token) : acceptInvite(link.token));
           setNotice({ text: "You've joined the organization", tone: "ok" });
         } catch (err) {
           setNotice({ text: `Couldn't join: ${err.message ?? err}`, tone: "error" });
