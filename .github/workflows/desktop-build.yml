@@ -94,9 +94,8 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: desktop
         run: |
-          sudo chown root:root node_modules/electron/dist/chrome-sandbox && sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
           code=0
-          xvfb-run -a npx electron test/features.cjs > features.log 2>&1 || code=$?
+          xvfb-run -a npx electron --no-sandbox test/features.cjs > features.log 2>&1 || code=$?
           cat features.log
           grep -E "^(PASS|SKIP)" features.log | sed "s/^/::notice::/" || true
           grep -E "^FAIL" features.log | sed "s/^/::error::/" || true
