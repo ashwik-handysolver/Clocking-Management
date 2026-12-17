@@ -169,7 +169,7 @@ function ProfileMenu() {
         >
           <span className="relative">
             <Avatar member={me} />
-            <span className={cx("absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-surface", clocking ? "bg-emerald-500" : "bg-stone-300")} />
+            {clocking && <span title="Clocked in" className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-accent ring-2 ring-surface" />}
           </span>
         </button>
       )}
@@ -192,7 +192,7 @@ function ProfileMenu() {
             <div className="relative mt-3 flex flex-wrap items-center gap-1.5">
               <span className="rounded-full bg-brand-500 px-2.5 py-0.5 text-[11px] font-bold text-white">{role}</span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-bold text-stone-700 ring-1 ring-stone-200">
-                <span className={cx("size-2 rounded-full", clocking ? "animate-pulse-dot bg-emerald-500" : "bg-stone-300")} />
+                <span className={cx("size-2 rounded-full", clocking ? "animate-pulse-dot bg-accent" : "bg-stone-400")} />
                 {clocking ? "Clocked in" : "Not clocked in"}
               </span>
             </div>
