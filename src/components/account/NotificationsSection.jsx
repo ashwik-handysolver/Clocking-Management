@@ -2,7 +2,7 @@ import { useState } from "react";
 import { sameScreenAlertsOn, setSameScreenAlerts } from "../../lib/sameScreen";
 import { desktopNotificationsOn, desktopPermission, sendTestNotification, setDesktopNotifications } from "../Notifications";
 import { Button } from "../ui";
-import { Row, Switch } from "./parts";
+import { Row, SettingsCard, Switch } from "./parts";
 
 /** Both are remembered in this browser, and apply as soon as they're switched. */
 export default function NotificationsSection() {
@@ -13,7 +13,7 @@ export default function NotificationsSection() {
   const [sameScreen, setSameScreen] = useState(sameScreenAlertsOn);
 
   return (
-    <div className="divide-y divide-[var(--line)]">
+    <SettingsCard title="Notifications">
       <Row label="Push notifications">
         <div className="flex flex-wrap items-center gap-x-4">
           <Switch label="Push notifications" on={push === "on"} disabled={push === "unsupported"} onChange={async (on) => setPush(await setDesktopNotifications(on))} />
@@ -38,6 +38,6 @@ export default function NotificationsSection() {
           }}
         />
       </Row>
-    </div>
+    </SettingsCard>
   );
 }

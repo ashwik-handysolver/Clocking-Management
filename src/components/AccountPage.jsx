@@ -1,9 +1,11 @@
 import { Bell, Palette, UserRound } from "lucide-react";
 import { navigate, useRoute } from "../lib/router";
+import { useStore } from "../store/store";
 import AppearanceSection from "./account/AppearanceSection";
 import NotificationsSection from "./account/NotificationsSection";
 import ProfileSection from "./account/ProfileSection";
-import { Card, cx } from "./ui";
+import { PageHeader, Strong } from "./kit";
+import { cx } from "./ui";
 
 const SECTIONS = [
   { key: "profile", label: "Profile", icon: UserRound, Body: ProfileSection },
@@ -11,15 +13,27 @@ const SECTIONS = [
   { key: "appearance", label: "Appearance", icon: Palette, Body: AppearanceSection },
 ];
 
-/** Your settings, one section at a time (#/account?section=…). */
+/** Your settings, one section at a time (#/account?section=…): the section list on the left, its cards on the right. */
 export default function AccountPage() {
+  const { me } = useStore();
   const { params } = useRoute();
   const current = SECTIONS.find((s) => s.key === params.section) ?? SECTIONS[0];
 
   return (
-    <div className="@container mx-auto max-w-4xl">
-      <Card className="grid overflow-hidden @2xl:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label="Settings" className="flex gap-1 overflow-x-auto border-b border-[var(--line)] p-3 @2xl:flex-col @2xl:border-r @2xl:border-b-0">
+    <div className="@container space-y-grid">
+      <PageHeader
+        quiet
+        title="My account"
+        sub={
+          <>
+            <Strong>{me.name}</Strong>
+            <span aria-hidden="true">·</span>
+            <span>{me.isAdmin ? "Admin" : "Team member"}</span>
+          </>
+        }
+      />
+      <div className="grid items-start gap-grid @3xl:grid-cols-[220px_minmax(0,1fr)]">
+        <nav aria-label="Settings" className="flex flex-wrap gap-1 @3xl:sticky @3xl:top-[calc(var(--header-h)+1.5rem)] @3xl:flex-col">
           {SECTIONS.map(({ key, label, icon: Icon }) => {
             const on = key === current.key;
             return (
@@ -29,8 +43,10 @@ export default function AccountPage() {
                 aria-current={on ? "page" : undefined}
                 onClick={() => navigate("account", null, key === "profile" ? null : { section: key })}
                 className={cx(
-                  "flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors",
-                  on ? "bg-stone-100 font-medium text-stone-900" : "text-stone-600 hover:bg-stone-50 hover:text-stone-900",
+                  "relative flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors",
+                  on
+                    ? "glass-control font-medium text-stone-900 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-indigo-500 dark:before:bg-indigo-400"
+                    : "text-stone-600 hover:bg-stone-900/[0.04] hover:text-stone-900 dark:hover:bg-white/5",
                 )}
               >
                 <Icon className={cx("size-4", on ? "text-stone-900" : "text-stone-500")} />
@@ -40,15 +56,15 @@ export default function AccountPage() {
           })}
         </nav>
         {/* Kept mounted, so switching sections never loses an unsaved edit */}
-        <div className="@container/settings min-h-96 min-w-0">
+        <div className="@container/settings min-w-0">
           {SECTIONS.map(({ key, label, Body }) => (
-            <section key={key} hidden={key !== current.key} aria-label={label}>
+            <section key={key} hidden={key !== current.key} aria-label={label} className="space-y-grid">
               <h1 className="sr-only">{label}</h1>
               <Body />
             </section>
           ))}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

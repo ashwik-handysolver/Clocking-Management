@@ -1,14 +1,25 @@
-import { cx } from "../ui";
+import { CardHead } from "../kit";
+import { Card, cx } from "../ui";
+
+/** One settings card: its title, then its rows. */
+export function SettingsCard({ title, children }) {
+  return (
+    <Card className="p-5">
+      <CardHead title={title} />
+      <div className="divide-y divide-[var(--line)]">{children}</div>
+    </Card>
+  );
+}
 
 /** Every text box in settings. */
 export const settingsInput =
-  "h-9 w-full rounded-lg border border-stone-200 bg-surface px-3 text-sm text-stone-900 outline-none transition-colors placeholder:text-stone-400 hover:border-stone-300 focus:border-transparent focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-stone-100 disabled:text-stone-600";
+  "h-9 w-full rounded-lg border border-stone-200 bg-surface px-3 text-sm text-stone-900 outline-none transition-colors placeholder:text-stone-400 hover:border-stone-300 focus:border-transparent focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:border-transparent disabled:bg-stone-100 disabled:text-stone-600 dark:border-white/10 dark:bg-white/[0.04]";
 
 /** One setting: its name on the left, its control on the right (stacked on phones). */
 export function Row({ label, htmlFor, required, error, children }) {
   const Label = htmlFor ? "label" : "span";
   return (
-    <div className="grid gap-x-6 gap-y-2 px-5 py-4 @xl/settings:grid-cols-[10rem_minmax(0,1fr)]">
+    <div className="grid gap-x-6 gap-y-2 py-4 first:pt-0 last:pb-0 @xl/settings:grid-cols-[10rem_minmax(0,1fr)]">
       <Label htmlFor={htmlFor} className="pt-2 text-sm font-medium text-stone-700">
         {label}
         {required && <span className="ml-0.5 text-red-500">*</span>}
