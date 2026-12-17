@@ -74,7 +74,7 @@ export default function WorkBrowser({ item }) {
   const total = clients.reduce((a, c) => a + (periodSeconds.get(c.id) ?? 0), 0);
 
   return (
-    <div className="space-y-grid">
+    <div className="space-y-gutter">
       <PageHeader
         quiet
         title="Clients & Projects"
@@ -102,12 +102,12 @@ export default function WorkBrowser({ item }) {
         <PeriodNavigator period={period} />
       </PageHeader>
 
-      <div {...keys} className="grid items-start gap-grid lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div {...keys} className="grid items-start gap-gutter lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside data-col="0" aria-label="Clients" className={cx("min-w-0 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:block", item ? "hidden" : "block")}>
           <ClientsColumn selectedId={client?.id ?? null} seconds={periodSeconds} live={live} caps={caps} />
         </aside>
 
-        <div data-col="1" className={cx("min-w-0 space-y-grid lg:block", item ? "block" : "hidden")}>
+        <div data-col="1" className={cx("min-w-0 space-y-gutter lg:block", item ? "block" : "hidden")}>
           {item && (
             <button type="button" onClick={() => (task && client ? openItem(client.id) : navigate("work"))} className="text-xs font-medium text-stone-500 hover:text-stone-900 lg:hidden">
               ← {task && client ? client.name : "Clients"}

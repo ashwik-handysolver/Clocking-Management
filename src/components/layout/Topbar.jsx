@@ -154,6 +154,7 @@ function ProfileMenu() {
     <Popover
       align="right"
       className="w-72 !p-0 overflow-hidden"
+      wrapClassName="shrink-0"
       trigger={({ toggle, open }) => (
         <button
           type="button"
@@ -167,7 +168,7 @@ function ProfileMenu() {
           )}
           title={me.name}
         >
-          <span className="relative">
+          <span className="relative shrink-0">
             <Avatar member={me} />
             <span className={cx("absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-surface", clocking ? "bg-emerald-500" : "bg-stone-300")} />
           </span>

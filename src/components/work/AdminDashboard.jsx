@@ -39,7 +39,7 @@ export default function AdminDashboard() {
   const total = touching(teamEntries, p.from, p.end, now).reduce((a, e) => a + clip(e, p.from, p.end, now), 0);
 
   return (
-    <div ref={revealRef} className="reveal space-y-grid">
+    <div ref={revealRef} className="reveal space-y-gutter">
       <PageHeader
         title={`${greeting(new Date(now).getHours())}, ${me.name.split(" ")[0]}`}
         sub={
@@ -64,7 +64,7 @@ export default function AdminDashboard() {
 
       <KpiStrip p={p} team={team} entries={teamEntries} now={now} />
 
-      <div className="grid gap-grid lg:grid-cols-12 [&>*]:min-w-0">
+      <div className="grid gap-gutter lg:grid-cols-12 [&>*]:min-w-0">
         <div className="lg:col-span-8">
           <TeamByDay p={p} entries={teamEntries} now={now} colors={colors} />
         </div>

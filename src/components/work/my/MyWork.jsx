@@ -96,7 +96,7 @@ export default function MyWork() {
   const listed = matches.reduce((a, s) => a + (seconds.get(s.id) ?? 0), 0);
 
   return (
-    <div className="@container space-y-grid">
+    <div className="@container space-y-gutter">
       <PageHeader
         quiet
         title="My work"
@@ -123,7 +123,7 @@ export default function MyWork() {
         </div>
       </PageHeader>
 
-      <div className="grid items-start gap-grid @4xl:grid-cols-3">
+      <div className="grid items-start gap-gutter @4xl:grid-cols-3">
         <Card className="@container/queue min-w-0 overflow-clip @4xl:col-span-2">
           <CardHead className="mb-0 px-5 pt-5 pb-4" title="Tasks" sub={`${matches.length} ${doneView ? "completed" : "open"} · ${formatHours(listed)} total`}>
             <SearchField slash value={query} onChange={setQuery} label="Search subtasks" className="w-full sm:w-auto" />

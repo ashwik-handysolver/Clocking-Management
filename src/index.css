@@ -57,7 +57,7 @@
   --text-color-violet-600: var(--color-violet-600);
   --text-color-violet-700: var(--color-violet-700);
   --text-color-heading: var(--color-stone-900); /* card headings */
-  --spacing-grid: 1.5rem; /* the one gap between cards, everywhere: gap-grid, space-y-grid */
+  --spacing-gutter: 1.5rem; /* the one gap between cards, everywhere: gap-gutter, space-y-gutter (not "grid": it would make inline-grid set a width) */
   --color-track: #e2e8f0; /* the unfilled part of a ring */
   --color-target: #94a3b8; /* dashed target lines */
 

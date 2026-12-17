@@ -20,7 +20,7 @@ export default function AccountPage() {
   const current = SECTIONS.find((s) => s.key === params.section) ?? SECTIONS[0];
 
   return (
-    <div className="@container space-y-grid">
+    <div className="@container space-y-gutter">
       <PageHeader
         quiet
         title="My account"
@@ -32,7 +32,7 @@ export default function AccountPage() {
           </>
         }
       />
-      <div className="grid items-start gap-grid @3xl:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid items-start gap-gutter @3xl:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="Settings" className="flex flex-wrap gap-1 @3xl:sticky @3xl:top-[calc(var(--header-h)+1.5rem)] @3xl:flex-col">
           {SECTIONS.map(({ key, label, icon: Icon }) => {
             const on = key === current.key;
@@ -58,7 +58,7 @@ export default function AccountPage() {
         {/* Kept mounted, so switching sections never loses an unsaved edit */}
         <div className="@container/settings min-w-0">
           {SECTIONS.map(({ key, label, Body }) => (
-            <section key={key} hidden={key !== current.key} aria-label={label} className="space-y-grid">
+            <section key={key} hidden={key !== current.key} aria-label={label} className="space-y-gutter">
               <h1 className="sr-only">{label}</h1>
               <Body />
             </section>

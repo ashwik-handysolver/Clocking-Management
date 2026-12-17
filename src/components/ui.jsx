@@ -613,7 +613,7 @@ export function Modal({ title, subtitle, headerExtra, icon: Icon, onClose, child
 
 /** Small dropdown anchored to its trigger. `children` receives a close() fn. */
 /** `fit`: opens on whichever side has more room, never taller than it, and stays within the window. */
-export function Popover({ trigger, children, align = "right", side = "bottom", fit = false, className }) {
+export function Popover({ trigger, children, align = "right", side = "bottom", fit = false, className, wrapClassName }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
@@ -666,7 +666,7 @@ export function Popover({ trigger, children, align = "right", side = "bottom", f
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={cx("relative", wrapClassName)}>
       {trigger({ open, toggle: () => setOpen((o) => !o) })}
       {open &&
         pos &&

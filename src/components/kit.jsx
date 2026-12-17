@@ -535,7 +535,7 @@ export function SearchField({ value, onChange, label, slash, className }) {
 export function StickySaveBar({ dirty, saving, onDiscard, onSave, label = "Save changes" }) {
   if (!dirty) return null;
   return (
-    <div className="sticky bottom-4 z-20 mt-grid animate-fade-in">
+    <div className="sticky bottom-4 z-20 mt-gutter animate-fade-in">
       <div className="glass-chrome flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <p className="text-sm font-medium text-stone-900">Unsaved changes</p>
         <div className="flex items-center gap-2">

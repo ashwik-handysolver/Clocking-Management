@@ -42,7 +42,7 @@ function PersonalDashboard() {
   const colors = useProjectColorMap();
 
   return (
-    <div ref={revealRef} className="reveal space-y-grid">
+    <div ref={revealRef} className="reveal space-y-gutter">
       <PageHeader
         title={`${greeting(new Date(now).getHours())}, ${me.name.split(" ")[0]}`}
         sub={
@@ -63,7 +63,7 @@ function PersonalDashboard() {
 
       <MyKpis p={p} entries={entries} now={now} month={<MonthTarget progress={month} hours={hours} onSave={setHours} />} />
 
-      <div className="grid gap-grid lg:grid-cols-12 [&>*]:min-w-0">
+      <div className="grid gap-gutter lg:grid-cols-12 [&>*]:min-w-0">
         <div className="lg:col-span-8">
           <HoursByDay p={p} entries={entries} now={now} colors={colors} perDay={month.perDay} />
         </div>

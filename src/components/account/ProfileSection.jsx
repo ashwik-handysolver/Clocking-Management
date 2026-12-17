@@ -115,7 +115,7 @@ export default function ProfileSection() {
   const swatches = COLORS.filter((c) => c !== ORANGE || values.color === ORANGE);
 
   return (
-    <form onSubmit={save} noValidate className="space-y-grid">
+    <form onSubmit={save} noValidate className="space-y-gutter">
       <SettingsCard title="Profile">
         <PictureRow>
           <div className="mt-4">
