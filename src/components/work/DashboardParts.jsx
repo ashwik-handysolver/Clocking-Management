@@ -53,5 +53,5 @@ export function StatTile({ label, value, sub }) {
 
 /** A row of KPI tiles. */
 export function StatStrip({ className, children }) {
-  return <div className={cx("grid gap-3 sm:gap-4", className)}>{children}</div>;
+  return <div className={cx("grid gap-3 sm:gap-grid", className)}>{children}</div>;
 }

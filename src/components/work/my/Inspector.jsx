@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { ArrowUpRight, Camera } from "lucide-react";
 import { openItem } from "../../../lib/router";
-import { dueInfo, formatDate, formatHours, formatTime, startOfDay } from "../../../lib/time";
+import { addDays, dueInfo, formatDate, formatHours, formatTime, startOfDay, startOfWeek } from "../../../lib/time";
 import { assigneesOf, isDone, runningEntryOf, sumSeconds } from "../../../store/model";
 import { canWriteNote } from "../../../store/permissions";
 import { useStore } from "../../../store/store";
 import { RichDescription } from "../../Attachments";
+import { KpiTile, SparkBars, useProjectColorMap } from "../../kit";
 import Lightbox from "../../shots/Lightbox";
 import Thumb, { SHOT_TILE } from "../../shots/Thumb";
-import { Avatar, Button, cx } from "../../ui";
+import { AvatarStack, Button, cx } from "../../ui";
 import { StatusPill } from "../browser/SubtaskRow";
 import { ClockButton, RunningClock } from "../ClockCard";
 import { ItemContext } from "../ContextBadges";
@@ -19,7 +20,7 @@ import { useNotesAllowed } from "./useNotesAllowed";
 import { useSubtaskShots } from "./useSubtaskShots";
 
 const NOTES = 4;
-const DUE_TONE = { danger: "text-red-600", warning: "text-amber-600", default: "text-stone-900", muted: "text-stone-500" };
+const DUE_TONE = { danger: "font-medium text-red-600", warning: "font-medium text-amber-700 dark:text-amber-300", default: "text-stone-600", muted: "text-stone-500" };
 
 function Block({ title, action, children }) {
   return (
@@ -37,6 +38,7 @@ function Block({ title, action, children }) {
 export default function Inspector({ subtask, entries, now }) {
   const { memberById, me, entries: own } = useStore();
   const menu = useWorkActions(subtask);
+  const colors = useProjectColorMap();
   const { shots, urls, all, loadAll, addUrls } = useSubtaskShots(subtask.id, entries);
   const [viewing, setViewing] = useState(null);
 
@@ -62,40 +64,50 @@ export default function Inspector({ subtask, entries, now }) {
 
   return (
     <div key={subtask.id} className="animate-fade-in">
-      <header className="space-y-3 px-5 pt-4 pb-5">
+      <header className="space-y-3 px-5 pt-5 pb-4">
         <div className="flex items-start gap-2">
-          <h2 className={cx("min-w-0 flex-1 pt-1 text-base leading-snug font-semibold tracking-tight break-words text-stone-900", isDone(subtask) && "!text-stone-500")}>{subtask.name}</h2>
+          <h2 className={cx("min-w-0 flex-1 pt-1 text-[15px] leading-snug font-semibold break-words text-stone-900", isDone(subtask) && "!text-stone-500")}>{subtask.name}</h2>
           <Button size="sm" variant="ghost" iconOnly icon={ArrowUpRight} aria-label="Open in project" title="Open in project" onClick={() => openItem(subtask.id)} />
           <ItemMenu actions={menu} />
         </div>
-        <ItemContext id={subtask.id} />
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-stone-500">
+          <ItemContext id={subtask.id} className="min-w-0" />
+          <span aria-hidden="true" className="text-stone-300">
+            ·
+          </span>
+          <span className={cx("shrink-0 whitespace-nowrap", subtask.due ? DUE_TONE[due.tone] : "text-stone-500")}>{subtask.due ? `Due ${formatDate(subtask.due)}` : "No due date"}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3 pt-1">
           <StatusPill item={subtask} />
           <span className="flex items-center gap-3">
-            {onThis && <RunningClock entry={running} className="text-sm font-bold text-accent" />}
+            {onThis && <RunningClock entry={running} className="text-sm font-semibold text-accent" />}
             <ClockButton subtask={subtask} labelled />
           </span>
         </div>
       </header>
 
-      <dl className="grid grid-cols-3 border-t border-[var(--line)] [&>div]:px-5 [&>div]:py-3 [&>div+div]:border-l [&>div+div]:border-[var(--line)]">
-        <Metric label="Today">{formatHours(secondsBetween(here, startOfDay(now), now + 1, now))}</Metric>
-        <Metric label="Total">{formatHours(sumSeconds(here, now))}</Metric>
-        <Metric label="Due" className={subtask.due ? DUE_TONE[due.tone] : undefined}>
-          {subtask.due ? formatDate(subtask.due) : "—"}
-        </Metric>
-      </dl>
+      <section aria-label="Time" className="space-y-4 border-t border-[var(--line)] px-5 py-4">
+        <div className="grid grid-cols-3 gap-2">
+          <KpiTile size="sm" label="Today" value={formatHours(secondsBetween(here, startOfDay(now), now + 1, now))} />
+          <KpiTile size="sm" label="This week" value={formatHours(secondsBetween(here, startOfWeek(now), now + 1, now))} />
+          <KpiTile size="sm" label="Total" value={formatHours(sumSeconds(here, now))} />
+        </div>
+        <SparkBars days={lastDays(here, now)} color={colors.colorOf(colors.projectOf(subtask.id)?.id)} />
+      </section>
 
       <Block title={people.length > 1 ? "Assignees" : "Assignee"}>
-        <ul className="space-y-2">
-          {people.map((m) => (
-            <li key={m.id} className="flex items-center gap-2 text-sm text-stone-800">
-              <Avatar member={m} size="xs" />
-              <span className="min-w-0 truncate">{m.name}</span>
-            </li>
-          ))}
-        </ul>
-        {by && <p className="mt-2 text-xs text-stone-500">Assigned by {by.name}</p>}
+        <p className="flex min-w-0 items-center gap-2 text-sm text-stone-800">
+          {people.length > 0 && <AvatarStack members={people} max={3} size="xs" />}
+          <span className="min-w-0 truncate">
+            {people.map((m) => m.name).join(", ") || "Nobody"}
+            {by && (
+              <span className="text-stone-500">
+                {" · "}
+                {people.length === 1 && people[0].id === by.id ? "self-assigned" : `assigned by ${by.name}`}
+              </span>
+            )}
+          </span>
+        </p>
       </Block>
 
       <Block
@@ -152,7 +164,7 @@ export default function Inspector({ subtask, entries, now }) {
             ))}
           </ul>
         ) : (
-          !writing && <p className="text-sm text-stone-400">None yet</p>
+          !writing && <p className="text-xs text-stone-500">No notes</p>
         )}
       </Block>
 
@@ -172,11 +184,17 @@ export default function Inspector({ subtask, entries, now }) {
   );
 }
 
-function Metric({ label, className, children }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-stone-500">{label}</dt>
-      <dd className={cx("mt-0.5 truncate tabular-nums text-sm font-bold", className ?? "text-stone-900")}>{children}</dd>
-    </div>
-  );
+/** The last seven days of time on it, oldest first, for the small bars. */
+function lastDays(entries, now) {
+  const today = startOfDay(now);
+  return Array.from({ length: 7 }, (_, i) => {
+    const from = addDays(today, i - 6);
+    const d = new Date(from);
+    return {
+      key: from,
+      label: d.toLocaleDateString(undefined, { weekday: "narrow" }),
+      long: d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }),
+      seconds: secondsBetween(entries, from, addDays(from, 1), now),
+    };
+  });
 }

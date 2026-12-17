@@ -59,14 +59,16 @@ function HalfCircle({ strokeWidth = 2, ...props }) {
   );
 }
 
+// Status chips are quiet: a neutral fill, with the colour only in the dot (indigo in progress, amber blocked, teal done).
+const QUIET = "bg-stone-100 text-stone-700 ring-1 ring-inset ring-stone-900/5 dark:bg-white/5 dark:ring-white/10";
 export const STATUS_STYLE = {
-  "To do": { pill: "bg-stone-100 text-stone-600", dot: "bg-stone-400", icon: Circle, color: "text-zinc-400" },
-  "In progress": { pill: "bg-sky-50 text-sky-700", dot: "bg-sky-500", icon: HalfCircle, color: "text-sky-500" },
-  "In review": { pill: "bg-violet-50 text-violet-700", dot: "bg-violet-500", icon: Eye, color: "text-violet-500" },
-  Blocked: { pill: "bg-red-50 text-red-700", dot: "bg-red-500", icon: CircleAlert, color: "text-red-500" },
-  Completed: { pill: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500", icon: CircleCheck, color: "text-emerald-500" },
-  Active: { pill: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500", icon: CircleDot, color: "text-emerald-500" },
-  "On hold": { pill: "bg-amber-50 text-amber-700", dot: "bg-amber-500", icon: Circle, color: "text-amber-500" },
+  "To do": { pill: QUIET, dot: "bg-stone-400", icon: Circle, color: "text-stone-400" },
+  "In progress": { pill: QUIET, dot: "bg-indigo-500", icon: HalfCircle, color: "text-indigo-500" },
+  "In review": { pill: QUIET, dot: "bg-violet-500", icon: Eye, color: "text-violet-500" },
+  Blocked: { pill: QUIET, dot: "bg-amber-500", icon: CircleAlert, color: "text-amber-500" },
+  Completed: { pill: QUIET, dot: "bg-teal-500", icon: CircleCheck, color: "text-teal-500" },
+  Active: { pill: QUIET, dot: "bg-teal-500", icon: CircleDot, color: "text-teal-500" },
+  "On hold": { pill: QUIET, dot: "bg-stone-500", icon: Circle, color: "text-stone-500" },
 };
 
 export const PRIORITY_STYLE = {
@@ -96,15 +98,17 @@ export function PriorityLabel({ priority, compact }) {
 }
 
 /** Coloured pill that opens the shared dropdown — quick inline edits. */
-export function PillSelect({ value, options, onChange, styleFor, label, className, readOnly, readOnlyTitle }) {
+export function PillSelect({ value, options, onChange, styleFor, dotFor, label, className, readOnly, readOnlyTitle }) {
+  const dot = dotFor?.(value) && <span aria-hidden="true" className={cx("size-1.5 shrink-0 rounded-full", dotFor(value))} />;
   // Read-only: the same pill, without the menu (e.g. someone else's subtask).
   if (readOnly) {
     return (
       <span
         title={readOnlyTitle}
         onClick={(e) => e.stopPropagation()}
-        className={cx("inline-flex items-center rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap", styleFor?.(value) ?? "bg-stone-100 text-stone-700", className)}
+        className={cx("inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap", styleFor?.(value) ?? "bg-stone-100 text-stone-700", className)}
       >
+        {dot}
         {value}
       </span>
     );
@@ -119,12 +123,13 @@ export function PillSelect({ value, options, onChange, styleFor, label, classNam
       renderTrigger={({ open, current }) => (
         <span
           className={cx(
-            "inline-flex items-center gap-1 rounded-full py-1 pr-2 pl-3 text-xs font-bold whitespace-nowrap transition hover:brightness-95",
+            "inline-flex items-center gap-1.5 rounded-md py-1 pr-1.5 pl-2 text-xs font-medium whitespace-nowrap transition hover:brightness-95",
             open && "ring-2 ring-indigo-500/40",
             styleFor?.(value) ?? "bg-stone-100 text-stone-700",
             className,
           )}
         >
+          {dot}
           {current?.label ?? value}
           <ChevronDown className={cx("size-3 opacity-60 transition", open && "rotate-180")} strokeWidth={3} />
         </span>

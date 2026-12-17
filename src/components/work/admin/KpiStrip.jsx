@@ -24,7 +24,7 @@ export default function KpiStrip({ p, team, entries, now }) {
   const live = team.filter((m) => running.has(m.id));
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:gap-grid lg:grid-cols-3">
       <KpiTile
         label="Team hours"
         value={formatHours(seconds)}

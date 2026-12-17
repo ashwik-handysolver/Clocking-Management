@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, RotateCw, Search } from "lucide-react";
 import { formatHours, startOfWeek, toDateKey } from "../lib/time";
 import { useStore } from "../store/store";
 import { Segmented } from "./admin/AdminPage";
 import DateRangePicker from "./DateRangePicker";
 import { CountUp } from "./motion";
-import { Card, cx } from "./ui";
+import { Button, Card, Listbox, cx } from "./ui";
 import { PERIODS, periodOf, useProjectColors } from "./work/admin/data";
 
 /*
@@ -51,7 +51,7 @@ export function CardHead({ title, sub, children, className }) {
  */
 export function PageHeader({ title, sub, children, quiet }) {
   return (
-    <header className={cx("flex flex-wrap justify-between gap-x-6 gap-y-4", quiet ? "items-center" : "items-end", quiet && !children && !sub && "sr-only")}>
+    <header className={cx("flex flex-wrap justify-between gap-x-6 gap-y-3", quiet ? "min-h-14 items-center" : "items-end", quiet && !children && !sub && "sr-only")}>
       <div className="min-w-0">
         <h1 className={quiet ? "sr-only" : "text-2xl font-semibold tracking-tight text-stone-900"}>{title}</h1>
         {sub && <p className={cx("flex flex-wrap items-center gap-x-2 text-sm text-stone-600 dark:text-stone-500", !quiet && "mt-1")}>{sub}</p>}
@@ -157,8 +157,16 @@ export function Sparkline({ points, label, className }) {
   );
 }
 
-/** A key number: label, big value, something on the right (e.g. a ring), and a footer (delta + sparkline). */
-export function KpiTile({ label, value, children, foot, className }) {
+/** A key number: label, big value, something on the right (e.g. a ring), and a footer (delta + sparkline). `size="sm"`: a small figure inside another card. */
+export function KpiTile({ label, value, children, foot, className, size, tone }) {
+  if (size === "sm")
+    return (
+      <div className={cx("min-w-0 rounded-xl bg-stone-900/[0.03] px-3 py-2.5 ring-1 ring-stone-900/5 ring-inset dark:bg-white/[0.04] dark:ring-white/5", className)}>
+        <p className="truncate text-xs text-stone-500">{label}</p>
+        <p className={cx("mt-0.5 truncate text-[15px] font-semibold tabular-nums", tone ?? "text-stone-900")}>{value}</p>
+        {foot}
+      </div>
+    );
   return (
     <Panel className={cx("gap-3 max-sm:p-4", className)}>
       <div className="flex items-start justify-between gap-3">
@@ -253,6 +261,24 @@ export function Pill({ tone = "none", children, className }) {
 /** On track (teal), Behind (amber), Over (rose), Neutral. */
 export const StatusChip = Pill;
 
+/** A small progress ring with the percentage inside, in a status tone. */
+export function Ring({ pct, tone = "none", label, className }) {
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  const shown = Math.max(0, Math.min(100, pct));
+  return (
+    <svg viewBox="0 0 48 48" className={cx("size-12 shrink-0", className)} role="img" aria-label={label ?? `${Math.round(pct)}%`}>
+      <g transform="rotate(-90 24 24)">
+        <circle cx="24" cy="24" r={r} fill="none" strokeWidth="5" className="stroke-stone-100 dark:stroke-white/10" />
+        {shown > 0 && <circle cx="24" cy="24" r={r} fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(shown / 100) * c} ${c}`} className="transition-[stroke-dasharray] duration-700 ease-smooth" style={{ stroke: TONES[tone].hex }} />}
+      </g>
+      <text x="24" y="24" dominantBaseline="central" textAnchor="middle" className="fill-stone-900 text-[11px] font-semibold tabular-nums">
+        {Math.round(pct)}%
+      </text>
+    </svg>
+  );
+}
+
 /** Chart tooltip (same look on every chart). */
 export function Tip({ title, rows, total, className, style }) {
   return (
@@ -286,6 +312,183 @@ export function Legend({ keys, className }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/* ---------- Lists ---------- */
+
+/** A list's group heading, sentence case, sticky under the top bar: "No due date · 6 · 98h 25m". */
+export function GroupLabel({ children, count, extra, tone, className }) {
+  return (
+    <h3 className={cx("sticky top-0 z-[1] flex items-center gap-1.5 border-b border-[var(--line)] bg-[var(--surface-sticky)] px-4 py-2 text-xs font-medium backdrop-blur-sm", tone ?? "text-stone-600", className)}>
+      {children}
+      {count != null && <span className="text-stone-400">·</span>}
+      {count != null && <span className="tabular-nums text-stone-500">{count}</span>}
+      {extra && <span className="text-stone-400">·</span>}
+      {extra && <span className="tabular-nums text-stone-500">{extra}</span>}
+    </h3>
+  );
+}
+
+/** A thin horizontal bar, 0–1 of its width (e.g. a share of the biggest, or of a cap). `color`: a CSS colour. */
+export function MiniBar({ value, color, label, className, tone }) {
+  const pct = Math.max(0, Math.min(1, value || 0)) * 100;
+  return (
+    <span role="img" aria-label={label} className={cx("block h-1 overflow-hidden rounded-full bg-track dark:bg-white/10", className)}>
+      <span className={cx("block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", tone)} style={{ width: `${pct}%`, background: tone ? undefined : color }} />
+    </span>
+  );
+}
+
+/** Seven (or so) small bars, one per day, in one colour, with the day on hover. days: [{ key, label, seconds }]. */
+export function SparkBars({ days, color, className }) {
+  const top = Math.max(...days.map((d) => d.seconds), 1);
+  const [hover, setHover] = useState(null);
+  const hovered = days.find((d) => d.key === hover);
+  return (
+    <div className={cx("relative", className)} onMouseLeave={() => setHover(null)}>
+      {hovered && <Tip className="bottom-full mb-1 left-1/2 -translate-x-1/2" title={hovered.long ?? hovered.label} rows={[{ key: "h", label: "Time", value: formatHours(hovered.seconds) }]} />}
+      <div className="flex h-12 items-end gap-1.5" role="img" aria-label={days.map((d) => `${d.long ?? d.label} ${formatHours(d.seconds)}`).join(", ")}>
+        {days.map((d) => (
+          <span key={d.key} onMouseEnter={() => setHover(d.key)} className="flex h-full flex-1 items-end">
+            <span
+              className={cx("w-full rounded-t-[4px] transition-[height] duration-300 ease-out motion-reduce:transition-none", !d.seconds && "bg-stone-900/[0.06] dark:bg-white/[0.08]")}
+              style={{ height: d.seconds ? `${Math.max(8, (d.seconds / top) * 100)}%` : "3px", background: d.seconds ? color : undefined }}
+            />
+          </span>
+        ))}
+      </div>
+      <div aria-hidden="true" className="mt-1 flex gap-1.5 text-[11px] text-stone-500">
+        {days.map((d) => (
+          <span key={d.key} className="flex-1 text-center">
+            {d.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One bar split by project (hours by project), with its legend. parts: [{ id, name, color, seconds }]. */
+export function StackedProgressBar({ parts, className }) {
+  const total = parts.reduce((a, p) => a + p.seconds, 0);
+  if (!total) return null;
+  return (
+    <div className={className}>
+      <div role="img" aria-label={parts.map((p) => `${p.name} ${formatHours(p.seconds)}`).join(", ")} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
+        {parts.map((p) => (
+          <span key={p.id} title={`${p.name} · ${formatHours(p.seconds)}`} className="h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(p.seconds / total) * 100}%`, background: p.color }} />
+        ))}
+      </div>
+      <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
+        {parts.map((p) => (
+          <li key={p.id} className="flex min-w-0 items-center gap-1.5">
+            <ProjectDot color={p.color} />
+            <span className="max-w-40 truncate">{p.name}</span>
+            <span className="tabular-nums text-stone-700">{formatHours(p.seconds)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Initials in a neutral square, for things without a picture (clients). */
+export function Monogram({ name, className }) {
+  const letters = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+  return (
+    <span aria-hidden="true" className={cx("grid size-8 shrink-0 place-items-center rounded-lg bg-stone-100 text-[11px] font-semibold text-stone-600 ring-1 ring-stone-900/5 ring-inset dark:bg-white/5 dark:ring-white/10", className)}>
+      {letters || "?"}
+    </span>
+  );
+}
+
+/* ---------- Controls ---------- */
+
+/** A 32px filter: "Status: Open ▾", the label inside. Tinted when it's not on its first ("all") option. */
+export function FilterPill({ label, value, options, onChange, className }) {
+  const on = value !== options[0]?.value;
+  return (
+    <Listbox
+      label={label}
+      value={value}
+      options={options}
+      onChange={onChange}
+      triggerClass={className}
+      renderTrigger={({ open, current }) => (
+        <span
+          className={cx(
+            "flex h-8 max-w-full items-center gap-1 rounded-lg px-2.5 text-xs whitespace-nowrap ring-1 ring-inset transition-colors",
+            on ? "bg-indigo-500/10 text-indigo-700 ring-indigo-500/25 dark:text-indigo-300" : "text-stone-600 ring-stone-900/10 hover:bg-stone-900/[0.03] dark:ring-white/10 dark:hover:bg-white/5",
+            open && "ring-2 ring-indigo-500/40",
+          )}
+        >
+          <span className="text-stone-500">{label}:</span>
+          <span className="min-w-0 truncate font-medium">{current?.label}</span>
+          <ChevronDown className="size-3 shrink-0 opacity-60" />
+        </span>
+      )}
+    />
+  );
+}
+
+/** A compact search box that widens while in use. "/" focuses it when `slash` is set. */
+export function SearchField({ value, onChange, label, slash, className }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!slash) return;
+    const onKey = (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      e.preventDefault();
+      ref.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [slash]);
+  return (
+    <span className={cx("relative block", className)}>
+      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-stone-400" />
+      <input
+        ref={ref}
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Search"
+        aria-label={label}
+        className={cx(
+          "h-8 w-full rounded-lg bg-transparent pr-2.5 pl-8 text-sm ring-1 ring-stone-900/10 outline-none ring-inset placeholder:text-stone-400 dark:ring-white/10",
+          "transition-[width,box-shadow] duration-150 focus:ring-2 focus:ring-indigo-500 sm:w-48 sm:focus:w-60",
+          value && "sm:w-60",
+        )}
+      />
+    </span>
+  );
+}
+
+/** Shown only while a form has unsaved changes: "Unsaved changes · Discard · Save changes", stuck to the bottom. */
+export function StickySaveBar({ dirty, saving, onDiscard, onSave, label = "Save changes" }) {
+  if (!dirty) return null;
+  return (
+    <div className="sticky bottom-4 z-20 mt-grid animate-fade-in">
+      <div className="glass-chrome flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <p className="text-sm font-medium text-stone-900">Unsaved changes</p>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="ghost" onClick={onDiscard} disabled={saving}>
+            Discard
+          </Button>
+          <Button size="sm" variant="primary" onClick={onSave} disabled={saving}>
+            {saving ? "Saving…" : label}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

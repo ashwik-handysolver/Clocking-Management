@@ -57,6 +57,7 @@
   --text-color-violet-600: var(--color-violet-600);
   --text-color-violet-700: var(--color-violet-700);
   --text-color-heading: var(--color-stone-900); /* card headings */
+  --spacing-grid: 1.5rem; /* the one gap between cards, everywhere: gap-grid, space-y-grid */
   --color-track: #e2e8f0; /* the unfilled part of a ring */
   --color-target: #94a3b8; /* dashed target lines */
 
@@ -431,9 +432,31 @@
   }
 }
 
+/* Thin scrollbars that only show while the pointer is over the area (or it has focus); touch screens keep theirs. */
 @utility scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(168 162 158 / 0.5) transparent;
+  scrollbar-color: rgb(148 163 184 / 0.45) transparent;
+  @media (hover: hover) {
+    scrollbar-color: transparent transparent;
+    &:hover,
+    &:focus-within {
+      scrollbar-color: rgb(148 163 184 / 0.45) transparent;
+    }
+  }
+}
+
+/* Row actions (the ⋯ menu): hidden until the row is hovered, focused, picked or its menu is open. Always shown on touch. */
+@media (hover: hover) {
+  .row-hover .row-action {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .row-hover:hover .row-action,
+  .row-hover:focus-within .row-action,
+  .row-hover[aria-current="true"] .row-action,
+  .row-action:has([aria-expanded="true"]) {
+    opacity: 1;
+  }
 }
 
 /*
@@ -442,6 +465,7 @@
  * Elements that are dark in both themes (sidebar, toasts, overlays) add .palette-fixed to keep the originals.
  */
 :root {
+  --header-h: 4rem; /* the sticky top bar; sticky things below it start here */
   --line: rgb(226 232 240 / 0.8);
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
   --accent-glow: rgb(255 107 26 / 0.2);
@@ -650,6 +674,7 @@ html.dark ::selection {
   --gc-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 10px 30px -14px rgb(15 23 42 / 0.18);
   --gc-rim-fallback: rgb(15 23 42 / 0.08);
   --card-glass-border: rgb(15 23 42 / 0.06); /* controls' hairline */
+  --surface-sticky: rgb(255 255 255 / 0.92); /* sticky labels inside a card */
 
   /* Live now hero */
   --gh-fill: linear-gradient(180deg, rgb(237 233 254 / 0.85) 0%, rgb(255 255 255 / 0.72) 55%, rgb(255 255 255 / 0.66) 100%);
@@ -681,6 +706,7 @@ html.dark {
   --glass-hero-shadow: 0 1px 0 0 rgb(255 255 255 / 0.1) inset, 0 24px 60px -20px rgb(0 0 0 / 0.6);
 
   --gc-fill: linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, rgb(255 255 255 / 0.015) 100%), rgb(18 18 28 / 0.84); /* data cards stay ≥ ~82% opaque */
+  --surface-sticky: rgb(22 22 33 / 0.94);
   --gc-rim: linear-gradient(160deg, rgb(255 255 255 / 0.24) 0%, rgb(255 255 255 / 0.09) 22%, rgb(255 255 255 / 0.03) 55%, rgb(255 255 255 / 0.07) 100%);
   --gc-inset: inset 0 1px 0 rgb(255 255 255 / 0.06);
   --gc-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 34px -14px rgb(0 0 0 / 0.65);

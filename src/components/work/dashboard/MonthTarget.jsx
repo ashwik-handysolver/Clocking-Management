@@ -3,7 +3,7 @@ import { Pencil } from "lucide-react";
 import { formatHours } from "../../../lib/time";
 import { settingsInput } from "../../account/parts";
 import { useDialogs } from "../../dialogs";
-import { KpiTile, Pill, TONES } from "../../kit";
+import { KpiTile, Pill, Ring } from "../../kit";
 import { CountUp } from "../../motion";
 import { Button, Popover, cx } from "../../ui";
 
@@ -40,24 +40,8 @@ export default function MonthTarget({ progress, hours, onSave }) {
         )
       }
     >
-      {pace && <Ring pct={pct} tone={look.tone} />}
+      {pace && <Ring pct={pct} tone={look.tone} label={`${Math.round(pct)}% of this month's hours`} />}
     </KpiTile>
-  );
-}
-
-function Ring({ pct, tone }) {
-  const r = 20;
-  const c = 2 * Math.PI * r;
-  return (
-    <svg viewBox="0 0 48 48" className="size-12 shrink-0" role="img" aria-label={`${Math.round(pct)}% of this month's hours`}>
-      <g transform="rotate(-90 24 24)">
-        <circle cx="24" cy="24" r={r} fill="none" strokeWidth="5" className="stroke-stone-100" />
-        {pct > 0 && <circle cx="24" cy="24" r={r} fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} className="transition-[stroke-dasharray] duration-700 ease-smooth" style={{ stroke: TONES[tone].hex }} />}
-      </g>
-      <text x="24" y="24" dominantBaseline="central" textAnchor="middle" className="fill-stone-900 text-[11px] font-semibold tabular-nums">
-        {Math.round(pct)}%
-      </text>
-    </svg>
   );
 }
 

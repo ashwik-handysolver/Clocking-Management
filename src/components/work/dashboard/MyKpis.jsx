@@ -19,7 +19,7 @@ export default function MyKpis({ p, entries, now, month }) {
   const describe = (vals, fmt) => buckets.map((b, i) => `${b.long} ${fmt(vals[i])}`).join(", ");
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:gap-grid lg:grid-cols-3">
       <KpiTile
         label="My hours"
         value={formatHours(seconds)}

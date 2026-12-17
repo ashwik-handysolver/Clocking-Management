@@ -373,7 +373,7 @@ export default function ScreenshotsPage() {
         ) : !sessions.length ? (
           <Empty className="py-14" title="No screenshots for these filters" />
         ) : (
-          <div className="stagger space-y-6">
+          <div className="stagger space-y-grid">
             {days.map(({ day, sessions: list }) => (
               <section key={day}>
                 <h3 className="mb-2 text-xs font-medium text-stone-600">

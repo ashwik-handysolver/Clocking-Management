@@ -17,7 +17,7 @@ export function AdminPage({ title, text, action, everyone = false, children }) {
   }
   return (
     // @container: the tables inside lay out by this page's width.
-    <div className="@container space-y-6">
+    <div className="@container space-y-grid">
       {/* The top bar names the page; this is its summary line and actions, as on the dashboard. */}
       <PageHeader quiet title={title} sub={text}>
         {action}
