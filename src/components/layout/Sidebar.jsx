@@ -6,6 +6,7 @@ import { ADMIN_PAGES, useRoute } from "../../lib/router";
 import { isAdmin } from "../../store/permissions";
 import { useStore } from "../../store/store";
 import { cx } from "../ui";
+import BrandMark from "./BrandMark";
 
 // Items without a `page` aren't built yet.
 const NAV = [
@@ -37,10 +38,10 @@ const fade = (expanded) =>
 
 function Logo({ labelClass }) {
   return (
-    <div className="flex items-center gap-3">
-      {/* The Clockwork mark; the name beside it fades out when the sidebar collapses */}
-      <img src="/clockwork-icon.svg" alt="" className="size-10 shrink-0" />
-      <span className={cx("text-[17px] font-bold tracking-tight whitespace-nowrap text-stone-900", labelClass)}>Clockwork</span>
+    <div className="flex items-center gap-2.5">
+      {/* The Clockwork mark (32px, centred in the collapsed 60px column); the name fades out when the sidebar collapses */}
+      <BrandMark className="size-8" />
+      <span className={cx("text-base font-semibold tracking-tight whitespace-nowrap text-stone-900", labelClass)}>Clockwork</span>
     </div>
   );
 }
@@ -141,7 +142,7 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
           mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+1.5rem)] lg:translate-x-0",
         )}
       >
-        <div className="flex h-12 items-center justify-between pl-2.5">
+        <div className="flex h-12 items-center justify-between pl-3.5">
           <Logo labelClass={fade(showLabels)} />
           <button type="button" onClick={onCloseMobile} aria-label="Close menu" className="grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-200/60 lg:hidden dark:text-zinc-400 dark:hover:bg-white/10">
             <X className="size-5" />

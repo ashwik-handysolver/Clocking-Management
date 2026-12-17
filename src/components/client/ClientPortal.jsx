@@ -10,6 +10,7 @@ import { GlowCanvas } from "../kit";
 import { Avatar, Button, Card, EmptyState, IconChip, ProgressBar, cx } from "../ui";
 import { Hero } from "../work/DashboardParts";
 import { HoursPage, ScreenshotsPage, WorkPage, secondsIn } from "./ClientPages";
+import BrandMark from "../layout/BrandMark";
 
 /*
  * The client portal: what a client account sees after signing in. View only — the database lets
@@ -114,7 +115,7 @@ export function PortalView({ view, name, page, projectId }) {
       <GlowCanvas />
       <header className="glass-chrome sticky top-0 z-30 border-b border-[var(--glass-chrome-line)]">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <img src="/clockwork-icon.svg" alt="" className="size-9 shrink-0" />
+          <BrandMark className="size-8" />
           <div className="min-w-0">
             <p className="text-sm leading-tight font-extrabold text-stone-900">Clockwork</p>
             <p className="truncate text-xs font-semibold text-stone-500">{view.client.name}</p>

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { ArrowLeft, Clock, KeyRound, LogIn, Mail, MonitorSmartphone, UserPlus } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import BrandMark from "./layout/BrandMark";
 import { Button, Field, cx, inputClass } from "./ui";
 
 /*
@@ -156,7 +157,7 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
         {/* Form */}
         <div className="p-6 sm:p-9">
           <div className="mb-6 flex items-center gap-3 md:hidden">
-            <img src="/clockwork-icon.svg" alt="" className="size-10 shrink-0" />
+            <BrandMark className="size-8" />
             <span className="text-[17px] font-bold tracking-tight text-stone-900">Clockwork</span>
           </div>
           <LoginIllustration className="mx-auto mb-6 w-full max-w-[240px] md:hidden" tone="light" />
