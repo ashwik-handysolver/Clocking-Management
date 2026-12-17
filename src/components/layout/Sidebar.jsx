@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Archive, CalendarRange, Camera, CircleUserRound, FileBarChart, FolderKanban, LayoutDashboard, ListTodo, Pin, PinOff, Users, X,
+  Archive, Building2, CalendarRange, Camera, CircleUserRound, FileBarChart, FolderKanban, LayoutDashboard, ListTodo, Pin, PinOff, Users, X,
 } from "lucide-react";
 import { ADMIN_PAGES, useRoute } from "../../lib/router";
 import { isAdmin } from "../../store/permissions";
@@ -14,6 +14,7 @@ const NAV = [
   { icon: FolderKanban, label: "Clients & Projects", page: "work" },
   { icon: Camera, label: "Screenshots", page: "screenshots" },
   { icon: CircleUserRound, label: "My account", page: "account" },
+  { icon: Building2, label: "Organization", page: "org" },
 ];
 
 // Shown only to the admin, under their own heading.
@@ -93,7 +94,7 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
   const expanded = pinnedOpen || hovered;
   const route = useRoute();
   const { me, actions } = useStore();
-  const currentPage = ["work", "dashboard", "account", ...ADMIN_PAGES].includes(route.page) ? route.page : "my";
+  const currentPage = ["work", "dashboard", "account", "org", ...ADMIN_PAGES].includes(route.page) ? route.page : "my";
 
   // The page reads this attribute in CSS (.app-content) to make room — same frame as our width change.
   useLayoutEffect(() => {

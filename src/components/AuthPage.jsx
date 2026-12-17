@@ -5,8 +5,8 @@ import { Button, Field, cx, inputClass } from "./ui";
 
 /*
  * Sign in / sign up / reset password with email and password (Supabase Auth).
- * A new account automatically gets a team member profile (never admin) — see the
- * on_auth_user_created trigger in the database. The store notices the session by itself.
+ * A new account belongs to no organization: it then creates one or accepts an invite (OrgSetup).
+ * The store notices the session by itself.
  *
  * Password reset: "Forgot password?" emails a link. The link opens the app signed in for
  * recovery (Supabase's PASSWORD_RECOVERY event), and the store shows this page with

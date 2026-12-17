@@ -98,8 +98,14 @@ export function DialogsProvider({ children }) {
   // A change the database refused (or couldn't reach): say so, since the screen reverts to what's saved.
   useEffect(() => {
     const onFail = (e) => toast(`Couldn't save that change${e.detail ? `: ${e.detail}` : ""}. Showing what's saved.`, "error");
+    // Something the store wants to say once the app is up, e.g. "Joined Acme".
+    const onNotice = (e) => toast(e.detail.text, e.detail.tone);
     window.addEventListener("store:save-failed", onFail);
-    return () => window.removeEventListener("store:save-failed", onFail);
+    window.addEventListener("store:notice", onNotice);
+    return () => {
+      window.removeEventListener("store:save-failed", onFail);
+      window.removeEventListener("store:notice", onNotice);
+    };
   }, [toast]);
 
   const api = useMemo(

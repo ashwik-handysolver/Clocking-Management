@@ -4,7 +4,7 @@ import { DEVICE_ID, acquireLock, lockHeldElsewhere, lockIsLive, readLock, releas
 import { startScreenCapture } from "../lib/screenCapture";
 import { flushSnapshots, saveOrQueueSnapshot } from "../lib/snapshotStore";
 import { SAME_SCREEN_SHOTS, fingerprint, logSameScreen, sameScreen, sameScreenAlertsOn } from "../lib/sameScreen";
-import { readBeat, sendBeat } from "../store/db";
+import { readBeat, runningElsewhere, sendBeat } from "../store/db";
 import { ancestry, runningEntryOf, uid } from "../store/model";
 import { useStore } from "../store/store";
 import { useDialogs } from "./dialogs";
@@ -226,11 +226,33 @@ export function ClockProvider({ children }) {
   busyRef.current = busyElsewhere;
   const elsewhere = () => lockHeldElsewhere() || (busyRef.current && !session.current);
 
+  // Clocked in to another of your organizations (the database allows one timer per person).
+  // Known ahead of time, because clocking in must open the share prompt straight from the click.
+  const otherOrg = useRef(null);
+  const checkOtherOrg = useCallback(async () => {
+    try {
+      otherOrg.current = await runningElsewhere();
+    } catch {
+      /* offline: the database still refuses a second timer */
+    }
+    return otherOrg.current;
+  }, []);
+  useEffect(() => {
+    checkOtherOrg();
+    window.addEventListener("focus", checkOtherOrg);
+    return () => window.removeEventListener("focus", checkOtherOrg);
+  }, [checkOtherOrg]);
+
   /** Must be called directly from a click (browser rule for the share prompt). Returns true if clocked in. */
   const clockIn = useCallback(
     async (subtaskId) => {
       if (elsewhere()) {
         toast("You're already clocked in from another tab or device");
+        return false;
+      }
+      if (!session.current && otherOrg.current) {
+        toast(`You're clocked in to ${otherOrg.current}`, "error");
+        checkOtherOrg();
         return false;
       }
       if (!session.current) {
@@ -255,6 +277,13 @@ export function ClockProvider({ children }) {
           toast("You're already clocked in from another tab or device");
           return false;
         }
+        const org = await checkOtherOrg(); // started in another org while the prompt was open
+        if (org) {
+          session.current.stop();
+          session.current = null;
+          toast(`You're clocked in to ${org}`, "error");
+          return false;
+        }
         acquireLock();
         ownEntry.current = "pending";
         setCapturing(true);
@@ -262,7 +291,7 @@ export function ClockProvider({ children }) {
       ownEntry.current = actions.startTimer(subtaskId, { screenCapture: true }) ?? null;
       return true;
     },
-    [actions, endCapture, toast],
+    [actions, endCapture, toast, checkOtherOrg],
   );
 
   // You can always stop your own timer, wherever it's running. If another tab or device is sharing its
