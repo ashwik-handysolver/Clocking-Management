@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Camera, Clock, History, PencilLine } from "lucide-react";
+import { Camera, PencilLine } from "lucide-react";
 import { openItem } from "../../../lib/router";
 import { formatDate, formatHours, formatTime } from "../../../lib/time";
 import { entrySeconds } from "../../../store/model";
 import { useStore } from "../../../store/store";
-import { Button, EmptyState } from "../../ui";
+import { CardHead, Empty, LiveDot, Panel } from "../../kit";
+import { Button } from "../../ui";
 import { ItemContext } from "../ContextBadges";
-import Section from "./Section";
 import SessionShots from "./SessionShots";
 import { useShotCounts } from "./useShotCounts";
 
@@ -24,42 +24,45 @@ export default function RecentSessions({ entries, now }) {
   const opened = openId ? entries.find((e) => e.id === openId) : null;
 
   return (
-    <Section icon={History} title="Recent sessions">
+    <Panel>
+      <CardHead title="Recent sessions" />
       {opened && <SessionShots entry={opened} onClose={() => setOpenId(null)} />}
       {!recent.length ? (
-        <EmptyState icon={Clock} title="No sessions yet" />
+        <Empty title="No sessions yet" />
       ) : (
-        <ul className="-mx-2 divide-y divide-stone-200/60">
+        <ul className="-mx-2 -my-1 divide-y divide-[var(--line)]">
           {recent.map((e) => {
             const sub = allIndex.get(e.subtaskId);
             const live = e.end == null;
             const shots = counts.get(e.id) ?? 0;
             return (
-              <li key={e.id} className="flex flex-wrap items-center gap-x-2 gap-y-2 px-2 py-2.5 transition-colors hover:bg-stone-50 @2xl/sessions:grid @2xl/sessions:grid-cols-[minmax(0,30rem)_11rem_4.5rem_6rem] @2xl/sessions:gap-x-5">
+              <li key={e.id} className="flex flex-wrap items-center gap-x-2 gap-y-2 px-2 py-2.5 transition-colors hover:bg-stone-900/[0.03] @2xl/sessions:grid @2xl/sessions:grid-cols-[minmax(0,1fr)_10.5rem_4.5rem_5.5rem] @2xl/sessions:gap-x-4 dark:hover:bg-white/5">
                 <button type="button" disabled={!sub} onClick={() => openItem(sub.id)} className="min-w-0 basis-full text-left">
-                  <span title={sub?.name} className="block truncate text-sm font-semibold text-stone-900">{sub?.name ?? "Deleted subtask"}</span>
+                  <span title={sub?.name} className="block truncate text-sm font-medium text-stone-900">
+                    {sub?.name ?? "Deleted subtask"}
+                  </span>
                   {sub && <ItemContext id={sub.id} className="mt-1" />}
                 </button>
-                <span className="tabular-nums text-xs whitespace-nowrap text-stone-500">
+                <span className="text-xs whitespace-nowrap text-stone-500 tabular-nums">
                   {formatDate(e.start)} · {formatTime(e.start)}–{live ? "now" : formatTime(e.end)}
                 </span>
-                <span className="ml-auto inline-flex items-center justify-center @2xl/sessions:ml-0 gap-1.5 rounded-md bg-stone-100 px-2 py-1 tabular-nums text-xs font-medium whitespace-nowrap text-stone-900">
-                  {live && <span className="size-1.5 animate-pulse-dot rounded-full bg-accent" />}
+                <span className="ml-auto inline-flex items-center justify-center gap-1.5 rounded-md bg-stone-100 px-2 py-1 text-xs font-medium whitespace-nowrap text-stone-900 tabular-nums @2xl/sessions:ml-0 dark:bg-white/5">
+                  {live && <LiveDot className="scale-75" />}
                   {formatHours(entrySeconds(e, now))}
                 </span>
                 <span className="flex shrink-0">
                   {e.source === "manual" ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-stone-400">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-stone-500">
                       <PencilLine className="size-3.5" /> Manual
                     </span>
                   ) : shots ? (
                     <button
                       type="button"
                       onClick={() => setOpenId(e.id)}
-                      className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 tabular-nums text-xs whitespace-nowrap text-stone-500 transition-colors hover:bg-stone-200/70 hover:text-stone-900"
+                      className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs whitespace-nowrap text-stone-600 tabular-nums transition-colors hover:bg-stone-100 hover:text-stone-900"
                     >
                       <Camera className="size-3.5" />
-                      <span className="tabular-nums">{shots}</span> {shots === 1 ? "shot" : "shots"}
+                      {shots} {shots === 1 ? "shot" : "shots"}
                     </button>
                   ) : (
                     <span className="px-2 text-xs text-stone-400">—</span>
@@ -84,6 +87,6 @@ export default function RecentSessions({ entries, now }) {
           )}
         </div>
       )}
-    </Section>
+    </Panel>
   );
 }

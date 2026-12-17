@@ -1,70 +1,63 @@
 import { useState } from "react";
-import { Pencil, Target } from "lucide-react";
-import { formatDate, formatHours } from "../../../lib/time";
+import { Pencil } from "lucide-react";
+import { formatHours } from "../../../lib/time";
 import { settingsInput } from "../../account/parts";
 import { useDialogs } from "../../dialogs";
+import { KpiTile, Pill, TONES } from "../../kit";
+import { CountUp } from "../../motion";
 import { Button, Popover, cx } from "../../ui";
-import Section from "./Section";
 
-const R = 42;
 const MAX_HOURS = 400;
-const ROUND = 2 * Math.PI * R;
 const PACE = {
-  on: { label: () => "On pace", pill: "border-emerald-400/20 bg-emerald-400/10 text-emerald-700", dot: "bg-emerald-500" },
-  ahead: { label: (s) => `${formatHours(s)} ahead`, pill: "border-emerald-400/20 bg-emerald-400/10 text-emerald-700", dot: "bg-emerald-500" },
-  behind: { label: (s) => `${formatHours(s)} behind`, pill: "border-amber-400/20 bg-amber-400/10 text-amber-700", dot: "bg-amber-500" },
+  on: { label: () => "On pace", tone: "good" },
+  ahead: { label: (s) => `${formatHours(s)} ahead`, tone: "good" },
+  behind: { label: (s) => `${formatHours(s)} behind`, tone: "warn" },
 };
 
 /**
  * This month's hours against the hours you set for a month, or 8h a workday.
- * @param {{ progress: ReturnType<typeof import("./metrics").monthProgress>, hours: number | null | undefined, onSave: (hours: number | null) => Promise<void>, now: number }} props
+ * @param {{ progress: ReturnType<typeof import("./metrics").monthProgress>, hours: number | null | undefined, onSave: (hours: number | null) => Promise<void> }} props
  */
-export default function MonthTarget({ progress, hours, onSave, now }) {
+export default function MonthTarget({ progress, hours, onSave }) {
   const { logged, goal, pct, diff, pace } = progress;
   const target = goal / 3600;
-  const { label, pill, dot } = PACE[pace] ?? {};
+  const look = PACE[pace];
   return (
-    <Section
-      icon={Target}
-      title="Monthly target"
-      action={
-        <span className="flex items-center gap-2">
-          <span className="tabular-nums text-xs text-stone-500">{formatDate(now, { month: "long" })}</span>
-          {pace && <SetHours target={target} custom={hours !== null} onSave={onSave} />}
-        </span>
+    <KpiTile
+      label="This month"
+      value={
+        <>
+          <CountUp text={formatHours(logged)} />
+          {pace && <span className="text-sm font-normal text-stone-500"> / {target}h</span>}
+        </>
+      }
+      foot={
+        pace && (
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <Pill tone={look.tone}>{look.label(Math.abs(diff))}</Pill>
+            <SetHours target={target} custom={hours !== null} onSave={onSave} />
+          </span>
+        )
       }
     >
-      <div className="flex items-center gap-5">
-        <div className="relative size-24 shrink-0" role="img" aria-label={`${Math.round(pct)}% of this month's hours`}>
-          <svg viewBox="0 0 100 100" className="size-full -rotate-90">
-            <circle cx="50" cy="50" r={R} fill="none" strokeWidth="8" className="stroke-track" />
-            <circle
-              cx="50"
-              cy="50"
-              r={R}
-              fill="none"
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeDasharray={`${(pct / 100) * ROUND} ${ROUND}`}
-              className={cx("transition-[stroke-dasharray] duration-700 ease-smooth", pct > 0 ? "stroke-stone-700" : "stroke-transparent")}
-            />
-          </svg>
-          <span className="absolute inset-0 grid place-items-center tabular-nums text-sm font-bold text-stone-900">{pace ? `${Math.round(pct)}%` : ""}</span>
-        </div>
-        <div className="min-w-0 space-y-2">
-          <p className="tabular-nums whitespace-nowrap">
-            <span className="text-xl font-bold tracking-tight text-stone-900">{formatHours(logged)}</span>
-            {pace && <span className="text-sm text-stone-500"> / {target}h</span>}
-          </p>
-          {pace && (
-          <span className={cx("inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 tabular-nums text-xs font-medium", pill)}>
-            <span className={cx("size-1.5 rounded-full", dot)} />
-            {label(Math.abs(diff))}
-          </span>
-          )}
-        </div>
-      </div>
-    </Section>
+      {pace && <Ring pct={pct} tone={look.tone} />}
+    </KpiTile>
+  );
+}
+
+function Ring({ pct, tone }) {
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 48 48" className="size-12 shrink-0" role="img" aria-label={`${Math.round(pct)}% of this month's hours`}>
+      <g transform="rotate(-90 24 24)">
+        <circle cx="24" cy="24" r={r} fill="none" strokeWidth="5" className="stroke-stone-100" />
+        {pct > 0 && <circle cx="24" cy="24" r={r} fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} className="transition-[stroke-dasharray] duration-700 ease-smooth" style={{ stroke: TONES[tone].hex }} />}
+      </g>
+      <text x="24" y="24" dominantBaseline="central" textAnchor="middle" className="fill-stone-900 text-[11px] font-semibold tabular-nums">
+        {Math.round(pct)}%
+      </text>
+    </svg>
   );
 }
 
@@ -75,7 +68,7 @@ function SetHours({ target, custom, onSave }) {
       fit="content"
       className="w-60"
       trigger={({ toggle, open }) => (
-        <button type="button" onClick={toggle} aria-expanded={open} aria-label="Set my hours" className={cx("inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900", open && "bg-stone-100 text-stone-900")}>
+        <button type="button" onClick={toggle} aria-expanded={open} aria-label="Set my hours" className={cx("inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900", open && "bg-stone-100 text-stone-900")}>
           <Pencil className="size-3.5" />
           Set my hours
         </button>
