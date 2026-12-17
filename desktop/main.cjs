@@ -102,7 +102,7 @@ function setupPermissions() {
   if (!DEV_URL) ses.webRequest.onBeforeSendHeaders({ urls: [`${ORIGIN}/*`] }, (d, cb) => cb({ requestHeaders: { ...d.requestHeaders, [APP_HEADER]: "1" } }));
 
   // Screenshots: the app calls getDisplayMedia() from a click. Electron has no built-in picker, so ours asks
-  // which screen to share, like the browser does. Nothing is recorded; the app only grabs still frames.
+  // which screen or window to share, like the browser does. Nothing is recorded; the app only grabs still frames.
   ses.setDisplayMediaRequestHandler(
     async (_request, callback) => {
       // Refusing = "the user pressed Cancel". Electron can throw when given no stream, which is expected.
@@ -118,7 +118,7 @@ function setupPermissions() {
           }).then((r) => { if (r.response === 0) shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"); });
           return deny();
         }
-        const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 480, height: 270 } });
+        const sources = await desktopCapturer.getSources({ types: ["screen", "window"], thumbnailSize: { width: 480, height: 270 } });
         if (!sources.length) return deny();
         const source = await pickScreen(win, sources, String(screen.getPrimaryDisplay().id));
         if (source) callback({ video: source }); else deny();
