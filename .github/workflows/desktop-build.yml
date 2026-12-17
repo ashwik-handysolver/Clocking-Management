@@ -95,7 +95,13 @@ jobs:
         working-directory: desktop
         run: |
           code=0
-          xvfb-run -a -s "-screen 0 1280x800x24" npx electron --no-sandbox test/features.cjs > features.log 2>&1 || code=$?
+          # The virtual screen sometimes fails to capture and takes the test window with it, so try up to 3 times.
+          for attempt in 1 2 3; do
+            code=0
+            xvfb-run -a -s "-screen 0 1280x800x24" npx electron --no-sandbox test/features.cjs > features.log 2>&1 || code=$?
+            [ $code -eq 0 ] && break
+            echo "::warning::feature check attempt $attempt failed"
+          done
           cat features.log
           grep -E "^(PASS|SKIP)" features.log | sed "s/^/::notice::/" || true
           grep -E "^FAIL" features.log | sed "s/^/::error::/" || true
