@@ -7,7 +7,8 @@ import { deleteSnapshot, listSnapshots, snapshotUrls } from "../../store/db";
 import { useDialogs } from "../dialogs";
 import { isAdmin } from "../../store/permissions";
 import { useStore } from "../../store/store";
-import { Avatar, Card, EmptyState, Popover, Select, cx, inputClass } from "../ui";
+import { CardHead, Empty } from "../kit";
+import { Avatar, Card, Popover, Select, cx, inputClass } from "../ui";
 import { AdminPage, Pager, Segmented } from "./AdminPage";
 import DateRangePicker from "../DateRangePicker";
 import RangeArrows from "../RangeArrows";
@@ -249,19 +250,23 @@ export default function ScreenshotsPage() {
   const viewingShot = viewing?.shots[open.i];
 
   return (
-    <AdminPage title={admin ? "Screenshots" : "My screenshots"} everyone>
+    <AdminPage
+      title={admin ? "Screenshots" : "My screenshots"}
+      text={shots == null ? null : `${filtered.length} screenshot${filtered.length === 1 ? "" : "s"} · ${sessions.length} session${sessions.length === 1 ? "" : "s"}`}
+      everyone
+    >
       <Card className="p-3 @md:p-4">
         {scope && (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-stone-100 px-3 py-2 text-sm">
             <span className="font-semibold text-stone-600">{scope.type === "task" ? "Task" : "Subtask"}:</span>
-            <button type="button" onClick={() => openItem(scope.id)} className="min-w-0 truncate font-bold text-brand-700 hover:underline">
+            <button type="button" onClick={() => openItem(scope.id)} className="min-w-0 truncate font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
               {scope.name}
             </button>
             <ItemContext id={scope.id} />
             <button
               type="button"
               onClick={() => navigate("screenshots")}
-              className="ml-auto flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold text-stone-500 hover:bg-white hover:text-stone-800"
+              className="ml-auto flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-stone-500 hover:bg-surface hover:text-stone-800"
             >
               <X className="size-3.5" /> Clear
             </button>
@@ -293,7 +298,7 @@ export default function ScreenshotsPage() {
               }}
             />
           )}
-          <span className="mx-1 hidden h-6 w-px bg-stone-200 sm:block" aria-hidden="true" />
+          <span className="mx-1 hidden h-6 w-px bg-[var(--line)] sm:block" aria-hidden="true" />
           <div className="w-full sm:w-44">
             <Select
               aria-label="Client"
@@ -338,17 +343,10 @@ export default function ScreenshotsPage() {
       </Card>
 
       <Card className="p-4 @md:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-medium text-stone-700">
-            {shots == null
-              ? "Loading…"
-              : `${filtered.length} screenshot${filtered.length === 1 ? "" : "s"} · ${sessions.length} session${sessions.length === 1 ? "" : "s"}`}
-          </p>
-          <div className="flex items-center gap-2">
-            <Segmented size="sm" label="Thumbnail size" value={density} onChange={pickDensity} options={[["compact", "Compact"], ["large", "Large"]]} />
-            <Pager page={page} total={sessions.length} perPage={SESSIONS_PER_PAGE} onPage={setPage} />
-          </div>
-        </div>
+        <CardHead title="Sessions" sub={shots == null ? "Loading…" : null}>
+          <Segmented size="sm" label="Thumbnail size" value={density} onChange={pickDensity} options={[["compact", "Compact"], ["large", "Large"]]} />
+          <Pager page={page} total={sessions.length} perPage={SESSIONS_PER_PAGE} onPage={setPage} />
+        </CardHead>
         {sessions.length > 0 && (
           <div className="mb-4">
             <ActivityLegend />
@@ -373,7 +371,7 @@ export default function ScreenshotsPage() {
             ))}
           </div>
         ) : !sessions.length ? (
-          <EmptyState icon={Camera} title="No screenshots for these filters" />
+          <Empty className="py-14" title="No screenshots for these filters" />
         ) : (
           <div className="stagger space-y-6">
             {days.map(({ day, sessions: list }) => (
@@ -381,7 +379,7 @@ export default function ScreenshotsPage() {
                 <h3 className="mb-2 text-xs font-medium text-stone-600">
                   {formatDate(day, { weekday: "short", day: "numeric", month: "short" })}
                 </h3>
-                <ul className="divide-y divide-stone-200/60">
+                <ul className="divide-y divide-[var(--line)]">
                   {list.map((x) => {
                     const member = memberById.get(x.memberId);
                     const isOpen = expanded.has(x.key);
@@ -461,7 +459,7 @@ export default function ScreenshotsPage() {
                           })}
                         </ul>
                         {isOpen && x.shots.length > PREVIEW[density] && (
-                          <button type="button" onClick={() => toggle(x.key)} className="mt-2 text-xs font-bold text-brand-700 hover:underline">
+                          <button type="button" onClick={() => toggle(x.key)} className="mt-2 text-xs font-medium text-indigo-700 hover:underline dark:text-indigo-300">
                             Show fewer
                           </button>
                         )}
@@ -507,7 +505,7 @@ function SubtaskPicker({ value, options, index, onChange }) {
   const shown = options
     .map((s) => ({ s, path: pathLabel(index, s.id).replaceAll(" / ", " › ") }))
     .filter(({ s, path }) => !q || s.name.toLowerCase().includes(q) || path.toLowerCase().includes(q));
-  const row = "flex w-full items-start gap-2 rounded-xl px-2.5 py-2 text-left hover:bg-stone-50";
+  const row = "flex w-full items-start gap-2 rounded-xl px-2.5 py-2 text-left hover:bg-stone-100";
   return (
     <Popover
       align="left"
@@ -536,7 +534,7 @@ function SubtaskPicker({ value, options, index, onChange }) {
                 <li>
                   <button type="button" onClick={() => choose("")} className={row}>
                     <span className="flex-1 text-sm font-semibold text-stone-700">All subtasks</span>
-                    {!value && <Check className="size-4 shrink-0 text-brand-600" />}
+                    {!value && <Check className="size-4 shrink-0 text-indigo-600 dark:text-indigo-400" />}
                   </button>
                 </li>
               )}
@@ -547,7 +545,7 @@ function SubtaskPicker({ value, options, index, onChange }) {
                       <span className="block truncate text-sm font-semibold text-stone-800">{s.name}</span>
                       <ItemContext id={s.id} className="mt-1" />
                     </span>
-                    {value === s.id && <Check className="size-4 shrink-0 text-brand-600" />}
+                    {value === s.id && <Check className="size-4 shrink-0 text-indigo-600 dark:text-indigo-400" />}
                   </button>
                 </li>
               ))}
