@@ -19,8 +19,8 @@ export function StatusPill({ item }) {
       <PillSelect
         label="Status"
         readOnly={!canChangeStatus(me, item)}
-        value={item.status}
-        options={statusChoices(item.status)}
+        value={item.status || "To do"}
+        options={statusChoices(item.status || "To do")}
         styleFor={(s) => STATUS_STYLE[s]?.pill}
         dotFor={(s) => STATUS_STYLE[s]?.dot}
         onChange={(status) => actions.updateItem(item.id, { status })}
