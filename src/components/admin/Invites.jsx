@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Copy, Crown, Mail, X } from "lucide-react";
 import { cancelInvite, inviteLink, inviteMembers, listInvites } from "../../store/db";
 import { useDialogs } from "../dialogs";
+import { CardHead, Pill } from "../kit";
 import { Segmented } from "./AdminPage";
 import { Button, Card, Field, Modal, cx, inputClass } from "../ui";
 
@@ -163,24 +164,24 @@ export function PendingInvites({ version }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-[var(--line)] bg-stone-50 px-4 py-1.5">
-        <p className="text-xs font-medium text-stone-600">Invited ({invites.length})</p>
-      </div>
-      <ul className="divide-y divide-stone-200/60">
+      <CardHead title="Invited" sub={String(invites.length)} className="mb-0 px-5 pt-5 pb-3" />
+      <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
         {invites.map((inv) => {
           const expired = inv.expiresAt < Date.now();
           return (
-            <li key={inv.id} className="flex items-center gap-3 px-4 py-2">
+            <li key={inv.id} className="flex min-h-14 items-center gap-3 px-5 py-2.5">
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 truncate text-sm font-semibold text-stone-900">
-                  {inv.email}
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span title={inv.email} className="truncate text-[13px] font-medium text-stone-900">
+                    {inv.email}
+                  </span>
                   {inv.isAdmin && (
-                    <span className="inline-flex items-center gap-1 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-700">
+                    <Pill>
                       <Crown className="size-3" /> Admin
-                    </span>
+                    </Pill>
                   )}
                 </span>
-                <span className={cx("text-xs", expired ? "text-amber-600" : "text-stone-500")}>{expired ? "Expired" : `Until ${day(inv.expiresAt)}`}</span>
+                <span className={cx("text-xs", expired ? "text-amber-700 dark:text-amber-400" : "text-stone-500")}>{expired ? "Expired" : `Until ${day(inv.expiresAt)}`}</span>
               </span>
               {!expired && (
                 <Button size="sm" variant="ghost" icon={Copy} onClick={() => copy(inviteLink(inv.token))}>

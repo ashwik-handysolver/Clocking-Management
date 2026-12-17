@@ -1,19 +1,23 @@
 import { useEffect, useState } from "react";
-import { ArrowRightLeft, Building2, Crown, LogIn, Pencil, Plus, UserPlus } from "lucide-react";
+import { ArrowRightLeft, Crown, LogIn, Pencil, Plus, UserPlus } from "lucide-react";
 import { myInvites, renameOrg } from "../store/db";
 import { useStore } from "../store/store";
 import { AdminPage } from "./admin/AdminPage";
 import { InviteDialog, PendingInvites } from "./admin/Invites";
 import { sortedTeam } from "./admin/TeamPage";
 import { useDialogs } from "./dialogs";
+import { CardHead, Empty, Monogram, Pill, Strong } from "./kit";
 import { Button, Card, Field, Modal, inputClass } from "./ui";
 
-const Badge = ({ admin }) => (
-  <span className="inline-flex items-center gap-1 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-700">
+/** "Admin" with a crown, or "Team member": a quiet chip. */
+const RoleChip =({ admin }) => (
+  <Pill>
     {admin && <Crown className="size-3" />}
     {admin ? "Admin" : "Team member"}
-  </span>
+  </Pill>
 );
+
+const ROW = "flex min-h-14 items-center gap-3 px-5 py-2.5";
 
 /** The organization you're in: its name, invites (admins), and your other orgs. */
 export default function OrgPage() {
@@ -24,6 +28,7 @@ export default function OrgPage() {
   const [dialog, setDialog] = useState(null); // "invite" | "rename" | "new"
   const [invitesVersion, setInvitesVersion] = useState(0);
   const people = sortedTeam(state.members).length;
+  const name = org?.name ?? "—";
 
   useEffect(() => {
     myInvites().then(setInvites).catch(() => {});
@@ -41,11 +46,23 @@ export default function OrgPage() {
   };
 
   const others = orgs.filter((o) => !o.current);
+  const elsewhere = others.length + invites.length;
 
   return (
     <AdminPage
       title="Organization"
       everyone
+      text={
+        <>
+          <span>
+            <Strong>{people}</Strong> {people === 1 ? "person" : "people"}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <Strong>{others.length + 1}</Strong> {others.length ? "organizations" : "organization"}
+          </span>
+        </>
+      }
       action={
         me.isAdmin && (
           <Button variant="primary" icon={UserPlus} onClick={() => setDialog("invite")}>
@@ -54,64 +71,69 @@ export default function OrgPage() {
         )
       }
     >
-      <Card className="flex items-center gap-4 p-5">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-          <Building2 className="size-6" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-bold text-stone-900">{org?.name ?? "—"}</h2>
-          <p className="mt-0.5 flex items-center gap-2 text-xs text-stone-500">
-            <Badge admin={me.isAdmin} />
-            {people} {people === 1 ? "person" : "people"}
-          </p>
-        </div>
-        {me.isAdmin && (
-          <Button variant="ghost" icon={Pencil} onClick={() => setDialog("rename")}>
-            Rename
-          </Button>
-        )}
-      </Card>
+      <div className="grid items-start gap-gutter @4xl:grid-cols-2">
+        <div className="space-y-gutter">
+          <Card className="flex items-center gap-4 p-5">
+            <Monogram name={name} className="size-12 rounded-xl text-sm" />
+            <div className="min-w-0 flex-1">
+              <h2 title={name} className="truncate text-[15px] font-semibold text-stone-900">
+                {name}
+              </h2>
+              <p className="mt-1 flex items-center gap-2 text-xs text-stone-500">
+                <RoleChip admin={me.isAdmin} />
+                <span className="tabular-nums">
+                  {people} {people === 1 ? "person" : "people"}
+                </span>
+              </p>
+            </div>
+            {me.isAdmin && (
+              <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setDialog("rename")}>
+                Rename
+              </Button>
+            )}
+          </Card>
 
-      {me.isAdmin && <PendingInvites version={invitesVersion} />}
-
-      <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[var(--line)] bg-stone-50 px-4 py-1.5">
-          <p className="text-xs font-medium text-stone-600">Other organizations</p>
-          <Button size="xs" variant="ghost" icon={Plus} onClick={() => setDialog("new")}>
-            New organization
-          </Button>
+          {me.isAdmin && <PendingInvites version={invitesVersion} />}
         </div>
-        {!others.length && !invites.length ? (
-          <p className="px-4 py-3 text-sm text-stone-400">None</p>
-        ) : (
-          <ul className="divide-y divide-stone-200/60">
-            {others.map((o) => (
-              <li key={o.id} className="flex items-center gap-3 px-4 py-2.5">
-                <Building2 className="size-4 shrink-0 text-stone-400" />
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-900">{o.name}</span>
-                {o.isClient && !o.isAdmin ? (
-                  <span className="text-xs text-stone-500">Client</span>
-                ) : (
-                  <Badge admin={o.isAdmin} />
-                )}
-                <Button size="sm" variant="ghost" icon={ArrowRightLeft} disabled={busy} onClick={() => go(() => actions.switchOrg(o.id))}>
-                  Switch
-                </Button>
-              </li>
-            ))}
-            {invites.map((inv) => (
-              <li key={inv.token} className="flex items-center gap-3 px-4 py-2.5">
-                <Building2 className="size-4 shrink-0 text-stone-400" />
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-900">{inv.orgName}</span>
-                <span className="text-xs text-stone-500">Invited</span>
-                <Button size="sm" variant="primary" icon={LogIn} disabled={busy} onClick={() => go(() => actions.joinOrg(inv.token))}>
-                  Join
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+
+        <Card className="overflow-hidden">
+          <CardHead title="Other organizations" sub={elsewhere ? String(elsewhere) : null} className="mb-0 px-5 pt-5 pb-3">
+            <Button size="sm" variant="ghost" icon={Plus} onClick={() => setDialog("new")}>
+              New organization
+            </Button>
+          </CardHead>
+          {!elsewhere ? (
+            <Empty title="None yet" className="py-10" />
+          ) : (
+            <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+              {others.map((o) => (
+                <li key={o.id} className={ROW}>
+                  <Monogram name={o.name} />
+                  <span title={o.name} className="min-w-0 flex-1 truncate text-[13px] font-medium text-stone-900">
+                    {o.name}
+                  </span>
+                  {o.isClient && !o.isAdmin ? <Pill>Client</Pill> : <RoleChip admin={o.isAdmin} />}
+                  <Button size="sm" variant="ghost" icon={ArrowRightLeft} disabled={busy} onClick={() => go(() => actions.switchOrg(o.id))}>
+                    Switch
+                  </Button>
+                </li>
+              ))}
+              {invites.map((inv) => (
+                <li key={inv.token} className={ROW}>
+                  <Monogram name={inv.orgName} />
+                  <span title={inv.orgName} className="min-w-0 flex-1 truncate text-[13px] font-medium text-stone-900">
+                    {inv.orgName}
+                  </span>
+                  <Pill>Invited</Pill>
+                  <Button size="sm" variant="primary" icon={LogIn} disabled={busy} onClick={() => go(() => actions.joinOrg(inv.token))}>
+                    Join
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
 
       {dialog === "invite" && <InviteDialog onClose={() => setDialog(null)} onInvited={() => setInvitesVersion((v) => v + 1)} />}
       {(dialog === "rename" || dialog === "new") && <OrgNameDialog kind={dialog} onClose={() => setDialog(null)} />}
