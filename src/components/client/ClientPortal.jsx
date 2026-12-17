@@ -6,6 +6,7 @@ import { formatDate, formatHours, fromDateKey, todayKey } from "../../lib/time";
 import { cycleHistory } from "../../store/clientHours";
 import { loadClientPortal } from "../../store/db";
 import { buildIndex, pathLabel, progressOf, subtaskIdsUnder } from "../../store/model";
+import { GlowCanvas } from "../kit";
 import { Avatar, Button, Card, EmptyState, IconChip, ProgressBar, cx } from "../ui";
 import { Hero } from "../work/DashboardParts";
 import { HoursPage, ScreenshotsPage, WorkPage, secondsIn } from "./ClientPages";
@@ -109,8 +110,9 @@ export default function ClientPortal({ access }) {
 export function PortalView({ view, name, page, projectId }) {
   const props = { ...view, name };
   return (
-    <div className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-30 border-b border-stone-900/5 bg-canvas/85 backdrop-blur">
+    <div className="relative min-h-dvh">
+      <GlowCanvas />
+      <header className="glass-chrome sticky top-0 z-30 border-b border-[var(--glass-chrome-line)]">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <img src="/favicon.svg" alt="HandySolver" className="size-9 shrink-0 rounded-[8px] shadow-soft" />
           <div className="min-w-0">
@@ -129,7 +131,7 @@ export function PortalView({ view, name, page, projectId }) {
         <Tabs page={page} className="flex overflow-x-auto px-4 pb-2 md:hidden" />
       </header>
 
-      <main className="@container mx-auto max-w-6xl space-y-4 p-4 pb-10">
+      <main className="@container relative z-[1] mx-auto max-w-6xl space-y-4 p-4 pb-10">
         {page === "overview" && <Overview {...props} />}
         {page === "work" && <WorkPage {...props} projectId={projectId} />}
         {page === "hours" && <HoursPage {...props} />}
@@ -141,8 +143,9 @@ export function PortalView({ view, name, page, projectId }) {
 
 function Centered({ children }) {
   return (
-    <div className="grid min-h-dvh place-items-center bg-canvas p-6 text-center">
-      <div className="max-w-sm">{children}</div>
+    <div className="grid min-h-dvh place-items-center p-6 text-center">
+      <GlowCanvas />
+      <div className="relative z-[1] max-w-sm">{children}</div>
     </div>
   );
 }

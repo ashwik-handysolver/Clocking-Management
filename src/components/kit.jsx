@@ -14,6 +14,13 @@ import { PERIODS, periodOf, useProjectColors } from "./work/admin/data";
  * Every page uses these instead of styling its own.
  */
 
+/* ---------- Shell ---------- */
+
+/** The page background: soft violet, pink and teal glows the glass surfaces blur. Mount once per layout; put content in a `relative z-[1]` wrapper. */
+export function GlowCanvas() {
+  return <div className="app-canvas" aria-hidden="true" />;
+}
+
 /* ---------- Cards ---------- */
 
 /** A dashboard-style card: padded, stretches to its row's height. `hero`: the violet Live now glass. */

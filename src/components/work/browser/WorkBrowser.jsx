@@ -46,7 +46,7 @@ export default function WorkBrowser({ item }) {
   return (
     <div
       {...keys}
-      className="@container/browser h-[calc(100dvh-116px)] min-h-[420px] card-edge overflow-hidden rounded-2xl bg-surface"
+      className="@container/browser card-glass h-[calc(100dvh-116px)] min-h-[420px] overflow-hidden rounded-2xl"
     >
       <div className="flex h-full min-h-0">
         <div
