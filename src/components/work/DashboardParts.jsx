@@ -1,4 +1,4 @@
-import { IconChip, cx } from "../ui";
+import { cx } from "../ui";
 import { CountUp } from "../motion";
 
 /*
@@ -38,26 +38,20 @@ export function Hero({ name, title, children, greeting: greet = true, lead, deta
   );
 }
 
-/**
- * A key number. On its own it's a bordered tile; inside <StatStrip> it's a plain cell, so a row of
- * numbers is one box with dividers instead of a box per number.
- */
-export function StatTile({ icon, label, value, sub, bare }) {
+/** A key number, drawn like the dashboard's KPI tiles (kit KpiTile). `icon` and `bare` are kept for old callers. */
+export function StatTile({ label, value, sub }) {
   return (
-    <div className={cx("relative min-w-0 bg-surface p-4", !bare && "card-edge rounded-2xl")}>
-      <div className="relative flex items-start justify-between gap-3">
-        <p className="text-xs text-stone-500">{label}</p>
-        <IconChip icon={icon} size="sm" />
-      </div>
-      <p className="relative mt-1.5 tabular-nums text-xl font-bold tracking-tight text-stone-900">
+    <div className="card-glass relative min-w-0 rounded-2xl p-5 max-sm:p-4">
+      <p className="text-xs text-stone-500">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight text-stone-900 tabular-nums">
         <CountUp text={value} />
       </p>
-      {sub && <div className="relative mt-0.5 truncate text-xs text-stone-500">{sub}</div>}
+      {sub && <div className="mt-1 truncate text-xs text-stone-500">{sub}</div>}
     </div>
   );
 }
 
-/** A row of numbers in one bordered box; hairline gaps between cells (wraps cleanly on small screens). */
+/** A row of KPI tiles. */
 export function StatStrip({ className, children }) {
-  return <div className={cx("card-edge grid gap-px overflow-hidden rounded-2xl bg-[var(--line)]", className)}>{children}</div>;
+  return <div className={cx("grid gap-3 sm:gap-4", className)}>{children}</div>;
 }

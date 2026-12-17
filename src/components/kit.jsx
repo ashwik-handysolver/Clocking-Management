@@ -314,7 +314,7 @@ export function niceTop(seconds) {
  * buckets: [{ from, label, long, current, parts: { [key]: seconds }, total }]; keys: [{ id, name, color }].
  * The target's label sits above the plot so it never covers a bar. Today's label is bold.
  */
-export function StackedBarChart({ buckets, keys, target = 0, targetLabel, minHeight = "min-h-52" }) {
+export function StackedBarChart({ buckets, keys, target = 0, targetLabel, minHeight = "min-h-52", onPick }) {
   const [hover, setHover] = useState(null);
   const top = niceTop(Math.max(target, ...buckets.map((b) => b.total), 3600));
   const pct = (s) => `${(s / top) * 100}%`;
@@ -351,6 +351,7 @@ export function StackedBarChart({ buckets, keys, target = 0, targetLabel, minHei
                 key={b.from}
                 type="button"
                 aria-label={label}
+                onClick={onPick && (() => onPick(b))}
                 onMouseEnter={() => setHover(i)}
                 onFocus={() => setHover(i)}
                 onBlur={() => setHover(null)}
