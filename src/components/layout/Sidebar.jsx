@@ -38,14 +38,9 @@ const fade = (expanded) =>
 function Logo({ labelClass }) {
   return (
     <div className="flex items-center gap-3">
-      {/* The HandySolver "hs" mark (same file as the favicon) */}
-      <img src="/favicon.svg" alt="HandySolver" className="size-10 shrink-0 rounded-[8px] dark:ring-1 dark:ring-white/15" />
-      <span className={cx("leading-tight whitespace-nowrap", labelClass)}>
-        <span className="block text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-zinc-100">
-          Clock<span className="text-accent">work</span>
-        </span>
-        <span className="block text-[11px] font-semibold text-slate-500 dark:text-zinc-400">by HandySolver</span>
-      </span>
+      {/* The Clockwork mark; the name beside it fades out when the sidebar collapses */}
+      <img src="/clockwork-icon.svg" alt="" className="size-10 shrink-0" />
+      <span className={cx("text-[17px] font-bold tracking-tight whitespace-nowrap text-stone-900", labelClass)}>Clockwork</span>
     </div>
   );
 }

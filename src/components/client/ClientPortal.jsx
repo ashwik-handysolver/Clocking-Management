@@ -114,7 +114,7 @@ export function PortalView({ view, name, page, projectId }) {
       <GlowCanvas />
       <header className="glass-chrome sticky top-0 z-30 border-b border-[var(--glass-chrome-line)]">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <img src="/favicon.svg" alt="HandySolver" className="size-9 shrink-0 rounded-[8px] shadow-soft" />
+          <img src="/clockwork-icon.svg" alt="" className="size-9 shrink-0" />
           <div className="min-w-0">
             <p className="text-sm leading-tight font-extrabold text-stone-900">Clockwork</p>
             <p className="truncate text-xs font-semibold text-stone-500">{view.client.name}</p>
