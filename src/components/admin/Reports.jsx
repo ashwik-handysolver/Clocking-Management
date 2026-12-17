@@ -428,7 +428,7 @@ function TaskList({ lines, showMembers }) {
               {subs.map((s) => (
                 <li key={s.key} className="flex items-center gap-2 text-xs text-stone-500">
                   <button type="button" onClick={() => s.item && openItem(s.item.id)} className="min-w-0 flex-1 truncate text-left hover:text-indigo-700 dark:hover:text-indigo-300">
-                    {s.item?.name ?? "Deleted subtask"} Â· {plural(s.count, "clocking")}
+                    {s.item?.name ?? "Deleted subtask"} · {plural(s.count, "clocking")}
                   </button>
                   <span className="w-16 shrink-0 text-right tabular-nums">{formatHours(s.secs)}</span>
                 </li>

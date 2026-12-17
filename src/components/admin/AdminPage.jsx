@@ -54,7 +54,7 @@ export function Segmented({ value, options, onChange, label, size = "md" }) {
   const wrap = useRef(null);
   const [pill, setPill] = useState(null); // { left, width } of the chosen option
   const [glide, setGlide] = useState(false); // no gliding on the first placement
-  const labels = options.map((o) => o[1]).join("|");
+  const labels = options.map((o) => o[2] ?? o[1]).join("|"); // [value, text, name?]: name labels an icon-only option
 
   useLayoutEffect(() => {
     const place = () => {
@@ -81,11 +81,13 @@ export function Segmented({ value, options, onChange, label, size = "md" }) {
           style={pill}
         />
       )}
-      {options.map(([key, text]) => (
+      {options.map(([key, text, name]) => (
         <button
           key={key}
           type="button"
           aria-pressed={value === key}
+          aria-label={name}
+          title={name}
           onClick={() => onChange(key)}
           className={cx(
             "relative rounded-full text-xs font-bold transition-colors",

@@ -369,6 +369,65 @@ export function SparkBars({ days, color, className }) {
   );
 }
 
+/**
+ * A day as one line: blocks in their colours (orange while live), a small tick for each event (e.g. a screenshot),
+ * the hours underneath. Stretches past 9–19 to fit earlier or later work.
+ * blocks: [{ id, from, to, color, live, title, label, value }]; ticks: [time]. `onPick(block)` on click.
+ */
+export function DayTimeline({ day, blocks, ticks = [], onPick }) {
+  const [hover, setHover] = useState(null);
+  const hourOf = (t) => (t - day) / 3_600_000;
+  const first = Math.max(0, Math.floor(Math.min(9, ...blocks.map((b) => hourOf(b.from)))));
+  const last = Math.min(24, Math.ceil(Math.max(19, ...blocks.map((b) => hourOf(b.to)))));
+  const pos = (h) => ((h - first) / (last - first)) * 100;
+  const step = last - first > 12 ? 3 : 2;
+  const hours = Array.from({ length: last - first + 1 }, (_, i) => first + i).filter((h) => h % step === 0);
+  const hovered = blocks.find((b) => b.id === hover);
+  return (
+    <div className="relative" onMouseLeave={() => setHover(null)}>
+      {hovered && (
+        <Tip
+          className="bottom-full mb-1.5"
+          style={{ left: `${(pos(hourOf(hovered.from)) + pos(hourOf(hovered.to))) / 2}%`, transform: "translateX(-50%)" }}
+          title={hovered.title}
+          rows={[{ key: "b", label: hovered.label, color: hovered.live ? "var(--color-accent)" : hovered.color, value: hovered.value }]}
+        />
+      )}
+      <div className="relative h-10 rounded-lg bg-stone-900/[0.03] dark:bg-white/[0.04]">
+        {hours.map((h) => (
+          <span key={h} aria-hidden="true" className="absolute inset-y-0 w-px bg-[var(--line)]" style={{ left: `${pos(h)}%` }} />
+        ))}
+        {blocks.map((b) => {
+          const left = pos(hourOf(b.from));
+          return (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => onPick?.(b)}
+              onMouseEnter={() => setHover(b.id)}
+              onFocus={() => setHover(b.id)}
+              onBlur={() => setHover(null)}
+              aria-label={`${b.title}, ${b.label}, ${b.value}`}
+              className={cx("absolute inset-y-1 rounded-[4px] transition-[filter] hover:brightness-95", b.live ? "border border-orange-500/40 bg-orange-500/20" : "border-r-2 border-transparent bg-clip-padding")}
+              style={{ left: `${left}%`, width: `max(4px, ${pos(hourOf(b.to)) - left}%)`, backgroundColor: b.live ? undefined : b.color }}
+            />
+          );
+        })}
+        {ticks.map((t) => (
+          <span key={t} aria-hidden="true" className="pointer-events-none absolute -bottom-1.5 h-1 w-px bg-stone-500/60" style={{ left: `${pos(hourOf(t))}%` }} />
+        ))}
+      </div>
+      <div aria-hidden="true" className="relative mt-2.5 h-4 text-xs text-stone-500 tabular-nums">
+        {hours.map((h) => (
+          <span key={h} className={cx("absolute", h === first ? "" : h === last ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${pos(h)}%` }}>
+            {String(h).padStart(2, "0")}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** One bar split by project (hours by project), with its legend. parts: [{ id, name, color, seconds }]. */
 export function StackedProgressBar({ parts, className }) {
   const total = parts.reduce((a, p) => a + p.seconds, 0);

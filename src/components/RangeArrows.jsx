@@ -19,7 +19,7 @@ export function stepRange(kind, from, dir) {
 }
 
 /** ‹ › buttons that step a day or week range. `onStep([from, to])`. */
-export default function RangeArrows({ kind, from, to, onStep }) {
+export default function RangeArrows({ kind, from, to, onStep, children }) {
   const atToday = to >= toDateKey(Date.now());
   const btn =
     "grid size-8 place-items-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 disabled:pointer-events-none disabled:opacity-50";
@@ -32,6 +32,7 @@ export default function RangeArrows({ kind, from, to, onStep }) {
       <button type="button" aria-label={`Previous ${kind}`} onClick={() => go(-1)} className={btn}>
         <ChevronLeft className="size-4" />
       </button>
+      {children}
       <button type="button" aria-label={`Next ${kind}`} disabled={atToday} onClick={() => go(1)} className={btn}>
         <ChevronRight className="size-4" />
       </button>

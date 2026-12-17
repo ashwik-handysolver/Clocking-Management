@@ -1,37 +1,34 @@
 import { formatTime } from "../../lib/time";
 import { cx } from "../ui";
 
+// Teal active, amber (the status amber, not the live orange) for an unchanged screen, grey for no screenshot.
 const LOOK = {
-  active: { label: "Active", bar: "h-full bg-emerald-500" },
-  still: { label: "Same screen", bar: "h-1/2 bg-amber-400" },
-  none: { label: "No screenshot", bar: "h-1 bg-stone-300" },
+  active: { label: "Active", fill: "bg-teal-500/80" },
+  still: { label: "Same screen", fill: "bg-amber-500/80" },
+  none: { label: "No screenshot", fill: "bg-stone-900/10 dark:bg-white/10" },
 };
 
-/** A session at a glance: one bar per slot, tall when active, half when the screen didn't change. */
+/** Share of a session's slots that were active, 0–100. */
+export const activePct = (slots) => (slots.length ? Math.round((slots.filter((s) => s.state === "active").length / slots.length) * 100) : 0);
+
+/** A session at a glance: a thin bar, one segment per slot. */
 export default function ActivityStrip({ slots, className }) {
-  const pct = Math.round((slots.filter((s) => s.state === "active").length / slots.length) * 100);
+  const pct = activePct(slots);
   return (
-    <div role="img" aria-label={`${pct}% active`} className={cx("flex items-center gap-3", className)}>
-      <div className="flex h-4 min-w-0 flex-1 items-end gap-px">
-        {slots.map((s) => (
-          <span key={s.from} title={`${formatTime(s.from)}–${formatTime(s.to)} · ${LOOK[s.state].label}`} className="flex h-full min-w-0 flex-1 items-end">
-            <span className={cx("w-full rounded-[1px]", LOOK[s.state].bar)} />
-          </span>
-        ))}
-      </div>
-      <span className="w-20 shrink-0 text-right tabular-nums text-xs text-stone-500">{pct}% active</span>
+    <div role="img" aria-label={`${pct}% active`} className={cx("flex h-1.5 min-w-0 gap-px overflow-hidden rounded-full", className)}>
+      {slots.map((s) => (
+        <span key={s.from} title={`${formatTime(s.from)}–${formatTime(s.to)} · ${LOOK[s.state].label}`} className={cx("h-full min-w-0 flex-1 first:rounded-l-full last:rounded-r-full", LOOK[s.state].fill)} />
+      ))}
     </div>
   );
 }
 
-export function ActivityLegend() {
+export function ActivityLegend({ className }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
-      {Object.values(LOOK).map(({ label, bar }) => (
+    <ul className={cx("flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500", className)}>
+      {Object.values(LOOK).map(({ label, fill }) => (
         <li key={label} className="flex items-center gap-1.5">
-          <span className="flex size-2.5 items-end">
-            <span className={cx("w-full rounded-[1px]", bar)} />
-          </span>
+          <span className={cx("size-2 rounded-full", fill)} />
           {label}
         </li>
       ))}
