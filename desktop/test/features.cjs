@@ -21,7 +21,8 @@ const report = (ok, name, detail = "") => { if (ok === false) failed = true; con
 const payload = crypto.randomBytes(2 * 1024 * 1024);
 const sha = crypto.createHash("sha512").update(payload).digest("base64");
 const file = process.platform === "linux" ? "new.AppImage" : process.platform === "darwin" ? "new.zip" : "new.exe";
-const yml = `version: 999.0.0\nfiles:\n  - url: ${file}\n    sha512: ${sha}\n    size: ${payload.length}\npath: ${file}\nsha512: ${sha}\nreleaseDate: '2026-01-01T00:00:00.000Z'\n`;
+let latest = "999.0.0"; // raised mid-test to stand for a release published while the app is open
+const yml = () => `version: ${latest}\nfiles:\n  - url: ${file}\n    sha512: ${sha}\n    size: ${payload.length}\npath: ${file}\nsha512: ${sha}\nreleaseDate: '2026-01-01T00:00:00.000Z'\n`;
 if (process.platform === "linux") { // the AppImage updater needs to know which file it would replace
   process.env.APPIMAGE = path.join(os.tmpdir(), "Clockwork-test.AppImage");
   fs.writeFileSync(process.env.APPIMAGE, "x");
@@ -58,13 +59,16 @@ async function testUpdates(main) {
   setupUpdates({ getWindow: () => main, fromApp: () => true });
   const state = async (want) => {
     let s = null;
-    for (let i = 0; i < 40 && s?.state !== want; i++) { await wait(500); s = await main.webContents.executeJavaScript("window.desktopApp.updates.status()"); }
-    report(s?.state === want && s.version === "999.0.0", `updates: newer version is reported as "${want}"`, JSON.stringify(s));
+    for (let i = 0; i < 40 && (s?.state !== want || s.version !== latest); i++) { await wait(500); s = await main.webContents.executeJavaScript("window.desktopApp.updates.status()"); }
+    report(s?.state === want && s.version === latest, `updates: newer version is reported as "${want}"`, JSON.stringify(s));
     return s;
   };
   if (process.platform === "darwin") return void (await state("manual"));
   await state("available");
   await wait(2000); // it must not download by itself
+  await state("available");
+  latest = "999.0.1";
+  app.emit("browser-window-focus"); // the user switches back to the app
   await state("available");
   await main.webContents.executeJavaScript("window.desktopApp.updates.download(); 0");
   await state("ready");
@@ -87,7 +91,7 @@ app.whenReady().then(async () => {
   macPermissionLogic();
   const srv = http.createServer((q, res) => {
     const p = q.url.split("?")[0];
-    if (/^\/latest(-mac|-linux)?\.yml$/.test(p)) return res.end(yml);
+    if (/^\/latest(-mac|-linux)?\.yml$/.test(p)) return res.end(yml());
     if (p === `/${file}`) return res.writeHead(200, { "Content-Length": payload.length }).end(payload);
     if (p === "/") return res.writeHead(200, { "Content-Type": "text/html" }).end("<p>test</p>");
     res.writeHead(404).end();
