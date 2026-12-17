@@ -22,6 +22,7 @@ const payload = crypto.randomBytes(2 * 1024 * 1024);
 const sha = crypto.createHash("sha512").update(payload).digest("base64");
 const file = process.platform === "linux" ? "new.AppImage" : process.platform === "darwin" ? "new.zip" : "new.exe";
 let latest = "999.0.0"; // raised mid-test to stand for a release published while the app is open
+let forced = false; // the admin's "Require the latest version" switch
 const yml = () => `version: ${latest}\nfiles:\n  - url: ${file}\n    sha512: ${sha}\n    size: ${payload.length}\npath: ${file}\nsha512: ${sha}\nreleaseDate: '2026-01-01T00:00:00.000Z'\n`;
 if (process.platform === "linux") { // the AppImage updater needs to know which file it would replace
   process.env.APPIMAGE = path.join(os.tmpdir(), "Clockwork-test.AppImage");
@@ -56,6 +57,7 @@ async function testPicker(main) {
 
 async function testUpdates(main) {
   process.env.CLOCKWORK_UPDATE_FEED = URL_;
+  process.env.CLOCKWORK_POLICY_URL = URL_.replace(/\/$/, "") + "/policy";
   setupUpdates({ getWindow: () => main, fromApp: () => true });
   const state = async (want) => {
     let s = null;
@@ -70,6 +72,18 @@ async function testUpdates(main) {
   latest = "999.0.1";
   app.emit("browser-window-focus"); // the user switches back to the app
   await state("available");
+  const required = async (want) => {
+    let s = null;
+    for (let i = 0; i < 20 && s?.required !== want; i++) { await wait(500); s = await main.webContents.executeJavaScript("window.desktopApp.updates.status()"); }
+    report(s?.required === want, `updates: admin switch ${want ? "on requires" : "off does not require"} the update`, JSON.stringify(s));
+  };
+  await required(false);
+  forced = true;
+  app.emit("browser-window-focus");
+  await required(true);
+  forced = false;
+  app.emit("browser-window-focus");
+  await required(false);
   await main.webContents.executeJavaScript("window.desktopApp.updates.download(); 0");
   await state("ready");
 }
@@ -92,6 +106,7 @@ app.whenReady().then(async () => {
   const srv = http.createServer((q, res) => {
     const p = q.url.split("?")[0];
     if (/^\/latest(-mac|-linux)?\.yml$/.test(p)) return res.end(yml());
+    if (p === "/policy") return res.end(JSON.stringify([{ force_update: forced }]));
     if (p === `/${file}`) return res.writeHead(200, { "Content-Length": payload.length }).end(payload);
     if (p === "/") return res.writeHead(200, { "Content-Type": "text/html" }).end("<p>test</p>");
     res.writeHead(404).end();

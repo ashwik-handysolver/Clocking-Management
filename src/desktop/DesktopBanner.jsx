@@ -32,7 +32,7 @@ export default function DesktopBanner() {
   const box = "mt-3 flex animate-fade-in items-start gap-3 rounded-2xl px-4 py-3 text-sm shadow-soft ring-1";
   return (
     <>
-      <UpdateNotice box={box} clocking={clocking} />
+      <UpdateNotice box={box} clocking={clocking} online={online} />
       {!online && (
         <div role="status" className={cx(box, "bg-amber-50 text-amber-900 ring-amber-200")}>
           <WifiOff className="mt-0.5 size-4 shrink-0" />
