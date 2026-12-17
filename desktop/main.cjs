@@ -6,12 +6,12 @@
  *         and keeps its session in localStorage, so file:// would break both.
  *         Add http://127.0.0.1:47831 under Supabase → Authentication → URL Configuration → Redirect URLs.
  */
-const { app, BrowserWindow, Menu, Notification, desktopCapturer, ipcMain, safeStorage, session, shell, screen } = require("electron");
+const { app, BrowserWindow, Menu, Notification, desktopCapturer, dialog, ipcMain, safeStorage, session, shell, screen, systemPreferences } = require("electron");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createSealer, loadKey } = require("./seal.cjs");
-const { pickScreen } = require("./picker.cjs");
+const { pickScreen, macCaptureProblem } = require("./picker.cjs");
 const { setupUpdates } = require("./updater.cjs");
 
 const PROD_HOST = "127.0.0.1";
@@ -91,6 +91,27 @@ function startStaticServer() {
   });
 }
 
+/*
+ * Without "Screen Recording" permission macOS shows an app only its own windows and the bare wallpaper, so
+ * screenshots would be useless. Say how to fix it. Resolves true if the user may share anyway.
+ */
+async function explainMacCapture(problem) {
+  // "unsure": permission reads as granted but no other app's window is visible, so let the user decide.
+  const buttons = ["Open settings", "Restart Clockwork", problem === "unsure" ? "Share anyway" : "Cancel"];
+  const { response } = await dialog.showMessageBox(win, {
+    type: "warning",
+    message: problem === "unsure" ? "Clockwork can't see your other apps" : "Clockwork needs permission to record your screen",
+    detail:
+      "Open System Settings → Privacy & Security → Screen & System Audio Recording and turn on Clockwork, then restart Clockwork.\n\n" +
+      "Already on? This can happen after an update: select Clockwork in that list, remove it with the − button, add it again, then restart.",
+    buttons,
+    cancelId: 2,
+  });
+  if (response === 0) shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture");
+  if (response === 1) { app.relaunch(); app.quit(); }
+  return response === 2 && problem === "unsure";
+}
+
 function setupPermissions() {
   const ses = session.defaultSession;
   const allowed = new Set(["notifications", "media", "display-capture", "clipboard-sanitized-write", "fullscreen"]);
@@ -108,17 +129,16 @@ function setupPermissions() {
       // Refusing = "the user pressed Cancel". Electron can throw when given no stream, which is expected.
       const deny = () => { try { callback({}); } catch {} };
       try {
-        // macOS needs "Screen Recording" permission for the app; say how to give it instead of failing silently.
-        if (isMac && require("electron").systemPreferences.getMediaAccessStatus("screen") === "denied") {
-          require("electron").dialog.showMessageBox({
-            type: "info",
-            message: "Clockwork needs permission to capture your screen",
-            detail: "Open System Settings → Privacy & Security → Screen & System Audio Recording, turn on Clockwork, then restart the app.",
-            buttons: ["Open settings", "Cancel"],
-          }).then((r) => { if (r.response === 0) shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"); });
-          return deny();
+        // Asking for the list also makes macOS add Clockwork to its Screen Recording settings. It can fail without permission.
+        const sources = await desktopCapturer.getSources({ types: ["screen", "window"], thumbnailSize: { width: 480, height: 270 } }).catch(() => []);
+        if (isMac) {
+          const problem = macCaptureProblem(
+            systemPreferences.getMediaAccessStatus("screen"),
+            sources,
+            BrowserWindow.getAllWindows().map((w) => w.getMediaSourceId()),
+          );
+          if (problem && !(await explainMacCapture(problem))) return deny();
         }
-        const sources = await desktopCapturer.getSources({ types: ["screen", "window"], thumbnailSize: { width: 480, height: 270 } });
         if (!sources.length) return deny();
         const source = await pickScreen(win, sources, String(screen.getPrimaryDisplay().id));
         if (source) callback({ video: source }); else deny();

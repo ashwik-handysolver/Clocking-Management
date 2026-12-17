@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { pickScreen } = require("../picker.cjs");
+const { pickScreen, macCaptureProblem } = require("../picker.cjs");
 const { setupUpdates } = require("../updater.cjs");
 
 const PORT = 47962;
@@ -56,14 +56,35 @@ async function testPicker(main) {
 async function testUpdates(main) {
   process.env.CLOCKWORK_UPDATE_FEED = URL_;
   setupUpdates({ getWindow: () => main, fromApp: () => true });
-  const want = process.platform === "darwin" ? "manual" : "ready";
-  let s = null;
-  for (let i = 0; i < 40 && s?.state !== want; i++) { await wait(500); s = await main.webContents.executeJavaScript("window.desktopApp.updates.status()"); }
-  report(s?.state === want && s.version === "999.0.0", `updates: newer version is reported as "${want}"`, JSON.stringify(s));
+  const state = async (want) => {
+    let s = null;
+    for (let i = 0; i < 40 && s?.state !== want; i++) { await wait(500); s = await main.webContents.executeJavaScript("window.desktopApp.updates.status()"); }
+    report(s?.state === want && s.version === "999.0.0", `updates: newer version is reported as "${want}"`, JSON.stringify(s));
+    return s;
+  };
+  if (process.platform === "darwin") return void (await state("manual"));
+  await state("available");
+  await wait(2000); // it must not download by itself
+  await state("available");
+  await main.webContents.executeJavaScript("window.desktopApp.updates.download(); 0");
+  await state("ready");
 }
 
 app.on("window-all-closed", () => {});
+function macPermissionLogic() {
+  const own = ["window:11:0"];
+  const mine = { id: "window:11:1" }, other = { id: "window:22:0" }, scr = { id: "screen:1:0" };
+  const got = [
+    macCaptureProblem("denied", [scr, other], own),
+    macCaptureProblem("not-determined", [scr], own),
+    macCaptureProblem("granted", [scr, mine], own),
+    macCaptureProblem("granted", [scr, mine, other], own),
+  ];
+  report(JSON.stringify(got) === JSON.stringify(["denied", "denied", "unsure", null]), "mac permission: detects a missing permission", JSON.stringify(got));
+}
+
 app.whenReady().then(async () => {
+  macPermissionLogic();
   const srv = http.createServer((q, res) => {
     const p = q.url.split("?")[0];
     if (/^\/latest(-mac|-linux)?\.yml$/.test(p)) return res.end(yml);

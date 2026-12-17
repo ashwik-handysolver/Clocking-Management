@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("desktopApp", {
       ipcRenderer.on("clockwork:update", listener);
       return () => ipcRenderer.removeListener("clockwork:update", listener);
     },
+    download: () => ipcRenderer.send("clockwork:update-download"),
     install: () => ipcRenderer.send("clockwork:update-install"),
     openDownload: () => ipcRenderer.send("clockwork:update-open"),
   },

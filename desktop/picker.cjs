@@ -112,4 +112,17 @@ function pickScreen(parent, sources, primaryId) {
   });
 }
 
-module.exports = { pickScreen };
+/*
+ * macOS only: is screen capture actually usable? "denied" = no permission. "unsure" = permission reads as granted,
+ * yet the only windows listed are our own (other apps' windows are hidden from an app without permission).
+ * ownIds: BrowserWindow.getMediaSourceId() of this app's windows.
+ */
+function macCaptureProblem(status, sources, ownIds) {
+  if (status !== "granted") return "denied";
+  const windowId = (id) => id.split(":")[1];
+  const own = new Set(ownIds.map(windowId));
+  const others = sources.some((s) => s.id.startsWith("window:") && !own.has(windowId(s.id)));
+  return others ? null : "unsure";
+}
+
+module.exports = { pickScreen, macCaptureProblem };
