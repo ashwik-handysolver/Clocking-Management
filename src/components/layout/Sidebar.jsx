@@ -142,14 +142,19 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
           mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+1.5rem)] lg:translate-x-0",
         )}
       >
-        <div className="flex h-12 items-center justify-between pl-3.5">
+        {/* A faint indigo glow behind the logo, centred on the symbol; fixed size, so it stays put as the sidebar opens. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(280px_170px_at_44px_34px,rgb(99_102_241/0.42),rgb(99_102_241/0.12)_45%,transparent)] dark:bg-[radial-gradient(280px_170px_at_44px_34px,rgb(129_140_248/0.38),rgb(129_140_248/0.1)_45%,transparent)]"
+        />
+        <div className="relative flex h-12 items-center justify-between pl-3.5">
           <Logo labelClass={fade(showLabels)} />
           <button type="button" onClick={onCloseMobile} aria-label="Close menu" className="grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-200/60 lg:hidden dark:text-zinc-400 dark:hover:bg-white/10">
             <X className="size-5" />
           </button>
         </div>
 
-        <nav className="mt-6 flex min-h-0 flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-thin">
+        <nav className="relative mt-6 flex min-h-0 flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-thin">
           <p className={cx("mb-1 px-4 text-[11px] font-bold tracking-widest whitespace-nowrap text-slate-600 uppercase dark:text-zinc-400", fade(showLabels))}>Workspace</p>
           {NAV.map((item) => (
             <NavLink key={item.label} {...item} active={item.page === currentPage} showLabels={showLabels} onClick={onCloseMobile} />
