@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { BadgeDollarSign, ChevronDown, CircleSlash, Clock, Download, FileBarChart, Folder, Users } from "lucide-react";
+import { BadgeDollarSign, ChevronDown, CircleSlash, Clock, Download, FileBarChart, Users } from "lucide-react";
+import { ProjectDot, useProjectColorMap } from "../kit";
+import { OTHER } from "../work/admin/data";
 import { useNow } from "../../hooks/useNow";
 import { openItem } from "../../lib/router";
 import { addDays, decimalHours, formatDate, formatHours, formatTime, fromDateKey, startOfWeek, toDateKey } from "../../lib/time";
@@ -451,7 +453,7 @@ function ByMember({ lines }) {
   const toggle = (k) => setOpen((s) => (s.has(k) ? new Set([...s].filter((x) => x !== k)) : new Set([...s, k])));
 
   return (
-    <ul className="divide-y divide-stone-100">
+    <ul className="divide-y divide-[var(--line)]">
       {people.map((p) => (
         <Expandable
           key={p.key}
@@ -481,13 +483,14 @@ function ByMember({ lines }) {
 }
 
 function ByProject({ lines, showClient }) {
+  const colors = useProjectColorMap();
   const projects = group(lines, (l) => l.project?.id, (l) => l);
   const max = Math.max(...projects.map((p) => p.secs), 1);
   const [open, setOpen] = useState(() => new Set(projects.length === 1 ? [projects[0].key] : []));
   const toggle = (k) => setOpen((s) => (s.has(k) ? new Set([...s].filter((x) => x !== k)) : new Set([...s, k])));
 
   return (
-    <ul className="divide-y divide-stone-100">
+    <ul className="divide-y divide-[var(--line)]">
       {projects.map((p) => (
         <Expandable
           key={p.key}
@@ -495,8 +498,8 @@ function ByProject({ lines, showClient }) {
           onToggle={() => toggle(p.key)}
           header={
             <>
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-stone-100 text-stone-500">
-                <Folder className="size-3.5" />
+              <span className="grid size-7 shrink-0 place-items-center">
+                <ProjectDot color={p.item.project ? colors.colorOf(p.item.project.id) : OTHER.color} className="size-2.5" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-stone-800">

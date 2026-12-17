@@ -18,9 +18,9 @@
   --color-brand-800: #9e320e;
   --color-brand-900: #7f2c0f;
 
-  /* Chart series: billable vs non-billable. Validated for colour-blind separation in both themes. */
+  /* Chart series: billable (dark) vs non-billable (light), told apart by lightness; blue is left to the project colours. */
   --color-chart-billable: #475569;
-  --color-chart-non: #2a78d6;
+  --color-chart-non: #a3acb9;
   --color-chart-todo: #1f9e89; /* 3rd series (workload: To do); validated with the two above */
 
   /* Orange with one meaning: you're clocked in (the live timer, Stop, today's bar). Never decoration. */
@@ -508,7 +508,7 @@ html.dark {
   --hero-glow: rgb(255 255 255 / 0.08);
 
   --color-chart-billable: #c4c4cc;
-  --color-chart-non: #3987e5;
+  --color-chart-non: #6b7280;
   --color-series-1: #3987e5;
   --color-series-2: #3fbf4f;
   --color-series-3: #d55181;

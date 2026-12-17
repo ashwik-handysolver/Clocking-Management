@@ -4,7 +4,7 @@ import { cx } from "./ui";
 
 /*
  * Small hand-built charts (no chart library).
- * Two series everywhere: billable (chart-billable) and non-billable (chart-non, blue).
+ * Two series everywhere: billable (chart-billable) and non-billable (chart-non, a lighter grey).
  * The pair is validated for colour-blind separation in light and dark (see index.css).
  * Every chart has a legend, hover/focus tooltips with exact values, and a 2px gap between segments.
  */
