@@ -95,7 +95,13 @@ function startStaticServer() {
  * Without "Screen Recording" permission macOS shows an app only its own windows and the bare wallpaper, so
  * screenshots would be useless. Say how to fix it. Resolves true if the user may share anyway.
  */
-async function explainMacCapture(problem) {
+// "Share anyway" on the "can't see your other apps" message is remembered for this version of the app, so a Mac where
+// the check is wrong is not asked at every clock-in. A real "no permission" is never remembered.
+const SHARE_OK_FILE = () => path.join(app.getPath("userData"), "share-anyway.json");
+const shareAnywayRemembered = () => { try { return JSON.parse(fs.readFileSync(SHARE_OK_FILE(), "utf8")).version === app.getVersion(); } catch { return false; } };
+const rememberShareAnyway = () => { try { fs.writeFileSync(SHARE_OK_FILE(), JSON.stringify({ version: app.getVersion() })); } catch {} };
+
+async function explainMacCapture(problem, details) {
   // "unsure": permission reads as granted but no other app's window is visible, so let the user decide.
   const buttons = ["Open settings", "Restart Clockwork", problem === "unsure" ? "Share anyway" : "Cancel"];
   const { response } = await dialog.showMessageBox(win, {
@@ -105,13 +111,16 @@ async function explainMacCapture(problem) {
       "Open System Settings → Privacy & Security → Screen & System Audio Recording and turn on Clockwork, then restart Clockwork.\n\n" +
       "Already on? This happens after every update. Quit Clockwork, open Terminal and run:\n" +
       "tccutil reset ScreenCapture com.handysolver.clockwork\n" +
-      "Then open Clockwork, clock in and allow it again.",
+      "Then open Clockwork, clock in and allow it again.\n\n" +
+      `Details for support: ${details}`,
     buttons,
     cancelId: 2,
   });
   if (response === 0) shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture");
   if (response === 1) { app.relaunch(); app.quit(); }
-  return response === 2 && problem === "unsure";
+  const shareAnyway = response === 2 && problem === "unsure";
+  if (shareAnyway) rememberShareAnyway();
+  return shareAnyway;
 }
 
 function setupPermissions() {
@@ -139,7 +148,9 @@ function setupPermissions() {
             sources,
             BrowserWindow.getAllWindows().map((w) => w.getMediaSourceId()),
           );
-          if (problem && !(await explainMacCapture(problem))) return deny();
+          const windows = sources.filter((s) => s.id.startsWith("window:")).length;
+          const details = `macOS ${process.getSystemVersion()}, app ${app.getVersion()}, permission ${systemPreferences.getMediaAccessStatus("screen")}, ${windows} windows and ${sources.length - windows} screens listed`;
+          if (problem && !(problem === "unsure" && shareAnywayRemembered()) && !(await explainMacCapture(problem, details))) return deny();
         }
         if (!sources.length) return deny();
         const source = await pickScreen(win, sources, String(screen.getPrimaryDisplay().id));
