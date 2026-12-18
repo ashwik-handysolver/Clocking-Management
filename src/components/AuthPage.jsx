@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useState } from "react";
-import { ArrowLeft, Clock, KeyRound, LogIn, Mail, MonitorSmartphone, UserPlus } from "lucide-react";
+import { ArrowLeft, Building2, Clock, KeyRound, LogIn, Mail, MonitorSmartphone, UserPlus } from "lucide-react";
+import { pendingInvite } from "../lib/invite";
 import { supabase } from "../lib/supabase";
 import { BrandLogo } from "./layout/BrandMark";
 import MadeBy from "./layout/MadeBy";
@@ -32,6 +33,20 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
   const [warning, setWarning] = useState(initialNotice);
   useEffect(() => setWarning(initialNotice), [initialNotice]);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  // Came from a join link or QR: the organization it's for. Empty if the link no longer works.
+  const [joining, setJoining] = useState("");
+  useEffect(() => {
+    const link = pendingInvite();
+    if (!link || !supabase) return;
+    let live = true;
+    supabase.rpc("link_org_name", { p_kind: link.kind, p_token: link.token }).then(({ data }) => {
+      if (live && data) setJoining(data);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Back from Google (or a sign-in link) with an error, e.g. sign-in cancelled: say so and tidy the address bar.
   useEffect(() => {
@@ -160,8 +175,16 @@ export default function AuthPage({ mode: initialMode = "signin", onRecovered, no
           <LoginIllustration className="mx-auto mb-6 w-full max-w-[240px] md:hidden" tone="light" />
           {tabs && (
             <div className="mb-5">
+              {joining && (
+                <p className="mb-3 inline-flex max-w-full items-center gap-1.5 rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-200 ring-1 ring-indigo-400/25">
+                  <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{joining}</span>
+                </p>
+              )}
               <h1 className="text-2xl font-black tracking-tight text-stone-900">{signup ? "Create your account" : "Welcome back"}</h1>
-              <p className="mt-1 text-sm text-stone-500">{signup ? "Join your team's workspace." : "Sign in to track your time."}</p>
+              <p className="mt-1 text-sm text-stone-500">
+                {joining ? `${signup ? "Sign up" : "Sign in"} to join ${joining}.` : signup ? "Join your team's workspace." : "Sign in to track your time."}
+              </p>
             </div>
           )}
           {tabs ? (
