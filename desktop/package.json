@@ -1,7 +1,7 @@
 {
   "name": "clockwork-desktop",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Clockwork — HandySolver work & time tracking",
   "author": {
     "name": "HandySolver",
@@ -93,7 +93,7 @@
     "dmg": {
       "sign": false
     },
-    "artifactName": "Clockwork-${version}-${os}-${arch}.${ext}"
+    "artifactName": "Clockwork-${os}-${arch}.${ext}"
   },
   "homepage": "https://clocking-management.vercel.app",
   "dependencies": {
