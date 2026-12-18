@@ -7,6 +7,7 @@
 #   MAC_SIGNING_P12 (the .p12 file, base64) and MAC_SIGNING_PASSWORD
 # macOS ties permissions such as Screen Recording to how an app is signed. Without the certificate every update is a
 # new app to macOS and the permission has to be granted again; with it the permission survives updates.
+# (The certificate is created once, kept in the two secrets, and never changes between releases.)
 name: Desktop installers
 
 on:
