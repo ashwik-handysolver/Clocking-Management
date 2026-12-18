@@ -159,7 +159,10 @@ function setupPermissions() {
         deny();
       }
     },
-    { useSystemPicker: false },
+    // macOS 15 and later: use the system's own picker. It lists every window and screen without the Screen Recording
+    // permission (which macOS often keeps hiding from an updated app), and then this handler is not called at all.
+    // Older macOS, and every other system, keep using the handler above. CLOCKWORK_NO_SYSTEM_PICKER=1 switches it off.
+    { useSystemPicker: isMac && !process.env.CLOCKWORK_NO_SYSTEM_PICKER },
   );
 }
 
