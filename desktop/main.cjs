@@ -103,7 +103,9 @@ async function explainMacCapture(problem) {
     message: problem === "unsure" ? "Clockwork can't see your other apps" : "Clockwork needs permission to record your screen",
     detail:
       "Open System Settings → Privacy & Security → Screen & System Audio Recording and turn on Clockwork, then restart Clockwork.\n\n" +
-      "Already on? This can happen after an update: select Clockwork in that list, remove it with the − button, add it again, then restart.",
+      "Already on? This happens after every update. Quit Clockwork, open Terminal and run:\n" +
+      "tccutil reset ScreenCapture com.handysolver.clockwork\n" +
+      "Then open Clockwork, clock in and allow it again.",
     buttons,
     cancelId: 2,
   });
