@@ -25,7 +25,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # macOS: the Intel machine, because GitHub's Apple-silicon ones (macos-latest) often have no free capacity. It builds
+        # both the Intel and the Apple-silicon app; only the Intel one can be started here.
+        os: [windows-latest, macos-15-intel, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     env:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -98,7 +100,8 @@ jobs:
       - name: macOS check - the packaged app starts and serves its page
         if: runner.os == 'macOS'
         run: |
-          dir=desktop/release/mac-arm64
+          dir=desktop/release/mac
+          [ "$(uname -m)" = "arm64" ] && dir=desktop/release/mac-arm64
           "$dir/Clockwork.app/Contents/MacOS/Clockwork" > app.log 2>&1 &
           pid=$!
           for i in $(seq 1 40); do curl -fs -H "x-clockwork-app: 1" http://127.0.0.1:47831/ -o page.html && break; sleep 1; done
