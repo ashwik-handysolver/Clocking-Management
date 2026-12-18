@@ -2,13 +2,27 @@
  * In-app updates. The app asks the latest GitHub release whether there is a newer version.
  * - Windows and Linux: says a new version exists; the user clicks "Download", then "Restart to update" (once downloaded,
  *   it also installs on quit). Nothing is downloaded until the user asks.
- * - macOS: an unsigned app cannot replace itself, so the app only says a new version exists and links to the download page.
+ * - macOS: same as Windows when the running app is signed with the team certificate (every release is signed with the same
+ *   one, which is what lets macOS accept an update). Otherwise, or if an update fails, the app only says a new version
+ *   exists and links to the download page.
  * It checks at start, every hour and when the window is opened again or brought to the front, so the bar appears while the app is open.
  * If the admin switches on "Require the latest version" on the download site, status.required is true and the page
  * blocks an outdated app until it is updated.
  * The page is told what is happening through window.desktopApp.updates (see preload.cjs).
  */
 const { app, ipcMain, net, shell } = require("electron");
+const { execFile } = require("node:child_process");
+const path = require("node:path");
+
+const TEAM_CERTIFICATE = "Clockwork Team Signing";
+/** True if the output of `codesign -dvv` says the app is signed with the team certificate (and not ad hoc). */
+const isTeamSigned = (output) => output.includes(`Authority=${TEAM_CERTIFICATE}`) && !/Signature=adhoc/.test(output);
+// The running app's own signature (macOS). Anything unexpected counts as "not signed by the team".
+const readSignature = () =>
+  new Promise((resolve) => {
+    const bundle = path.resolve(app.getPath("exe"), "..", "..", "..");
+    execFile("/usr/bin/codesign", ["-dvv", bundle], { timeout: 15000 }, (_err, stdout, stderr) => resolve(isTeamSigned(`${stdout}\n${stderr}`)));
+  });
 
 const DOWNLOAD_PAGE = "https://apps-download.vercel.app";
 // The download site's database. The publishable key is public by design; its rules only let anyone read the app list.
@@ -31,7 +45,9 @@ function setupUpdates({ getWindow, fromApp }) {
   if (!app.isPackaged && !testFeed) return;
 
   const { autoUpdater } = require("electron-updater");
-  const manual = process.platform === "darwin";
+  // macOS: only "manual" (download page) until the app is known to be signed with the team certificate.
+  let manual = process.platform === "darwin";
+  const signature = process.platform === "darwin" ? readSignature().then((ok) => { manual = !ok; autoUpdater.autoInstallOnAppQuit = !manual; }) : Promise.resolve();
   autoUpdater.autoDownload = false; // the user starts the download from the bar in the app
   // The Linux .deb asks for the admin password to install, so never do that unprompted while quitting.
   autoUpdater.autoInstallOnAppQuit = !manual && !(process.platform === "linux" && !process.env.APPIMAGE);
@@ -46,7 +62,14 @@ function setupUpdates({ getWindow, fromApp }) {
   autoUpdater.on("download-progress", (p) => send({ state: "downloading", version: status.version, percent: Math.floor(p.percent) }));
   autoUpdater.on("update-downloaded", (i) => send({ state: "ready", version: i.version }));
   // A failed download goes back to "available", so the user can try again.
-  autoUpdater.on("error", () => { if (status.state === "downloading") send({ state: "available", version: status.version, failed: true }); });
+  autoUpdater.on("error", () => {
+    // On a Mac a failed download or install is most likely macOS refusing the update: from here on, point to the download page.
+    if (process.platform === "darwin" && (status.state === "downloading" || status.state === "ready")) {
+      manual = true;
+      return send({ state: "manual", version: status.version });
+    }
+    if (status.state === "downloading") send({ state: "available", version: status.version, failed: true });
+  });
 
   ipcMain.on("clockwork:update-download", (e) => {
     if (!fromApp(e) || status.state !== "available") return;
@@ -74,11 +97,11 @@ function setupUpdates({ getWindow, fromApp }) {
     lastCheck = Date.now();
     checkPolicy();
     if (status.state === "ready" || status.state === "downloading") return;
-    autoUpdater.checkForUpdates().catch(() => {});
+    signature.then(() => autoUpdater.checkForUpdates()).catch(() => {});
   };
   app.on("browser-window-focus", () => { if (Date.now() - lastCheck >= (testFeed ? 0 : FOCUS_GAP)) check(); });
   setTimeout(check, testFeed ? 1000 : 8000);
   setInterval(check, CHECK_EVERY);
 }
 
-module.exports = { setupUpdates };
+module.exports = { setupUpdates, isTeamSigned };

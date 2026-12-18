@@ -9,7 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { pickScreen, macCaptureProblem } = require("../picker.cjs");
-const { setupUpdates } = require("../updater.cjs");
+const { setupUpdates, isTeamSigned } = require("../updater.cjs");
 
 const PORT = 47962;
 const URL_ = `http://127.0.0.1:${PORT}`;
@@ -65,6 +65,9 @@ async function testUpdates(main) {
     report(s?.state === want && s.version === latest, `updates: newer version is reported as "${want}"`, JSON.stringify(s));
     return s;
   };
+  // macOS updates itself only when the app is signed with the team certificate; this test app is not.
+  const team = "Authority=Clockwork Team Signing\nAuthority=Other\nSignature size=6112";
+  report(isTeamSigned(team) && !isTeamSigned("Signature=adhoc\nTeamIdentifier=not set") && !isTeamSigned(team + "\nSignature=adhoc") && !isTeamSigned(""), "mac updates: only an app signed with the team certificate updates itself");
   if (process.platform === "darwin") return void (await state("manual"));
   await state("available");
   await wait(2000); // it must not download by itself
