@@ -3,6 +3,10 @@
 # (It can also be started from the Actions tab once this file is on the default branch.) The installers are attached to the run
 # as downloadable artifacts. Needs two repository secrets (Settings -> Secrets and variables -> Actions):
 #   VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY  (the same values as in .env.local)
+# Two optional secrets give the Mac app a team signing certificate (free, self-made):
+#   MAC_SIGNING_P12 (the .p12 file, base64) and MAC_SIGNING_PASSWORD
+# macOS ties permissions such as Screen Recording to how an app is signed. Without the certificate every update is a
+# new app to macOS and the permission has to be granted again; with it the permission survives updates.
 name: Desktop installers
 
 on:
@@ -34,6 +38,30 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: desktop
+      - name: macOS - set up the team signing certificate
+        if: runner.os == 'macOS'
+        env:
+          MAC_SIGNING_P12: ${{ secrets.MAC_SIGNING_P12 }}
+          MAC_SIGNING_PASSWORD: ${{ secrets.MAC_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$MAC_SIGNING_P12" ]; then
+            echo "::warning::No MAC_SIGNING_P12 secret, so the Mac app is signed ad hoc and macOS forgets its permissions after each update"
+            exit 0
+          fi
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          pw=$(uuidgen)
+          echo "$MAC_SIGNING_P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          security import "$RUNNER_TEMP/signing.p12" -k "$kc" -P "$MAC_SIGNING_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          security find-certificate -c "Clockwork Team Signing" -p "$kc" > "$RUNNER_TEMP/cert.pem"
+          # Trust it for code signing on this runner only, so the tools accept it as a valid identity.
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/cert.pem"
+          security find-identity -v -p codesigning
+          echo "MAC_SIGN_IDENTITY=Clockwork Team Signing" >> "$GITHUB_ENV"
       - run: node build.cjs
         working-directory: desktop
       - name: macOS check - the app signature must be valid (otherwise macOS says it is "damaged")
@@ -41,6 +69,15 @@ jobs:
         run: |
           for app in desktop/release/mac*/Clockwork.app; do
             codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dvv "$app" 2>&1 | grep -E "^(Identifier|Authority|Signature)" || true
+            if [ -n "$MAC_SIGN_IDENTITY" ]; then
+              # The permission only survives updates if the app is identified by the certificate, not by this build's hash.
+              req=$(codesign -d -r- "$app" 2>&1 | grep designated)
+              echo "$req"
+              echo "$req" | grep -q "certificate leaf" || { echo "::error::The Mac app is not signed with the team certificate"; exit 1; }
+              echo "$req" | grep -q cdhash && { echo "::error::The Mac app is still identified by its build hash"; exit 1; }
+              echo "::notice::Mac app signed with the team certificate: $req"
+            fi
           done
       - name: Linux check - install the .deb and start the app
         if: runner.os == 'Linux'

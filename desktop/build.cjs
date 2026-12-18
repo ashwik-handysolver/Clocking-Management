@@ -11,4 +11,6 @@ fs.rmSync(path.join(__dirname, "web"), { recursive: true, force: true });
 fs.cpSync(path.join(root, "dist"), path.join(__dirname, "web"), { recursive: true });
 const arg = (n) => process.argv.includes(n);
 const target = arg("--mac") ? "--mac" : arg("--linux") ? "--linux" : arg("--win") ? "--win" : process.platform === "darwin" ? "--mac" : process.platform === "linux" ? "--linux" : "--win";
-run(`npx electron-builder ${arg("--dir") ? "--dir" : target} --publish never`, __dirname);
+// CI sets MAC_SIGN_IDENTITY to sign the Mac app with the team certificate instead of ad hoc (see the workflow).
+const identity = target === "--mac" && process.env.MAC_SIGN_IDENTITY ? ` "-c.mac.identity=${process.env.MAC_SIGN_IDENTITY}"` : "";
+run(`npx electron-builder ${arg("--dir") ? "--dir" : target} --publish never${identity}`, __dirname);
