@@ -146,6 +146,23 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
       >
         <div className="flex h-12 items-center justify-between pl-[15.5px]">
           <Logo labelClass={fade(showLabels)} />
+          {/* Pin: top corner, shown while the sidebar is open (pinned or hovered). */}
+          <button
+            type="button"
+            onClick={() => {
+              onTogglePinned();
+              clearTimeout(hoverTimer.current);
+              setHovered(false);
+            }}
+            title={pinnedOpen ? "Unpin sidebar" : "Keep sidebar open"}
+            aria-label={pinnedOpen ? "Unpin sidebar" : "Keep sidebar open"}
+            className={cx(
+              "hidden size-8 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-800 lg:grid dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-200",
+              fade(showLabels),
+            )}
+          >
+            {pinnedOpen ? <PinOff className="size-4" /> : <Pin className="size-4" />}
+          </button>
           <button type="button" onClick={onCloseMobile} aria-label="Close menu" className="grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-200/60 lg:hidden dark:text-zinc-400 dark:hover:bg-white/10">
             <X className="size-5" />
           </button>
@@ -168,21 +185,8 @@ export default function Sidebar({ pinnedOpen, onTogglePinned, mobileOpen, onClos
 
         <div className="flex-1" />
 
-        <div className="space-y-2 pt-3">
-          <button
-            type="button"
-            onClick={() => {
-              onTogglePinned();
-              clearTimeout(hoverTimer.current);
-              setHovered(false);
-            }}
-            title={pinnedOpen ? "Collapse sidebar (opens on hover)" : "Keep sidebar open"}
-            className="hidden h-9 w-full items-center gap-3 overflow-hidden rounded-xl pl-[22px] text-xs font-semibold whitespace-nowrap text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-800 lg:flex dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-300"
-          >
-            {pinnedOpen ? <PinOff className="size-4 shrink-0" /> : <Pin className="size-4 shrink-0" />}
-            <span className={fade(showLabels)}>{pinnedOpen ? "Unpin sidebar" : "Keep sidebar open"}</span>
-          </button>
-          {/* Open: centred (on wide screens by padding, so it doesn't jump while the sidebar animates). Collapsed: just the heart, under the pin icon. */}
+        <div className="pt-3">
+          {/* Open: centred (on wide screens by padding, so it doesn't jump while the sidebar animates). Collapsed: just the heart, in line with the nav icons. */}
           <MadeBy compact className={cx("h-6 justify-center transition-[padding] duration-300 ease-smooth lg:justify-start", showLabels ? "lg:pl-[14px]" : "lg:pl-[22px]")} textClass={fade(showLabels)} />
         </div>
       </aside>

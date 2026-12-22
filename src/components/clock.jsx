@@ -8,6 +8,7 @@ import { readBeat, runningElsewhere, sendBeat } from "../store/db";
 import { ancestry, runningEntryOf, uid } from "../store/model";
 import { useStore } from "../store/store";
 import { useDialogs } from "./dialogs";
+import { notifyTimer } from "./Notifications";
 
 /*
  * Clocking in = timer + screen sharing. While clocked in, a screenshot is saved right away
@@ -134,10 +135,12 @@ export function ClockProvider({ children }) {
       netTroubleAt.current = 0;
       ownEntry.current = actions.startTimer(subtaskId, { screenCapture: true }) ?? null;
       toast("Your connection dropped, so the time you were offline wasn't counted. Your timer has started again.");
+      notifyTimer("Timer restarted", "Connection dropped. Offline time wasn't counted.");
       return;
     }
     endCapture();
     toast("Your timer was stopped elsewhere, so screen sharing here stopped");
+    notifyTimer("Timer stopped", "Stopped elsewhere");
   }, [capturing, running, endCapture, actions, toast]);
 
   // The account clocked in on another device (or tab), replacing this tab's clocking: stop sharing here.
@@ -146,6 +149,7 @@ export function ClockProvider({ children }) {
     if (capturing && running && own && own !== "pending" && running.id !== own) {
       endCapture();
       toast("Your timer was started on another device, so screen sharing here stopped");
+      notifyTimer("Screen sharing stopped", "Timer started on another device");
     }
   }, [capturing, running, endCapture, toast]);
 
@@ -204,6 +208,7 @@ export function ClockProvider({ children }) {
         actions.stopTimer(Math.max(entry.start, Math.min(lastSeen, now)));
         setBusyElsewhere(false);
         toast("Screen sharing ended, so your timer was stopped and time logged");
+        notifyTimer("Timer stopped", "Screen sharing ended");
       } catch {
         /* offline: try again on the next check */
       } finally {
@@ -263,7 +268,10 @@ export function ClockProvider({ children }) {
               const mine = latest.current.running && latest.current.running.id === ownEntry.current;
               if (mine) actions.stopTimer();
               endCapture();
-              if (mine) toast("Screen sharing stopped, so your timer was stopped and time logged");
+              if (mine) {
+                toast("Screen sharing stopped, so your timer was stopped and time logged");
+                notifyTimer("Timer stopped", "Screen sharing ended");
+              }
             },
           });
         } catch {
