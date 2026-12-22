@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { snapshotMinutesFor } from "../config";
 import { DEVICE_ID, acquireLock, lockHeldElsewhere, lockIsLive, readLock, releaseLock, watchLock } from "../lib/clockLock";
 import { startScreenCapture } from "../lib/screenCapture";
+import { backgroundInterval } from "../lib/ticker";
 import { flushSnapshots, saveOrQueueSnapshot } from "../lib/snapshotStore";
 import { SAME_SCREEN_SHOTS, fingerprint, logSameScreen, sameScreen, sameScreenAlertsOn } from "../lib/sameScreen";
 import { readBeat, runningElsewhere, sendBeat } from "../store/db";
@@ -173,15 +174,38 @@ export function ClockProvider({ children }) {
     // the database answering "no" (e.g. the clocking itself wasn't saved) is not an outage, and
     // restarting the timer after it would only be refused again, over and over. A good check-in
     // also uploads any screenshots that were kept while offline.
+    // The timer runs in a web worker, so a tab in the background keeps checking in (Chrome slows or
+    // freezes ordinary timers there, and the server stops a timer that stays quiet for a few minutes).
+    // If the database keeps refusing the check-in, say so before the timer is stopped over it.
+    let refused = 0;
+    let warned = false;
     const beat = () =>
       sendBeat(me.id, running.id, DEVICE_ID)
-        .then(() => flushSnapshots())
+        .then(() => {
+          refused = 0;
+          warned = false;
+          return flushSnapshots();
+        })
         .catch((err) => {
-          if (!err?.code || !navigator.onLine) netTroubleAt.current = Date.now();
+          if (!err?.code || !navigator.onLine) {
+            netTroubleAt.current = Date.now();
+            return;
+          }
+          refused += 1;
+          console.warn("Clock check-in refused:", err.code, err.message);
+          if (refused >= 3 && !warned) {
+            warned = true;
+            toast("Your clock can't check in with the server, so it may stop by itself. Reload the page, and tell your admin if it keeps happening.", "error");
+          }
         });
     beat();
-    const timer = setInterval(beat, BEAT_MS);
-    return () => clearInterval(timer);
+    const stop = backgroundInterval(beat, BEAT_MS);
+    const onVisible = () => document.visibilityState === "visible" && beat(); // right after the tab was asleep
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capturing, running?.id, me.id]);
 
