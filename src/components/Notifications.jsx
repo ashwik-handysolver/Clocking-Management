@@ -62,6 +62,24 @@ export async function setDesktopNotifications(on) {
   return "on";
 }
 
+/**
+ * Your timer stopped (or restarted) without you pressing anything. While clocked in you're usually in
+ * another app, where the in-app toast can't be seen, so this pops up on the desktop whenever the browser
+ * allows it (like the same-screen alert). One at a time: several open tabs replace each other's.
+ */
+export function notifyTimer(title, body) {
+  if (desktopPermission() !== "granted" || lookingAtApp()) return;
+  try {
+    const note = new Notification(title, { body, tag: "timer" });
+    note.onclick = () => {
+      window.focus();
+      note.close();
+    };
+  } catch {
+    /* some browsers only allow notifications from a service worker; the toast still shows */
+  }
+}
+
 /** Shows a sample desktop notification after `delayMs`, so you can switch to another tab first. */
 export function sendTestNotification(delayMs = 5000) {
   setTimeout(() => {

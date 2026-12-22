@@ -15,8 +15,8 @@ import TeamTasks from "./admin/TeamTasks";
 
 /*
  * Admin dashboard, in the order an admin asks: who's working now, how much has the team done,
- * on what, are clients on track, what happened. One period control drives every card
- * (client pace follows each client's billing cycle).
+ * on what, are clients on track, what happened. One period control drives the cards
+ * (except Team hours, which has its own week/month; client pace follows each billing cycle).
  */
 
 export const greeting = (h) => (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
@@ -73,7 +73,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="lg:col-span-8">
-          <TeamTasks p={p} team={team} entries={teamEntries} now={now} colors={colors} />
+          <TeamTasks team={team} entries={teamEntries} now={now} colors={colors} />
         </div>
         <div className="lg:col-span-4">
           <ClientPace pace={pace} />

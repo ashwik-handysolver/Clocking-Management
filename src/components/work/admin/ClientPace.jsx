@@ -181,7 +181,10 @@ export default function ClientPace({ pace }) {
   );
 }
 
-/** Each client: hours against its cap, a bar with where it should be by now, and its status. */
+/**
+ * Each client: hours against its cap, a bar with where it should be by now, and its status. Under it, the
+ * hours a working day still needed to reach the cap (recounted each day from what's left) and the working days left.
+ */
 export function PaceRows({ rows, className }) {
   const [all, setAll] = useState(false);
   const visible = all ? rows : rows.slice(0, SHOWN);
@@ -236,6 +239,16 @@ export function PaceRows({ rows, className }) {
                     {r.pace.label}
                   </Pill>
                 </span>
+                {s.status !== "upcoming" && (
+                  <span className="mt-1 text-xs text-stone-500 tabular-nums">
+                    {s.left > 0 && s.daysLeft > 0 && (
+                      <>
+                        <span className="font-semibold text-stone-700">{formatHours(s.neededPerDay)}</span>/day ·{" "}
+                      </>
+                    )}
+                    {s.daysLeft === 1 ? "1 day left" : `${s.daysLeft} days left`}
+                  </span>
+                )}
               </button>
             </li>
           );
