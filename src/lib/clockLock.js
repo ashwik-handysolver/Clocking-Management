@@ -6,6 +6,8 @@
  * If the owner tab closes, reloads or crashes, the heartbeat stops and the lock frees up.
  */
 
+import { backgroundInterval } from "./ticker";
+
 const KEY = "handysolver-clock-lock";
 const BEAT_MS = 3000;
 const STALE_MS = 10000;
@@ -23,7 +25,7 @@ export const DEVICE_ID = (() => {
   }
 })();
 
-let beatTimer = null;
+let stopBeat = null; // stops the heartbeat timer (it runs in a worker, so a background tab keeps beating)
 
 export function readLock() {
   try {
@@ -55,15 +57,15 @@ function onPageHide() {
 
 export function acquireLock() {
   write({ tabId: TAB_ID, beat: Date.now() });
-  clearInterval(beatTimer);
-  beatTimer = setInterval(() => write({ tabId: TAB_ID, beat: Date.now() }), BEAT_MS);
+  stopBeat?.();
+  stopBeat = backgroundInterval(() => write({ tabId: TAB_ID, beat: Date.now() }), BEAT_MS);
   window.addEventListener("pagehide", onPageHide);
 }
 
 /** Marks the lock released; `beat` keeps the moment this tab stopped clocking. */
 export function releaseLock() {
-  clearInterval(beatTimer);
-  beatTimer = null;
+  stopBeat?.();
+  stopBeat = null;
   window.removeEventListener("pagehide", onPageHide);
   const lock = readLock();
   if (lock?.tabId === TAB_ID) write({ tabId: TAB_ID, beat: Date.now(), released: true });

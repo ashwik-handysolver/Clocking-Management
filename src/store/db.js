@@ -188,9 +188,15 @@ export async function loadClientHoursEntries() {
 
 /** "Still clocked in": sent every ~30 s by the tab that is sharing its screen. */
 export async function sendBeat(memberId, entryId, deviceId) {
-  const { error } = await supabase
-    .from("clock_beats")
-    .upsert({ member_id: memberId, entry_id: entryId, device_id: deviceId, beat_at: iso(toServerMs(Date.now())) });
+  const send = () =>
+    supabase.from("clock_beats").upsert({ member_id: memberId, entry_id: entryId, device_id: deviceId, beat_at: iso(toServerMs(Date.now())) });
+  let { error } = await send();
+  // A tab that sat in the background may hold an expired sign-in token (the browser pauses its refreshing).
+  // Refresh it and try once more, instead of letting the timer be stopped over a token.
+  if (error && /jwt|token/i.test(error.message ?? "")) {
+    await supabase.auth.refreshSession().catch(() => {});
+    ({ error } = await send());
+  }
   if (error) throw error;
 }
 
