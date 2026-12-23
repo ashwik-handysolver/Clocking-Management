@@ -97,9 +97,9 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
     <>
       <header
         className={cx(
-          // Flat bar on the page: a hairline underneath, and a soft shadow once the page scrolls under it.
+          // A floating bar: inset from the screen edges, staying 12px from the top as the page scrolls under it.
           // Side padding matches the cards' inner padding, so the title lines up with their content.
-          "glass-chrome app-header sticky top-0 isolate z-30 -mt-3 flex h-16 items-center gap-2 sm:gap-3",
+          "glass-chrome app-header sticky top-3 isolate z-30 flex h-16 items-center gap-2 sm:gap-3",
         )}
       >
         <FestiveHeaderBackdrop />

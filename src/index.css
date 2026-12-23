@@ -469,7 +469,7 @@
  * Elements that are dark in both themes (sidebar, toasts, overlays) add .palette-fixed to keep the originals.
  */
 :root {
-  --header-h: 4rem; /* the sticky top bar; sticky things below it start here */
+  --header-h: 4.75rem; /* the floating top bar and the gap above it; sticky things below start here */
   --line: rgb(226 232 240 / 0.8);
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
   --accent-glow: rgb(255 107 26 / 0.2);
@@ -830,28 +830,29 @@ html:not(.dark) .glass-hero .text-stone-500 {
   color: var(--color-stone-600);
 }
 
-/* The header: a lighter glass slab with a rounded bottom-left corner where it meets the sidebar.
-   Its rim runs down the left edge and along the bottom, round the curve; a soft bloom sits under it. */
+/* The header: a lighter glass slab floating clear of every edge, rounded like the sidebar.
+   A rim catches light around it; a soft bloom sits under it. */
 .app-header {
   background: var(--header-fill);
+  border: 1px solid var(--glass-chrome-line);
+  border-radius: 16px;
   box-shadow: var(--header-shadow);
+}
+/* The festive backdrop clips itself to a square; keep it inside the rounded corners. */
+.app-header .hsx-header-backdrop {
+  clip-path: inset(0 round 16px);
 }
 .app-header::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 0 0 1px 1px;
+  padding: 1px;
   background: var(--header-rim);
   pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-@media (min-width: 64rem) {
-  .app-header {
-    border-bottom-left-radius: 14px;
-  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .app-header {
@@ -1032,39 +1033,12 @@ html.dark {
   }
 }
 
-/* The header is a bar, not a box: it runs from the sidebar's edge to the window's edge.
-   --gutter-l/-r are the page's side gaps (see .app-content); the header pulls out over them. */
-.app-content {
-  --gutter-l: 12px;
-  --gutter-r: 12px;
-}
 .app-header {
-  margin-left: calc(-1 * var(--gutter-l));
-  margin-right: calc(-1 * var(--gutter-r));
-  padding-left: calc(var(--gutter-l) + 8px);
-  padding-right: calc(var(--gutter-r) + 8px);
+  padding-inline: 8px;
 }
 @media (min-width: 40rem) {
   .app-header {
-    padding-left: calc(var(--gutter-l) + 16px);
-    padding-right: calc(var(--gutter-r) + 16px);
-  }
-}
-@media (min-width: 64rem) {
-  .app-content {
-    --gutter-l: 12px; /* the header starts 12px right of the floating sidebar */
-    --gutter-r: 16px;
-  }
-  [data-sidebar="expanded"] .app-content {
-    --gutter-l: 16px;
-  }
-  .app-header {
-    transition: margin-left 450ms var(--ease-smooth), padding-left 450ms var(--ease-smooth);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .app-header {
-    transition: none;
+    padding-inline: 16px;
   }
 }
 
