@@ -262,6 +262,10 @@ export function StoreProvider({ children }) {
   const pending = useRef(0);
   const reloadWanted = useRef(false);
   const ready = useRef(false);
+  // A slow reload must not undo something newer: count the writes made, and the reloads started and shown.
+  const writes = useRef(0);
+  const loads = useRef(0);
+  const shown = useRef(0);
 
   const reload = useCallback(async () => {
     if (pending.current > 0) {
@@ -280,12 +284,19 @@ export function StoreProvider({ children }) {
           setNotice({ text: `Couldn't join: ${err.message ?? err}`, tone: "error" });
         }
       }
+      const load = ++loads.current;
+      const writesBefore = writes.current;
       const [data, orgList] = await Promise.all([loadAll(), myOrgs().catch(() => [])]);
+      if (load < shown.current) return; // a reload that started after this one is already on screen
       setOrgs(orgList);
       if (pending.current > 0) {
         reloadWanted.current = true; // a write started meanwhile; this data may be stale
         return;
       }
+      // A write was made and saved while this was loading: the data may be from before it (a just-started timer
+      // would look stopped, and screen sharing would end). Read again instead.
+      if (writes.current !== writesBefore) return reload();
+      shown.current = load;
       const member = data.members.find((m) => m.authUserId === authId.current);
       // Hidden accounts (e.g. the starter "Admin") never show anywhere in the app, except to themselves.
       data.members = data.members.filter((m) => !m.hidden || m === member);
@@ -401,6 +412,7 @@ export function StoreProvider({ children }) {
       latest.current = next;
       dispatch({ type: "replace", state: next });
       pending.current++;
+      writes.current++;
       queue = queue
         .then(() => pushChanges(prev, next))
         .catch((err) => {
