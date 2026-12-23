@@ -8,7 +8,7 @@ import { PaceRows, paceOf } from "../admin/ClientPace";
 import { useClientHoursEntries } from "../useClientHoursEntries";
 
 /**
- * Each client's agreed hours in its current billing cycle: the whole team's billable time against the cap.
+ * Each client's agreed hours in its current billing cycle: the whole team's billable time against them.
  * Only clients you have work in (that's all the database gives a team member).
  */
 export default function BillingCaps({ holidays, now }) {
@@ -33,14 +33,14 @@ export default function BillingCaps({ holidays, now }) {
 
   return (
     <Panel>
-      <CardHead title="Client caps" sub="Current billing cycle" />
+      <CardHead title="Client hours" sub="Current billing cycle" />
       {!rows ? (
         <div className="space-y-3">
           <Skeleton className="h-10" />
           <Skeleton className="h-10" />
         </div>
       ) : !rows.length ? (
-        <Empty title="No client caps" />
+        <Empty title="No client hours set" />
       ) : (
         <PaceRows rows={rows} />
       )}

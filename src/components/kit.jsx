@@ -212,12 +212,12 @@ export function LoadError({ onRetry, className }) {
 
 /* ---------- Marks and chips ---------- */
 
-/** Orange = live. A pulsing dot for someone on the clock. */
-export function LiveDot({ className }) {
+/** Orange = live. A pulsing dot for someone on the clock. `color`: another fill (the Live now card uses green). */
+export function LiveDot({ className, color = "bg-accent" }) {
   return (
     <span className={cx("relative flex size-2 shrink-0", className)}>
-      <span className="absolute inset-0 animate-ping-soft rounded-full bg-accent motion-reduce:animate-none" />
-      <span className="relative size-2 rounded-full bg-accent" />
+      <span className={cx("absolute inset-0 animate-ping-soft rounded-full motion-reduce:animate-none", color)} />
+      <span className={cx("relative size-2 rounded-full", color)} />
     </span>
   );
 }

@@ -56,7 +56,7 @@ export default function WorkBrowser({ item }) {
       if (!cycle) continue;
       const ids = new Set(descendants(index, c.id).map((x) => x.id));
       const stats = cycleStats({ cycle, entries: timed.filter((e) => ids.has(e.subtaskId)), index: allIndex, holidays, now, today });
-      m.set(c.id, { pct: stats.pct, status: stats.status, used: stats.used, hours: cycle.hours });
+      m.set(c.id, { pct: stats.pct, status: stats.status, used: stats.used, hours: cycle.hours, stats });
     }
     return m;
   }, [admin, clients, index, allIndex, timed, now, state.holidays]);
