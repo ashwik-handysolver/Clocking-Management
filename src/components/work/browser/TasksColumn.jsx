@@ -14,6 +14,7 @@ import ItemMenu from "../ItemMenu";
 import { useDeleteItem } from "../useDeleteItem";
 import { ROW, ROW_HOVER, ROW_ON } from "./ClientsColumn";
 import { NO_FILTERS, TaskFilterBar, filtersOn, taskPasses } from "./filters";
+import PaceAverages from "../PaceAverages";
 
 /** Edit, client access, archive and delete for a client or project (the admin's). */
 export function usePlaceActions(item) {
@@ -50,7 +51,7 @@ export function usePlaceActions(item) {
  * The client's projects, each opening onto its tasks, with the task filters in the card head.
  * Hours are the period's; the bar beside them compares the projects.
  */
-export default function ProjectsCard({ client, projectId, seconds, live, filters, onFilters }) {
+export default function ProjectsCard({ client, projectId, seconds, live, filters, onFilters, pace }) {
   const { index, me, state } = useStore();
   const colors = useProjectColorMap();
   const today = todayKey();
@@ -111,6 +112,11 @@ export default function ProjectsCard({ client, projectId, seconds, live, filters
                 share={secs / top}
                 live={live.has(project.id)}
               />
+              {expanded && pace && (
+                <div className="border-t border-[var(--line)] px-5 py-3" title="This project's billable time per working day, against what the client still needs">
+                  <PaceAverages stats={pace.stats} projectAverage={pace.projects.get(project.id) ?? null} className="max-w-xl" />
+                </div>
+              )}
               {expanded && (
                 <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)] bg-stone-900/[0.015] dark:bg-white/[0.015]">
                   {rows.map((t) => (

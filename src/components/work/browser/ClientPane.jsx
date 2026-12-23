@@ -1,14 +1,16 @@
 import { useMemo } from "react";
 import { Mail, UserRound } from "lucide-react";
 import { formatHours, startOfDay, todayKey } from "../../../lib/time";
-import { assigneesOf, descendants, isDone, isOverdue } from "../../../store/model";
+import { assigneesOf, clientCycle, descendants, isDone, isOverdue } from "../../../store/model";
 import { useStore } from "../../../store/store";
+import { cycleStats } from "../../../store/clientHours";
 import { RichDescription } from "../../Attachments";
 import { CardHead, Empty, KpiTile, Monogram, Ring, StackedProgressBar, useProjectColorMap } from "../../kit";
 import { Card } from "../../ui";
 import { OTHER } from "../admin/data";
 import { secondsBetween } from "../dashboard/metrics";
-import { paceDetails } from "../admin/ClientPace";
+import { paceOf } from "../admin/ClientPace";
+import PaceAverages from "../PaceAverages";
 import ClientCyclesCard from "../ClientCyclesCard";
 import ItemMenu from "../ItemMenu";
 import { useClientHoursEntries } from "../useClientHoursEntries";
@@ -16,14 +18,13 @@ import SubtaskRow from "./SubtaskRow";
 import ProjectsCard, { usePlaceActions } from "./TasksColumn";
 
 const ROWS = 6;
-const CAP_TONE = { over: "bad", behind: "warn", "on-track": "good", ahead: "good", upcoming: "none" };
 
 /**
  * One client: its header (numbers, client hours, hours by project), its projects and tasks, the subtasks worked on last,
  * and (for the admin) its billing cycles. `periodSeconds` are the period's hours; `cap` the current cycle, when it has one.
  */
 export default function ClientPane({ client, projectId, periodSeconds, period, timed, now, live, cap, filters, onFilters }) {
-  const { index, me } = useStore();
+  const { index, allIndex, state, me } = useStore();
   const colors = useProjectColorMap();
   const today = todayKey();
   const cycleEntries = useClientHoursEntries();
@@ -33,6 +34,19 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
   const here = timed.filter((e) => ids.has(e.subtaskId));
   const open = subs.filter((s) => !isDone(s));
   const overdue = open.filter((s) => isOverdue(s, today)).length;
+
+  // This cycle's daily averages, for the client and each of its projects. From the whole team's billable
+  // time, so team members see the same figures as the admin.
+  const cycle = clientCycle(client, today);
+  let pace = null;
+  if (cycle && cycleEntries) {
+    const holidays = new Set((state.holidays ?? []).map((h) => h.day));
+    const statsFor = (itemId) => {
+      const inside = new Set(descendants(index, itemId).map((x) => x.id));
+      return cycleStats({ cycle, entries: cycleEntries.filter((e) => inside.has(e.subtaskId)), index: allIndex, holidays, now, today });
+    };
+    pace = { stats: statsFor(client.id), projects: new Map(index.childrenOf(client.id).map((p) => [p.id, statsFor(p.id).avgPerDay])) };
+  }
 
   // Last worked on first; then what's assigned to you.
   const last = new Map();
@@ -86,7 +100,7 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
                   {formatHours(cap.used)} <span className="font-normal text-stone-500">/ {cap.hours}h</span>
                 </p>
               </div>
-              <Ring pct={cap.pct} tone={CAP_TONE[cap.status] ?? "none"} label={`${Math.round(cap.pct)}% of this cycle's hours`} />
+              <Ring pct={cap.pct} tone={paceOf(cap.stats).tone} label={`${Math.round(cap.pct)}% of this cycle's hours`} />
             </div>
           )}
           <ItemMenu actions={menu} label="Client actions" className="-mr-2" />
@@ -99,11 +113,9 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
           <KpiTile size="sm" label="Open" value={String(open.length)} />
           <KpiTile size="sm" label="Overdue" value={String(overdue)} tone={overdue ? "text-rose-700 dark:text-rose-300" : undefined} />
         </div>
-        {cap && (
-          <div className="mt-2 grid grid-cols-3 gap-2" title="Working days only: weekends and holidays don't count">
-            {paceDetails(cap.stats).map((d) => (
-              <KpiTile key={d.label} size="sm" label={d.label} value={String(d.value)} />
-            ))}
+        {pace && (
+          <div className="mt-3" title="Working days only: weekends and holidays don't count">
+            <PaceAverages stats={pace.stats} big />
           </div>
         )}
 
@@ -115,7 +127,7 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
         )}
       </Card>
 
-      <ProjectsCard client={client} projectId={projectId} seconds={periodSeconds} live={live} filters={filters} onFilters={onFilters} />
+      <ProjectsCard client={client} projectId={projectId} seconds={periodSeconds} live={live} filters={filters} onFilters={onFilters} pace={pace} />
 
       <Card className="@container/pane overflow-clip">
         <CardHead className="mb-0 px-5 pt-5 pb-4" title="Recent tasks" sub={`${open.length} open`} />
