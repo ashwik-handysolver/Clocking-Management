@@ -121,6 +121,10 @@
     0% { opacity: .55; transform: scale(1); }
     75%, 100% { opacity: 0; transform: scale(1.85); }
   }
+  --animate-blink: blink 1.2s ease-in-out infinite;
+  @keyframes blink {
+    50% { opacity: .15; }
+  }
   --animate-digit: digit .32s cubic-bezier(0.22, 1, 0.36, 1) both;
   @keyframes digit {
     from { opacity: 0; transform: translateY(60%); }
@@ -277,11 +281,11 @@
   }
   @media (min-width: 64rem) {
     .app-content {
-      padding-left: 108px;
+      padding-left: 120px; /* 12px gap + 84px sidebar + 24px */
       transition: padding-left 450ms var(--ease-smooth);
     }
     [data-sidebar="expanded"] .app-content {
-      padding-left: 284px;
+      padding-left: 296px; /* 12px gap + 256px sidebar + 28px */
     }
   }
 
@@ -1048,11 +1052,11 @@ html.dark {
 }
 @media (min-width: 64rem) {
   .app-content {
-    --gutter-l: 24px; /* 108px padding - 84px sidebar */
+    --gutter-l: 12px; /* the header starts 12px right of the floating sidebar */
     --gutter-r: 16px;
   }
   [data-sidebar="expanded"] .app-content {
-    --gutter-l: 28px; /* 284px padding - 256px sidebar */
+    --gutter-l: 16px;
   }
   .app-header {
     transition: margin-left 450ms var(--ease-smooth), padding-left 450ms var(--ease-smooth);
@@ -1064,7 +1068,7 @@ html.dark {
   }
 }
 
-/* The sidebar's right hairline starts below the header: up there the header's own rim is the edge. */
+/* The sidebar: a drawer with a right hairline on phones, a floating rounded panel on desktop. */
 .sidebar-edge::after {
   content: "";
   position: absolute;
@@ -1076,8 +1080,16 @@ html.dark {
   pointer-events: none;
 }
 @media (min-width: 64rem) {
+  .sidebar-edge {
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
+    border: 1px solid var(--glass-chrome-line);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px -12px rgb(15 23 42 / 0.22), 0 2px 8px -4px rgb(15 23 42 / 0.12);
+  }
   .sidebar-edge::after {
-    top: 4rem;
+    display: none;
   }
 }
 

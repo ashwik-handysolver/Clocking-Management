@@ -52,6 +52,8 @@ export function cycleStats({ cycle, entries, index, holidays = new Set(), now = 
   const pace = usedBeforeToday - expected;
   const left = Math.max(0, budget - used);
   const neededPerDay = daysLeft ? Math.max(0, budget - usedBeforeToday) / daysLeft : 0;
+  // What a working day has averaged so far: finished days only, so it compares fairly with neededPerDay.
+  const avgPerDay = elapsedDays ? usedBeforeToday / elapsedDays : null;
 
   const tolerance = Math.max(3600, budget * 0.05);
   const status = used > budget ? "over" : cycle.upcoming ? "upcoming" : pace < -tolerance ? "behind" : pace > tolerance ? "ahead" : "on-track";
@@ -68,7 +70,7 @@ export function cycleStats({ cycle, entries, index, holidays = new Set(), now = 
   return {
     budget, used, nonBillableUsed, left, pct: budget ? (used / budget) * 100 : 0,
     totalDays, elapsedDays, daysLeft, todayIsWorkday, todayUsed,
-    expected, pace, neededPerDay, neededPerWeek: Math.min(left, neededPerDay * 5),
+    expected, pace, neededPerDay, avgPerDay, neededPerWeek: Math.min(left, neededPerDay * 5),
     status, endingSoon, byMember, prevUsed,
   };
 }

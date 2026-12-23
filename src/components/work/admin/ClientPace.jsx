@@ -7,10 +7,10 @@ import { ancestry, clientCycle } from "../../../store/model";
 import { useStore } from "../../../store/store";
 import { cx } from "../../ui";
 import HolidaysDialog from "../HolidaysDialog";
-import { CardHead, Empty, Panel, Pill, TONES } from "./parts";
+import { CardHead, Empty, Panel, Pill, Tip, TONES } from "./parts";
 
 /*
- * Client pace: each client's billable hours against its cap for the current billing cycle.
+ * Client pace: each client's billable hours against its client hours for the current billing cycle.
  * Status comes from where the hours should be by now if spread over the cycle's working days.
  */
 
@@ -19,7 +19,7 @@ const SHOWN = 5;
 /** One status per client. Riskiest first. */
 export function paceOf(s) {
   if (s.budget && s.used >= s.budget)
-    return { label: "At cap", tone: "bad", rank: 0 };
+    return { label: "Over hours", tone: "bad", rank: 0 };
   if (s.status === "upcoming" || s.used < 60)
     return { label: "Not started", tone: "none", rank: 3 };
   if (s.status === "behind") return { label: "Behind", tone: "warn", rank: 1 };
@@ -71,7 +71,7 @@ export function useClientPace(entries, now) {
   return { rows, holidays };
 }
 
-/** Billed against all caps, split by status colour. */
+/** Billed against all client hours, split by status colour. */
 function Donut({ rows }) {
   const budget = rows.reduce((a, r) => a + r.stats.budget, 0);
   const used = rows.reduce(
@@ -97,7 +97,7 @@ function Donut({ rows }) {
         viewBox="0 0 80 80"
         className="size-20 shrink-0"
         role="img"
-        aria-label={`${formatHours(used)} billed of ${formatHours(budget)} across all caps, ${pct}%`}
+        aria-label={`${formatHours(used)} billed of ${formatHours(budget)} across all clients, ${pct}%`}
       >
         <g transform="rotate(-90 40 40)">
           <circle
@@ -142,7 +142,7 @@ function Donut({ rows }) {
           </span>{" "}
           of {formatHours(budget)}
         </p>
-        <p className="mt-0.5">billed across caps</p>
+        <p className="mt-0.5">billed across clients</p>
       </div>
     </div>
   );
@@ -182,8 +182,26 @@ export default function ClientPace({ pace }) {
 }
 
 /**
- * Each client: hours against its cap, a bar with where it should be by now, and its status. Under it, the
- * hours a working day still needed to reach the cap (recounted each day from what's left) and the working days left.
+ * A client's days left and daily averages. Days are working days: weekends and holidays don't count.
+ * Once the client's hours are used up, the required average goes negative: how far over, per day left.
+ */
+export function paceDetails(s) {
+  const perDay = (seconds) => `${formatHours(seconds)}/day`;
+  const over = Math.max(0, s.used - s.budget);
+  const minus = over >= 30 ? "−" : ""; // under half a minute reads as 0
+  const required = !s.left
+    ? minus + (s.daysLeft ? perDay(over / s.daysLeft) : formatHours(over))
+    : s.daysLeft ? perDay(s.neededPerDay) : "—";
+  return [
+    { label: "Days left", value: s.daysLeft },
+    { label: "Current avg", value: s.avgPerDay == null ? "—" : perDay(s.avgPerDay) },
+    { label: "Required avg", value: required },
+  ];
+}
+
+/**
+ * Each client: billable hours against the client hours, a bar with where it should be by now, and its status. Under it, the
+ * hours a working day still needed to use them up (recounted each day from what's left) and the working days left.
  */
 export function PaceRows({ rows, className }) {
   const [all, setAll] = useState(false);
@@ -198,7 +216,7 @@ export function PaceRows({ rows, className }) {
               ? Math.min(100, (s.expected / s.budget) * 100)
               : null;
           return (
-            <li key={r.client.id}>
+            <li key={r.client.id} className="group/pace relative">
               <button
                 type="button"
                 onClick={() => openItem(r.client.id)}
@@ -250,6 +268,11 @@ export function PaceRows({ rows, className }) {
                   </span>
                 )}
               </button>
+              <Tip
+                title="Working days only"
+                rows={paceDetails(s)}
+                className="right-0 bottom-full hidden group-focus-within/pace:block group-hover/pace:block"
+              />
             </li>
           );
         })}

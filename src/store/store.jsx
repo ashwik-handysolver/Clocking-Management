@@ -546,7 +546,7 @@ function LoadingSkeleton() {
   return (
     <div className="min-h-dvh animate-skeleton bg-canvas p-3" role="status" aria-label="Loading your workspace">
       <div className="fixed inset-y-3 left-3 hidden w-[84px] rounded-[28px] bg-stone-200/70 lg:block" />
-      <div className="space-y-4 lg:pl-[108px]">
+      <div className="space-y-4 lg:pl-[120px]">
         <div className={`${block} h-[68px]`} />
         <div className="h-36 rounded-3xl bg-stone-300/50" />
         <div className="grid gap-4 xl:grid-cols-2">

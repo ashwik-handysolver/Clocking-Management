@@ -8,6 +8,7 @@ import { CardHead, Empty, KpiTile, Monogram, Ring, StackedProgressBar, useProjec
 import { Card } from "../../ui";
 import { OTHER } from "../admin/data";
 import { secondsBetween } from "../dashboard/metrics";
+import { paceDetails } from "../admin/ClientPace";
 import ClientCyclesCard from "../ClientCyclesCard";
 import ItemMenu from "../ItemMenu";
 import { useClientHoursEntries } from "../useClientHoursEntries";
@@ -18,7 +19,7 @@ const ROWS = 6;
 const CAP_TONE = { over: "bad", behind: "warn", "on-track": "good", ahead: "good", upcoming: "none" };
 
 /**
- * One client: its header (numbers, cap, hours by project), its projects and tasks, the subtasks worked on last,
+ * One client: its header (numbers, client hours, hours by project), its projects and tasks, the subtasks worked on last,
  * and (for the admin) its billing cycles. `periodSeconds` are the period's hours; `cap` the current cycle, when it has one.
  */
 export default function ClientPane({ client, projectId, periodSeconds, period, timed, now, live, cap, filters, onFilters }) {
@@ -62,7 +63,7 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
               {client.name}
             </h2>
             <p className="flex flex-wrap items-center gap-x-3 text-xs text-stone-500">
-              {client.budgetHours ? <span>{client.budgetHours}h cap / {(client.cycleMonths || 1) === 1 ? "month" : `${client.cycleMonths} months`}</span> : <span>No cap</span>}
+              {client.budgetHours ? <span>{client.budgetHours} client hours / {(client.cycleMonths || 1) === 1 ? "month" : `${client.cycleMonths} months`}</span> : <span>No client hours</span>}
               {client.contactName && client.contactName !== client.name && (
                 <span className="flex min-w-0 items-center gap-1">
                   <UserRound className="size-3 shrink-0 text-stone-400" />
@@ -98,6 +99,13 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
           <KpiTile size="sm" label="Open" value={String(open.length)} />
           <KpiTile size="sm" label="Overdue" value={String(overdue)} tone={overdue ? "text-rose-700 dark:text-rose-300" : undefined} />
         </div>
+        {cap && (
+          <div className="mt-2 grid grid-cols-3 gap-2" title="Working days only: weekends and holidays don't count">
+            {paceDetails(cap.stats).map((d) => (
+              <KpiTile key={d.label} size="sm" label={d.label} value={String(d.value)} />
+            ))}
+          </div>
+        )}
 
         {parts.length > 0 && (
           <div className="mt-5">

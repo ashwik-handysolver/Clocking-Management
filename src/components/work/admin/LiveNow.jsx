@@ -26,7 +26,7 @@ export default function LiveNow({ team, entries, colors }) {
   return (
     <Panel hero>
       <CardHead title="Live now" sub={live.length ? `${live.length} tracking` : null}>
-        {live.length > 0 && <LiveDot />}
+        {live.length > 0 && <LiveDot color="bg-emerald-500" />}
       </CardHead>
 
       {!live.length ? (
@@ -42,7 +42,7 @@ export default function LiveNow({ team, entries, colors }) {
                 <li key={e.id} className="flex min-h-14 items-center gap-3 py-2">
                   <button type="button" onClick={() => navigate("team", m.id)} aria-label={`Open ${m.name}'s profile`} className="relative shrink-0 rounded-full">
                     <Avatar member={m} size="sm" />
-                    <LiveDot className="absolute -right-0.5 -bottom-0.5 rounded-full ring-2 ring-surface" />
+                    <span aria-hidden="true" className="absolute -inset-[3px] animate-blink rounded-full border-2 border-emerald-500 motion-reduce:animate-none" />
                   </button>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-baseline justify-between gap-2">
