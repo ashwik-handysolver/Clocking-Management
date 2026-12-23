@@ -36,7 +36,7 @@ export default function DesktopBanner() {
     const root = document.documentElement;
     const watch = new ResizeObserver(([entry]) => {
       const height = entry.borderBoxSize[0].blockSize;
-      if (height) root.style.setProperty("--header-h", `calc(4rem + ${height}px)`);
+      if (height) root.style.setProperty("--header-h", `calc(4.75rem + ${height}px)`);
       else root.style.removeProperty("--header-h");
     });
     watch.observe(bars.current);
@@ -48,7 +48,7 @@ export default function DesktopBanner() {
 
   const box = "mt-3 flex animate-fade-in items-start gap-3 rounded-2xl px-4 py-3 text-sm shadow-soft ring-1 backdrop-blur-xl";
   return (
-    <div ref={bars} className="sticky top-16 z-20">
+    <div ref={bars} className="sticky top-[4.75rem] z-20">
       <UpdateNotice box={box} clocking={clocking} online={online} />
       {!online && (
         <div role="status" className={cx(box, "bg-amber-50 text-amber-900 ring-amber-200")}>
