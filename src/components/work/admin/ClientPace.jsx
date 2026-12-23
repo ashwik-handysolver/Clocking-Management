@@ -2,28 +2,26 @@ import { useMemo, useState } from "react";
 import { CalendarOff } from "lucide-react";
 import { openItem } from "../../../lib/router";
 import { formatHours, toDateKey } from "../../../lib/time";
+import { averagePace } from "../../../store/averagePace";
 import { cycleStats } from "../../../store/clientHours";
 import { ancestry, clientCycle } from "../../../store/model";
 import { useStore } from "../../../store/store";
 import { cx } from "../../ui";
 import HolidaysDialog from "../HolidaysDialog";
-import { CardHead, Empty, Panel, Pill, Tip, TONES } from "./parts";
+import PaceAverages from "../PaceAverages";
+import { CardHead, Empty, Panel, Tip, TONES } from "./parts";
 
 /*
  * Client pace: each client's billable hours against its client hours for the current billing cycle.
- * Status comes from where the hours should be by now if spread over the cycle's working days.
+ * Status compares the current daily average with the one still required (store/averagePace.js).
  */
 
 const SHOWN = 5;
 
-/** One status per client. Riskiest first. */
+/** One status per client, from its two daily averages. Riskiest first. */
 export function paceOf(s) {
-  if (s.budget && s.used >= s.budget)
-    return { label: "Over hours", tone: "bad", rank: 0 };
-  if (s.status === "upcoming" || s.used < 60)
-    return { label: "Not started", tone: "none", rank: 3 };
-  if (s.status === "behind") return { label: "Behind", tone: "warn", rank: 1 };
-  return { label: "On track", tone: "good", rank: 2 };
+  const { label, tone, rank } = averagePace(s);
+  return { label, tone, rank };
 }
 
 /** Every client with hours set, with its cycle numbers and status. */
@@ -81,7 +79,7 @@ function Donut({ rows }) {
   const r = 30;
   const c = 2 * Math.PI * r;
   let at = 0;
-  const arcs = ["bad", "warn", "good"].map((tone) => {
+  const arcs = ["bad", "good", "none"].map((tone) => {
     const s = rows
       .filter((x) => x.pace.tone === tone)
       .reduce((a, x) => a + Math.min(x.stats.used, x.stats.budget), 0);
@@ -182,26 +180,8 @@ export default function ClientPace({ pace }) {
 }
 
 /**
- * A client's days left and daily averages. Days are working days: weekends and holidays don't count.
- * Once the client's hours are used up, the required average goes negative: how far over, per day left.
- */
-export function paceDetails(s) {
-  const perDay = (seconds) => `${formatHours(seconds)}/day`;
-  const over = Math.max(0, s.used - s.budget);
-  const minus = over >= 30 ? "−" : ""; // under half a minute reads as 0
-  const required = !s.left
-    ? minus + (s.daysLeft ? perDay(over / s.daysLeft) : formatHours(over))
-    : s.daysLeft ? perDay(s.neededPerDay) : "—";
-  return [
-    { label: "Days left", value: s.daysLeft },
-    { label: "Current avg", value: s.avgPerDay == null ? "—" : perDay(s.avgPerDay) },
-    { label: "Required avg", value: required },
-  ];
-}
-
-/**
- * Each client: billable hours against the client hours, a bar with where it should be by now, and its status. Under it, the
- * hours a working day still needed to use them up (recounted each day from what's left) and the working days left.
+ * Each client: billable hours against the client hours, a bar with where it should be by now, and under it the
+ * current and required daily averages with their status. Hovering shows the working days they're counted from.
  */
 export function PaceRows({ rows, className }) {
   const [all, setAll] = useState(false);
@@ -250,27 +230,16 @@ export function PaceRows({ rows, className }) {
                       />
                     )}
                   </span>
-                  <Pill
-                    tone={r.pace.tone}
-                    className="w-[5.5rem] justify-center"
-                  >
-                    {r.pace.label}
-                  </Pill>
                 </span>
-                {s.status !== "upcoming" && (
-                  <span className="mt-1 text-xs text-stone-500 tabular-nums">
-                    {s.left > 0 && s.daysLeft > 0 && (
-                      <>
-                        <span className="font-semibold text-stone-700">{formatHours(s.neededPerDay)}</span>/day ·{" "}
-                      </>
-                    )}
-                    {s.daysLeft === 1 ? "1 day left" : `${s.daysLeft} days left`}
-                  </span>
-                )}
+                <PaceAverages stats={s} className="mt-2 w-full" />
               </button>
               <Tip
                 title="Working days only"
-                rows={paceDetails(s)}
+                rows={[
+                  { label: "Working days gone", value: s.elapsedDays },
+                  { label: "Working days left", value: s.daysLeft },
+                  { label: "Hours remaining", value: formatHours(s.left) },
+                ]}
                 className="right-0 bottom-full hidden group-focus-within/pace:block group-hover/pace:block"
               />
             </li>

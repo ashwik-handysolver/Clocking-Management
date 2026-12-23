@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { openItem } from "../../lib/router";
 import { formatDate, formatHours, todayKey } from "../../lib/time";
-import { cycleHistory } from "../../store/clientHours";
-import { ancestry } from "../../store/model";
+import { cycleHistory, cycleStats } from "../../store/clientHours";
+import { ancestry, clientCycle } from "../../store/model";
 import { useStore } from "../../store/store";
 import { Card, IconChip, Select, cx } from "../ui";
+import PaceAverages from "./PaceAverages";
 
 /*
  * Billing cycles (Reports, and each client in Clients & Projects): billable hours clocked in each of one client's
@@ -55,6 +56,15 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
     const mine = entries.filter((e) => ancestry(index, e.subtaskId).some((x) => x.id === client.id));
     return cycleHistory({ client, entries: mine, index, now, today });
   }, [client, entries, index, now, today]);
+
+  // The current cycle's daily averages, for the report (a client's own page already shows them at the top).
+  const current = useMemo(() => {
+    const cycle = !clientId && client && clientCycle(client, today);
+    if (!cycle) return null;
+    const mine = entries.filter((e) => ancestry(index, e.subtaskId).some((x) => x.id === client.id));
+    const holidays = new Set((state.holidays ?? []).map((h) => h.day));
+    return cycleStats({ cycle, entries: mine, index, holidays, now, today });
+  }, [clientId, client, entries, index, state.holidays, now, today]);
 
   if (!client) return null; // no hours set
 
@@ -120,6 +130,13 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
           </div>
         </dl>
       </div>
+
+      {current && (
+        <div className="max-w-xl">
+          <p className="mb-1.5 text-xs font-semibold text-stone-400">This cycle, per working day</p>
+          <PaceAverages stats={current} big />
+        </div>
+      )}
 
       {/* Chart: y-axis, recessive grid, dashed target line, one bar per cycle with its hours on top.
           pt-8 keeps the top labels clear of the header. */}

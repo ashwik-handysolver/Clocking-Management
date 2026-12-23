@@ -545,6 +545,17 @@ begin
   return new;
 end $function$;
 
+-- Check-ins carry the server's time, whatever the sending computer's clock says.
+CREATE OR REPLACE FUNCTION private.stamp_beat()
+ returns trigger
+ language plpgsql
+ set search_path to ''
+as $function$
+begin
+  new.beat_at := now();
+  return new;
+end $function$;;
+
 CREATE OR REPLACE FUNCTION private.stop_abandoned_timers()
  RETURNS integer
  LANGUAGE plpgsql
@@ -906,6 +917,7 @@ create trigger notify_completed after update of status on public.items for each 
 create trigger guard_member before update on public.members for each row execute function private.guard_member();
 create trigger guard_notification before update on public.notifications for each row execute function private.guard_notification();
 create trigger guard_entry before insert or update on public.time_entries for each row execute function private.guard_entry();
+create trigger stamp_beat before insert or update on public.clock_beats for each row execute function private.stamp_beat();
 
 -- Every new sign-up becomes a team member (or is linked to client access granted to their email).
 create trigger on_auth_user_created after insert on auth.users for each row execute function private.handle_new_user();

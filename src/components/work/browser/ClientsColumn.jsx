@@ -6,13 +6,13 @@ import { useStore } from "../../../store/store";
 import { CardHead, Empty, LiveDot, MiniBar, Monogram, SearchField, TONES } from "../../kit";
 import { ADD_HINT, Card, cx } from "../../ui";
 import { matchesText } from "./filters";
+import { paceOf } from "../admin/ClientPace";
 
 /** Selected rows: a quiet fill with an indigo line on the left edge. */
 export const ROW = "relative block w-full text-left transition-colors focus-visible:outline-offset-[-2px]";
 export const ROW_ON = "bg-stone-900/[0.04] dark:bg-white/[0.06] before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-indigo-500 dark:before:bg-indigo-400";
 export const ROW_HOVER = "hover:bg-stone-900/[0.03] dark:hover:bg-white/5";
 
-const CAP_TONE = { over: "bad", behind: "warn", "on-track": "good", ahead: "good", upcoming: "none" };
 
 /**
  * The client rail: every client with its hours for the period, and how far into its cap it is (the admin's).
@@ -57,7 +57,7 @@ export default function ClientsColumn({ selectedId, seconds, live, caps }) {
                   {cap && (
                     <MiniBar
                       value={cap.pct / 100}
-                      tone={TONES[CAP_TONE[cap.status] ?? "none"].bar}
+                      tone={TONES[paceOf(cap.stats).tone].bar}
                       label={`${formatHours(cap.used)} of ${cap.hours}h this cycle`}
                       className="absolute right-4 bottom-1.5 left-[60px] h-0.5"
                     />
