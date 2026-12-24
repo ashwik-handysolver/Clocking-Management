@@ -1,6 +1,6 @@
-import { dueInfo, formatHours } from "../../../lib/time";
+import { createdLabel, dueInfo, formatHours } from "../../../lib/time";
 import { assigneesOf, isDone, runningEntryOf, statusChoices } from "../../../store/model";
-import { canChangeStatus } from "../../../store/permissions";
+import { canChangeStatus, creatorOf } from "../../../store/permissions";
 import { useStore } from "../../../store/store";
 import { DoneName, DonePop } from "../../motion";
 import { AvatarStack, PillSelect, STATUS_STYLE, cx } from "../../ui";
@@ -40,6 +40,7 @@ export default function SubtaskRow({ subtask, seconds, flash, context = false })
   const due = subtask.due ? dueInfo(subtask.due, isDone(subtask)) : null;
   const running = runningEntryOf(entries, me.id);
   const onThis = running?.subtaskId === subtask.id;
+  const created = subtask.createdAt ? createdLabel(subtask.createdAt, memberById.get(creatorOf(subtask))?.name) : null;
 
   return (
     <li
@@ -64,7 +65,7 @@ export default function SubtaskRow({ subtask, seconds, flash, context = false })
           <DoneName item={subtask}>{subtask.name}</DoneName>
         </p>
         {/* One line under the name, so rows stay short */}
-        {(context || due) && (
+        {(context || due || created) && (
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
             {context && <ItemContext id={subtask.id} hide={["client"]} />}
             {context && due && (
@@ -73,6 +74,16 @@ export default function SubtaskRow({ subtask, seconds, flash, context = false })
               </span>
             )}
             {due && <span className={cx("shrink-0 whitespace-nowrap", DUE_TONE[due.tone])}>{due.label}</span>}
+            {created && (context || due) && (
+              <span aria-hidden="true" className="text-stone-300">
+                ·
+              </span>
+            )}
+            {created && (
+              <span title={created} className="min-w-0 truncate text-stone-400">
+                {created}
+              </span>
+            )}
           </p>
         )}
       </div>

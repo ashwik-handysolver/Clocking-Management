@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Plus } from "lucide-react";
 import { openItem } from "../../../lib/router";
-import { dueInfo, formatHours, shortDate, startOfDay } from "../../../lib/time";
+import { createdLabel, dueInfo, formatHours, shortDate, startOfDay } from "../../../lib/time";
 import { assigneesOf, isDone } from "../../../store/model";
 import { canCreate } from "../../../store/permissions";
 import { useStore } from "../../../store/store";
@@ -66,11 +66,12 @@ export default function TaskPane({ task, focusId, seconds, timed, now }) {
           <span className="truncate">{project?.name ?? "Back"}</span>
         </button>
         <div className="flex items-start gap-2">
-          <h2 title={creator && `Created by ${creator}`} className={cx("min-w-0 flex-1 text-[15px] leading-snug font-semibold break-words text-stone-900", isDone(task) && "!text-stone-500")}>
+          <h2 className={cx("min-w-0 flex-1 text-[15px] leading-snug font-semibold break-words text-stone-900", isDone(task) && "!text-stone-500")}>
             <DoneName item={task}>{task.name}</DoneName>
           </h2>
           <ItemMenu actions={menu} className="-mt-1" />
         </div>
+        {task.createdAt && <p className="text-xs text-stone-500">{createdLabel(task.createdAt, creator)}</p>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <StatusPill item={task} />
           <ItemContext id={task.id} className="min-w-0 flex-1" />

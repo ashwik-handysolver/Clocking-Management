@@ -79,6 +79,12 @@ export function formatTime(ts) {
   return new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
+/** "Created 24 Dec 2026, 11:30 by Name" */
+export function createdLabel(ts, by) {
+  const when = `${formatDate(ts, { day: "numeric", month: "short", year: "numeric" })}, ${formatTime(ts)}`;
+  return `Created ${when}${by ? ` by ${by}` : ""}`;
+}
+
 export function timeAgo(ts, now = Date.now()) {
   const diff = Math.max(0, now - ts);
   if (diff < MINUTE) return "just now";
