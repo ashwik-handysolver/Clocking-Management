@@ -142,7 +142,7 @@ export function ClockProvider({ children }) {
       const counted = Boolean(ended?.end && Date.now() - ended.end > 2000);
       trace("restart after outage: ended entry", ended?.id, "ended at", ended?.end, "counted", counted);
       if (counted) actions.logOfflineTime({ id: `${ended.id}-g`, subtaskId, start: ended.end, end: Date.now(), screenCapture: true });
-      ownEntry.current = actions.startTimer(subtaskId, { screenCapture: true }) ?? null;
+      ownEntry.current = actions.startTimer(subtaskId, { screenCapture: true, why: "restarted after a connection drop" }) ?? null;
       toast(
         counted
           ? "You were offline. The time you worked has been saved, and your timer has started again."
@@ -241,7 +241,10 @@ export function ClockProvider({ children }) {
         if (latest.current.running?.id !== entry.id || session.current) return; // changed while we waited
         const lock = readLock();
         const lastSeen = Math.max(mine?.beatAt ?? 0, lock?.beat ?? 0) || entry.start;
-        actions.stopTimer(Math.max(entry.start, Math.min(lastSeen, now)));
+        const why = goneFromThisBrowser
+          ? "the clocked-in tab was closed or reloaded"
+          : `no check-in from the clocked-in screen for ${Math.round((now - lastSeen) / 60000)} min`;
+        actions.stopTimer(why, Math.max(entry.start, Math.min(lastSeen, now)));
         setBusyElsewhere(false);
         toast("Screen sharing ended, so your timer was stopped and time logged");
         notifyTimer("Timer stopped", "Screen sharing ended");
@@ -302,7 +305,7 @@ export function ClockProvider({ children }) {
             onEnded: () => {
               // Only stop the timer if it's still this tab's clocking (not one started on another device).
               const mine = latest.current.running && latest.current.running.id === ownEntry.current;
-              if (mine) actions.stopTimer();
+              if (mine) actions.stopTimer("screen sharing was ended by the browser or computer");
               endCapture();
               if (mine) {
                 toast("Screen sharing stopped, so your timer was stopped and time logged");
@@ -347,13 +350,13 @@ export function ClockProvider({ children }) {
         message: "It's running in another tab or on another device. Stopping it here logs the time and ends screen sharing there too.",
         confirmLabel: "Stop timer",
         onConfirm: () => {
-          actions.stopTimer();
+          actions.stopTimer("pressed Stop while it ran in another tab or device");
           toast("Timer stopped and time logged");
         },
       });
       return false;
     }
-    actions.stopTimer();
+    actions.stopTimer("pressed Stop");
     endCapture();
     return true;
   }, [actions, endCapture, toast, confirm]);
