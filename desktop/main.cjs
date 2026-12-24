@@ -13,6 +13,7 @@ const path = require("node:path");
 const { createSealer, loadKey } = require("./seal.cjs");
 const { pickScreen, macCaptureProblem } = require("./picker.cjs");
 const { setupUpdates } = require("./updater.cjs");
+const { setupRecordingDot } = require("./recording.cjs");
 
 const PROD_HOST = "127.0.0.1";
 // CLOCKWORK_PORT only exists for testing an unpackaged copy; an installed app ignores it.
@@ -248,6 +249,8 @@ app.whenReady().then(async () => {
     }
   }
   setupPermissions();
+  // Before the window exists, so it is watched for reloads and closing.
+  setupRecordingDot({ getWindow: () => win, fromApp: (e) => { try { return new URL(e.senderFrame.url).origin === ORIGIN; } catch { return false; } } });
   if (!isMac) Menu.setApplicationMenu(null);
   createWindow();
   setupUpdates({ getWindow: () => win, fromApp: (e) => { try { return new URL(e.senderFrame.url).origin === ORIGIN; } catch { return false; } } });

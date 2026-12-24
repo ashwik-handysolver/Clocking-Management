@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("desktopApp", {
   seal: (bytes) => ipcRenderer.invoke("clockwork:seal", bytes),
   unseal: (bytes) => ipcRenderer.invoke("clockwork:unseal", bytes),
   log: (line) => ipcRenderer.send("clockwork:log", line),
+  setClockedIn: (on) => ipcRenderer.send("clockwork:clocked-in", Boolean(on)),
   updates: {
     status: () => ipcRenderer.invoke("clockwork:update-status"),
     onStatus: (cb) => {

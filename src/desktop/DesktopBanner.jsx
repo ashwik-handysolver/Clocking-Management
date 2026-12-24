@@ -12,6 +12,11 @@ export default function DesktopBanner() {
   const { state, me } = useStore();
   const { online, pending, syncing, rejected, tampered } = useOfflineStatus();
   const clocking = Boolean(runningEntryOf(state.entries, me.id));
+  // The app icon shows a pulsing green dot while clocked in (desktop/recording.cjs).
+  useEffect(() => {
+    window.desktopApp?.setClockedIn?.(clocking);
+    return () => window.desktopApp?.setClockedIn?.(false); // signed out
+  }, [clocking]);
   const wasOffline = useRef(false);
   const [backAt, setBackAt] = useState(0);
 
