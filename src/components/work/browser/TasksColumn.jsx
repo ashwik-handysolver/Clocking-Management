@@ -112,9 +112,9 @@ export default function ProjectsCard({ client, projectId, seconds, live, filters
                 share={secs / top}
                 live={live.has(project.id)}
               />
-              {expanded && pace && (
-                <div className="border-t border-[var(--line)] px-5 py-3" title="This project's billable time per working day, against what the client still needs">
-                  <PaceAverages stats={pace.stats} projectAverage={pace.projects.get(project.id) ?? null} className="max-w-xl" />
+              {expanded && pace && state.settings?.projectIds?.includes(project.id) && (
+                <div className="border-t border-[var(--line)] px-5 py-3">
+                  <PaceAverages stats={pace.stats} projectAverage={pace.projects.get(project.id) ?? null} />
                 </div>
               )}
               {expanded && (

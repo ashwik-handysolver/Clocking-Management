@@ -9,7 +9,7 @@ import { useStore } from "../../../store/store";
 import { cx } from "../../ui";
 import HolidaysDialog from "../HolidaysDialog";
 import PaceAverages from "../PaceAverages";
-import { CardHead, Empty, Panel, Tip, TONES } from "./parts";
+import { CardHead, Empty, Panel, TONES } from "./parts";
 
 /*
  * Client pace: each client's billable hours against its client hours for the current billing cycle.
@@ -181,14 +181,15 @@ export default function ClientPace({ pace }) {
 
 /**
  * Each client: billable hours against the client hours, a bar with where it should be by now, and under it the
- * current and required daily averages with their status. Hovering shows the working days they're counted from.
+ * current and required daily averages with their status (for clients switched on in Settings).
  */
 export function PaceRows({ rows, className }) {
   const [all, setAll] = useState(false);
+  const averagesFor = useStore().state.settings?.clientIds; // clients the admin switched them on for, in Settings
   const visible = all ? rows : rows.slice(0, SHOWN);
   return (
     <>
-      <ul className={cx("space-y-1", className)}>
+      <ul className={cx("space-y-1.5", className)}>
         {visible.map((r) => {
           const s = r.stats;
           const expected =
@@ -196,11 +197,11 @@ export function PaceRows({ rows, className }) {
               ? Math.min(100, (s.expected / s.budget) * 100)
               : null;
           return (
-            <li key={r.client.id} className="group/pace relative">
+            <li key={r.client.id} className="group/pace -mx-2 rounded-xl px-2 pb-1 odd:bg-sky-500/[0.07] even:bg-stone-900/[0.045] dark:odd:bg-sky-400/[0.08] dark:even:bg-white/[0.06]">
               <button
                 type="button"
                 onClick={() => openItem(r.client.id)}
-                className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] flex-col justify-center rounded-lg px-2 py-2 text-left transition-colors hover:bg-stone-50"
+                className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] flex-col justify-center rounded-lg px-2 py-2 text-left transition-colors hover:bg-stone-900/[0.03] dark:hover:bg-white/[0.04]"
               >
                 <span className="flex w-full items-center gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-stone-900">
@@ -231,17 +232,8 @@ export function PaceRows({ rows, className }) {
                     )}
                   </span>
                 </span>
-                <PaceAverages stats={s} className="mt-2 w-full" />
+                {averagesFor?.includes(r.client.id) && <PaceAverages stats={s} className="mt-2 w-full" />}
               </button>
-              <Tip
-                title="Working days only"
-                rows={[
-                  { label: "Working days gone", value: s.elapsedDays },
-                  { label: "Working days left", value: s.daysLeft },
-                  { label: "Hours remaining", value: formatHours(s.left) },
-                ]}
-                className="right-0 bottom-full hidden group-focus-within/pace:block group-hover/pace:block"
-              />
             </li>
           );
         })}
