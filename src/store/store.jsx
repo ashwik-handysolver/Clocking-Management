@@ -16,6 +16,7 @@ function restartOnDashboard() {
   window.location.reload();
 }
 import { formatHours, formatTime } from "../lib/time";
+import { DEVICE_ID } from "../lib/clockLock";
 import { BILLING, billingOf, buildIndex, isArchived, descendants, dueProblem, entrySeconds, hasAssignee, uid } from "./model";
 import {
   canArchive, canClockOn, canCreate, canChangeStatus, canDeleteItem, canEditAssignees, canEditDetails, canEditEntry, canLogManualTime, canMoveEntryBilling,
@@ -30,6 +31,15 @@ function withLog(state, action, itemId, kind, text) {
 }
 
 const MAX_AUDIT = 1000;
+
+/**
+ * For debugging "my timer stopped by itself": every start and stop in the activity log says why, and from where
+ * (website or desktop app, and which computer or browser).
+ */
+const whereAmI = () => `${window.desktopApp?.isDesktop ? "desktop app" : "website"} #${DEVICE_ID.slice(0, 4)}`;
+const tagged = (action, text) => [text, action.why, action.where].filter(Boolean).join(" · ");
+const stopText = (running, action, why = action.why) =>
+  tagged({ ...action, why }, `stopped the timer · logged ${formatHours(entrySeconds({ ...running, end: action.at }))}`);
 
 /** "1h 30m · 27 Oct 09:00–10:30" — how an entry reads in the change history. */
 function describeEntry(e) {
@@ -137,8 +147,10 @@ function reducer(state, action) {
       const items = state.items.map((i) =>
         (i.id === sub?.id || i.id === sub?.parentId) && i.status === "To do" ? { ...i, status: "In progress" } : i,
       );
-      const next = { ...state, items, entries: [...stopRunning(state, memberId, action.at), entry] };
-      return withLog(next, action, action.subtaskId, "timer", "started the timer");
+      let next = { ...state, items, entries: [...stopRunning(state, memberId, action.at), entry] };
+      const before = state.entries.find((e) => e.memberId === memberId && e.end == null);
+      if (before) next = withLog(next, { ...action, logId: `${action.logId}-s` }, before.subtaskId, "timer", stopText(before, action, "another timer was started"));
+      return withLog(next, action, action.subtaskId, "timer", tagged(action, "started the timer"));
     }
 
     case "stopTimer": {
@@ -146,8 +158,7 @@ function reducer(state, action) {
       const running = state.entries.find((e) => e.memberId === memberId && e.end == null);
       if (!running) return state;
       const next = { ...state, entries: stopRunning(state, memberId, action.at) };
-      const spent = formatHours(entrySeconds({ ...running, end: action.at }));
-      return withLog(next, action, running.subtaskId, "timer", `stopped the timer · logged ${spent}`);
+      return withLog(next, action, running.subtaskId, "timer", stopText(running, action));
     }
 
     case "addEntry": {
@@ -407,7 +418,7 @@ export function StoreProvider({ children }) {
     let queue = Promise.resolve();
     const send = (action) => {
       const prev = latest.current;
-      const next = reducer(prev, { at: Date.now(), logId: uid("a"), ...action });
+      const next = reducer(prev, { at: Date.now(), logId: uid("a"), where: whereAmI(), ...action });
       if (next === prev) return;
       latest.current = next;
       dispatch({ type: "replace", state: next });
@@ -438,12 +449,12 @@ export function StoreProvider({ children }) {
       deleteItem: (id) => send({ type: "deleteItem", id }),
       // UI should clock in/out through useClock() (components/clock.jsx), which handles screenshots.
       // Returns the new clocking's id (the tab that clocks in captures screenshots for that clocking only).
-      startTimer(subtaskId, { screenCapture = false } = {}) {
+      startTimer(subtaskId, { screenCapture = false, why } = {}) {
         const entryId = uid("e");
-        send({ type: "startTimer", subtaskId, screenCapture, entryId });
+        send({ type: "startTimer", subtaskId, screenCapture, entryId, why });
         return entryId;
       },
-      stopTimer: (at) => send({ type: "stopTimer", ...(at && { at }) }),
+      stopTimer: (why, at) => send({ type: "stopTimer", why, ...(at && { at }) }),
       addEntry: (entry) => send({ type: "addEntry", entry: { source: "manual", note: "", ...entry, id: uid("e") } }),
       setEntryBilling: (id, billing) => send({ type: "setEntryBilling", id, billing }),
       stopMemberTimer: (memberId) => send({ type: "stopMemberTimer", memberId }),
@@ -470,26 +481,26 @@ export function StoreProvider({ children }) {
       updateMember: (id, changes) => send({ type: "updateMember", id, changes }),
       // Changing org clocks you out first (your timer belongs to this org), then starts over with the other org's data.
       async switchOrg(orgId) {
-        send({ type: "stopTimer" });
+        send({ type: "stopTimer", why: "switched organization" });
         await queue.catch(() => {});
         await switchOrg(orgId);
         restartOnDashboard();
       },
       async createOrg(name) {
-        send({ type: "stopTimer" });
+        send({ type: "stopTimer", why: "created an organization" });
         await queue.catch(() => {});
         await createOrg(name);
         restartOnDashboard();
       },
       async joinOrg(token) {
-        send({ type: "stopTimer" });
+        send({ type: "stopTimer", why: "joined an organization" });
         await queue.catch(() => {});
         await acceptInvite(token);
         restartOnDashboard();
       },
       // Signing out clocks you out first, and waits until that is saved (afterwards the database would refuse it).
       async signOut() {
-        send({ type: "stopTimer" });
+        send({ type: "stopTimer", why: "signed out" });
         await queue.catch(() => {});
         await supabase.auth.signOut({ scope: "local" }); // this device only (other devices stay signed in)
       },
