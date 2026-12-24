@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Archive, Building2, CalendarRange, Camera, CircleUserRound, FileBarChart, FolderKanban, LayoutDashboard, ListTodo, Pin, PinOff, Users, X,
+  Archive, Building2, CalendarRange, Camera, CircleUserRound, FileBarChart, Settings, FolderKanban, LayoutDashboard, ListTodo, Pin, PinOff, Users, X,
 } from "lucide-react";
 import { ADMIN_PAGES, useRoute } from "../../lib/router";
 import { isAdmin } from "../../store/permissions";
@@ -25,6 +25,7 @@ const ADMIN_NAV = [
   { icon: CalendarRange, label: "Timesheets", page: "timesheets" },
   { icon: FileBarChart, label: "Reports", page: "reports" },
   { icon: Archive, label: "Archive", page: "archive" },
+  { icon: Settings, label: "Settings", page: "settings" },
 ];
 
 /*

@@ -73,13 +73,14 @@ const check = ({ data, error }) => {
 
 /** Everything the signed-in user may see. */
 export async function loadAll() {
-  const [members, items, entries, activity, audit, holidays] = await Promise.all([
+  const [members, items, entries, activity, audit, holidays, settings] = await Promise.all([
     supabase.from("members").select("*").order("created_at"),
     supabase.from("items").select("*").order("created_at"),
     supabase.from("time_entries").select("*").order("start_at"),
     supabase.from("activity").select("*").order("at", { ascending: false }).limit(MAX_ACTIVITY),
     supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(MAX_AUDIT),
     supabase.from("holidays").select("*").order("day"),
+    supabase.from("org_settings").select("*"),
   ]);
   return {
     members: check(members).map(memberFrom),
@@ -88,6 +89,8 @@ export async function loadAll() {
     activity: check(activity).map(activityFrom),
     audit: check(audit).map(auditFrom),
     holidays: check(holidays).map((r) => ({ day: r.day, name: r.name })),
+    // Not checked: a database without the table yet just leaves everything off.
+    settings: settingsFrom(settings.data?.[0]),
   };
 }
 
@@ -165,10 +168,21 @@ export async function saveEntryNote(id, note) {
   if (rows[0]?.note !== note) throw new Error("the note wasn't saved");
 }
 
+/* ---------- Organization settings (the admin sets them, everyone reads) ---------- */
+
+const SETTING_COLUMNS = { clientIds: "client_average_ids", projectIds: "project_average_ids" }; // where daily averages show
+const settingsFrom = (row) => Object.fromEntries(Object.entries(SETTING_COLUMNS).map(([key, column]) => [key, row?.[column] ?? []]));
+
+/** Saves just the settings given, e.g. { clientIds: ["c1"] }. */
+export async function saveOrgSettings(changes) {
+  const row = Object.fromEntries(Object.entries(changes).map(([key, value]) => [SETTING_COLUMNS[key], value]));
+  check(await supabase.from("org_settings").upsert(row));
+}
+
 /** Calls `onChange` whenever any table changes (Supabase Realtime over a WebSocket). Returns an unsubscribe function. */
 export function subscribeAll(onChange) {
   const channel = supabase.channel("workspace");
-  for (const table of ["members", "items", "time_entries", "activity", "audit_log", "holidays"]) {
+  for (const table of ["members", "items", "time_entries", "activity", "audit_log", "holidays", "org_settings"]) {
     channel.on("postgres_changes", { event: "*", schema: "public", table }, onChange);
   }
   channel.subscribe();

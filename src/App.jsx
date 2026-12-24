@@ -11,6 +11,7 @@ import Sidebar from "./components/layout/Sidebar";
 import Topbar from "./components/layout/Topbar";
 import AccountPage from "./components/AccountPage";
 import OrgPage from "./components/OrgPage";
+import SettingsPage from "./components/admin/SettingsPage";
 import OfflineBanner from "./components/layout/OfflineBanner";
 import Dashboard from "./components/work/Dashboard";
 import WorkBrowser from "./components/work/browser/WorkBrowser";
@@ -43,7 +44,7 @@ function useSidebarCollapsed() {
 
 const PAGES = ["my", "dashboard", "work", "account", "org", ...ADMIN_PAGES];
 const PAGE_TITLE = {
-  my: "My work", dashboard: "Dashboard", account: "My account", org: "Organization", work: "Clients & Projects", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive",
+  my: "My work", dashboard: "Dashboard", account: "My account", org: "Organization", work: "Clients & Projects", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive", settings: "Settings",
 };
 
 function Shell() {
@@ -111,6 +112,8 @@ function Shell() {
               <Dashboard />
             ) : page === "account" ? (
               <AccountPage />
+            ) : page === "settings" ? (
+              <SettingsPage />
             ) : page === "org" ? (
               <OrgPage />
             ) : (

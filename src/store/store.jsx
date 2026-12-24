@@ -238,7 +238,7 @@ function reducer(state, action) {
 
 const StoreContext = createContext(null);
 
-const EMPTY = { members: [], items: [], entries: [], activity: [], audit: [], holidays: [], currentUserId: null };
+const EMPTY = { members: [], items: [], entries: [], activity: [], audit: [], holidays: [], settings: {}, currentUserId: null };
 
 /**
  * Data lives in Supabase. Each action updates the screen straight away, then the change is
@@ -516,8 +516,8 @@ export function StoreProvider({ children }) {
 
   const org = orgs.find((o) => o.current) ?? null;
   const value = useMemo(
-    () => ({ state, items, index, allIndex, actions, memberById, me, entries, teamEntries, activity, audit, orgs, org, reloadOrgs: () => myOrgs().then(setOrgs) }),
-    [state, items, index, allIndex, actions, memberById, me, entries, teamEntries, activity, audit, orgs, org],
+    () => ({ state, items, index, allIndex, actions, memberById, me, entries, teamEntries, activity, audit, orgs, org, reload, reloadOrgs: () => myOrgs().then(setOrgs) }),
+    [state, items, index, allIndex, actions, memberById, me, entries, teamEntries, activity, audit, orgs, org, reload],
   );
 
   if (recovering && status !== "signedOut" && status !== "unconfigured") return <AuthPage mode="recovery" onRecovered={() => setRecovering(false)} />;

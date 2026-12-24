@@ -113,9 +113,9 @@ export default function ClientPane({ client, projectId, periodSeconds, period, t
           <KpiTile size="sm" label="Open" value={String(open.length)} />
           <KpiTile size="sm" label="Overdue" value={String(overdue)} tone={overdue ? "text-rose-700 dark:text-rose-300" : undefined} />
         </div>
-        {pace && (
-          <div className="mt-3" title="Working days only: weekends and holidays don't count">
-            <PaceAverages stats={pace.stats} big />
+        {pace && state.settings?.clientIds?.includes(client.id) && (
+          <div className="mt-3">
+            <PaceAverages stats={pace.stats} />
           </div>
         )}
 

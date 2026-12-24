@@ -131,10 +131,10 @@ export default function ClientCyclesCard({ entries, now, clientId = null }) {
         </dl>
       </div>
 
-      {current && (
-        <div className="max-w-xl">
+      {current && state.settings?.clientIds?.includes(client.id) && (
+        <div>
           <p className="mb-1.5 text-xs font-semibold text-stone-400">This cycle, per working day</p>
-          <PaceAverages stats={current} big />
+          <PaceAverages stats={current} />
         </div>
       )}
 

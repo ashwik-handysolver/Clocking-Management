@@ -14,7 +14,7 @@ import AddMenu from "./AddMenu";
 import NotificationBell from "./NotificationBell";
 import { desktopNotificationsOn, desktopPermission, sendTestNotification, setDesktopNotifications } from "../Notifications";
 
-const PAGE_TITLE = { my: "My work", dashboard: "Dashboard", account: "My account", org: "Organization", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive" };
+const PAGE_TITLE = { my: "My work", dashboard: "Dashboard", account: "My account", org: "Organization", team: "Team", timesheets: "Timesheets", reports: "Reports", screenshots: "Screenshots", archive: "Archive", settings: "Settings" };
 
 /** The one live timer: what you're clocked in on, for how long, and Stop. Dark in both themes. */
 function TimerPill() {
