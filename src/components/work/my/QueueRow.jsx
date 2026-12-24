@@ -1,5 +1,6 @@
-import { dueInfo, formatHours } from "../../../lib/time";
+import { createdLabel, dueInfo, formatHours } from "../../../lib/time";
 import { assigneesOf, isDone } from "../../../store/model";
+import { creatorOf } from "../../../store/permissions";
 import { useStore } from "../../../store/store";
 import { MiniBar, useProjectColorMap } from "../../kit";
 import { DoneName } from "../../motion";
@@ -57,6 +58,7 @@ export default function QueueRow({ sub, byMe, secs, week, weekSecs, selected, on
           <DoneName item={sub}>{sub.name}</DoneName>
         </p>
         <ItemContext id={sub.id} className="mt-0.5" />
+        {sub.createdAt && <p className="truncate text-[11px] text-stone-400">{createdLabel(sub.createdAt, memberById.get(creatorOf(sub))?.name)}</p>}
       </div>
       <div className="ml-11 flex basis-full items-center gap-3 text-xs @xl/queue:ml-0 @xl/queue:basis-auto">
         {sub.due && <span className={cx("font-medium whitespace-nowrap", DUE_TONE[due.tone])}>{due.label}</span>}

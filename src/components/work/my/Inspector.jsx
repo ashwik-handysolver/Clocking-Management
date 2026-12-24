@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { ArrowUpRight, Camera } from "lucide-react";
 import { openItem } from "../../../lib/router";
-import { addDays, dueInfo, formatDate, formatHours, formatTime, startOfDay, startOfWeek } from "../../../lib/time";
+import { addDays, createdLabel, dueInfo, formatDate, formatHours, formatTime, startOfDay, startOfWeek } from "../../../lib/time";
 import { assigneesOf, isDone, runningEntryOf, sumSeconds } from "../../../store/model";
-import { canWriteNote } from "../../../store/permissions";
+import { canWriteNote, creatorOf } from "../../../store/permissions";
 import { useStore } from "../../../store/store";
 import { RichDescription } from "../../Attachments";
 import { KpiTile, SparkBars, useProjectColorMap } from "../../kit";
@@ -77,6 +77,7 @@ export default function Inspector({ subtask, entries, now }) {
           </span>
           <span className={cx("shrink-0 whitespace-nowrap", subtask.due ? DUE_TONE[due.tone] : "text-stone-500")}>{subtask.due ? `Due ${formatDate(subtask.due)}` : "No due date"}</span>
         </div>
+        {subtask.createdAt && <p className="text-xs text-stone-500">{createdLabel(subtask.createdAt, memberById.get(creatorOf(subtask))?.name)}</p>}
         <div className="flex items-center justify-between gap-3 pt-1">
           <StatusPill item={subtask} />
           <span className="flex items-center gap-3">
