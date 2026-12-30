@@ -105,14 +105,17 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
       >
         <FestiveHeaderBackdrop />
         <FestiveSurface />
-        <FestiveScene />
         <ClockingAccent />
         <button type="button" onClick={onOpenMenu} aria-label="Open menu" className="grid size-10 shrink-0 place-items-center rounded-xl text-stone-600 hover:bg-stone-100 lg:hidden">
           <Menu className="size-5" />
         </button>
         {/* Clocked in on a phone: the timer takes the place of the page name and search. */}
-        <div className={cx("min-w-0 flex-1", clocking && "hidden sm:block")}>
-          <PageName selectedId={selectedId} page={page} />
+        <div className={cx("min-w-0 flex-1 items-center gap-3 self-stretch", clocking ? "hidden sm:flex" : "flex")}>
+          <div className="min-w-0">
+            <PageName selectedId={selectedId} page={page} />
+          </div>
+          {/* Takes only the room left between the name and the controls, so nothing sits on the artwork. */}
+          <FestiveScene />
         </div>
 
         <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
