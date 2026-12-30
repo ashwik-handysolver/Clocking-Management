@@ -20,6 +20,18 @@ import { GlowCanvas } from "./components/kit";
 import { ADMIN_PAGES, navigate, useRoute } from "./lib/router";
 import { StoreProvider, useStore } from "./store/store";
 import { FestiveProvider } from "@handysolver/festive";
+import { festivalIsOver } from "./lib/festiveDates";
+
+// Checked every minute, so a theme also ends in a tab left open overnight.
+// A ?festival= preview shows whatever the date.
+function useFestivalOver() {
+  const [over, setOver] = useState(festivalIsOver);
+  useEffect(() => {
+    const timer = setInterval(() => setOver(festivalIsOver()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  return over && !window.location.search.includes("festival=");
+}
 
 const COLLAPSE_KEY = "handysolver-sidebar-collapsed";
 
@@ -127,12 +139,13 @@ function Shell() {
 }
 
 export default function App() {
+  const festivalOver = useFestivalOver();
   return (
     <StoreProvider>
       <DialogsProvider>
         <ClockProvider>
           <Notifications />
-          <FestiveProvider app="clockwork" apiUrl="https://festival-api-coral.vercel.app">
+          <FestiveProvider app="clockwork" apiUrl="https://festival-api-coral.vercel.app" disabled={festivalOver}>
             <Shell />
           </FestiveProvider>
         </ClockProvider>
