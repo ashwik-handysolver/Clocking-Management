@@ -181,6 +181,7 @@ jobs:
           files: |
             dist/*.exe
             dist/*.dmg
+            dist/*.zip
             dist/*.deb
             dist/*.AppImage
             dist/latest*.yml
