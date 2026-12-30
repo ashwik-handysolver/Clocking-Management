@@ -1,0 +1,94 @@
+/* The top bar's festival artwork. It sits above the bar's own background and below its controls. */
+.fs-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.fs-piece {
+  position: absolute;
+  overflow: visible;
+  opacity: 0.95;
+}
+.fs-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  opacity: 0.85;
+}
+.fs-ice { color: #38bdf8; }
+.fs-navy { color: #1d4ed8; }
+html.dark .fs-ice { color: #e0f2fe; }
+html.dark .fs-navy { color: #93c5fd; }
+
+/* On a narrow bar the page name and buttons take all the room. */
+@media (max-width: 767px) {
+  .fs-scene { display: none; }
+}
+
+.fs-burst { animation: fs-burst 2.8s ease-out infinite; }
+.fs-twinkle { animation: fs-twinkle 2.2s ease-in-out infinite; }
+.fs-float { animation: fs-float 4s ease-in-out infinite; }
+.fs-snow { animation: fs-snow 6s linear infinite; }
+.fs-glow { animation: fs-glow 2.6s ease-in-out infinite; }
+.fs-shoot { animation: fs-shoot 3.6s ease-in infinite; }
+.fs-flicker { animation: fs-flicker 1.3s ease-in-out infinite; transform-origin: 50% 90%; }
+.fs-spin { animation: fs-spin 14s linear infinite; }
+.fs-kite { animation: fs-kite 4.5s ease-in-out infinite; }
+.fs-splash { animation: fs-splash 3.4s ease-in-out infinite; }
+.fs-wave {
+  animation: fs-wave 2.4s ease-in-out infinite;
+  transform-origin: 8px 14px;
+}
+
+@keyframes fs-burst {
+  0% { transform: scale(0.35); opacity: 0; }
+  20% { opacity: 1; }
+  65% { transform: scale(1); opacity: 0.95; }
+  100% { transform: scale(1.12); opacity: 0.15; }
+}
+@keyframes fs-twinkle {
+  50% { transform: scale(0.55) rotate(30deg); opacity: 0.4; }
+}
+@keyframes fs-float {
+  50% { transform: translateY(-7px) rotate(3deg); }
+}
+@keyframes fs-snow {
+  to { transform: translate(14px, 84px) rotate(200deg); }
+}
+@keyframes fs-glow {
+  50% { opacity: 0.65; transform: scale(0.95); }
+}
+@keyframes fs-shoot {
+  0% { transform: translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateX(26vw); opacity: 0; }
+}
+@keyframes fs-flicker {
+  40% { transform: scale(0.9, 1.1) rotate(-3deg); }
+  70% { transform: scale(1.06, 0.94) rotate(3deg); }
+}
+@keyframes fs-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes fs-kite {
+  30% { transform: translate(8px, -5px) rotate(9deg); }
+  70% { transform: translate(-6px, 4px) rotate(-8deg); }
+}
+@keyframes fs-splash {
+  0%, 100% { transform: scale(0.85); opacity: 0.55; }
+  50% { transform: scale(1.05); opacity: 0.85; }
+}
+@keyframes fs-wave {
+  50% { transform: skewY(4deg) scaleX(0.94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-piece,
+  .fs-wave { animation: none; }
+  .fs-snow { transform: translateY(30px); }
+}
