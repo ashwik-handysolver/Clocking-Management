@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FestiveGarland, FestiveHeaderBackdrop, FestiveSurface } from "@handysolver/festive";
 import { Bell, BellRing, LogOut, Menu, Moon, Search, Square, Sun } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
+import FestiveScene from "./FestiveScene";
 import { RunningClock } from "../work/ClockCard";
 import { navigate, openItem } from "../../lib/router";
 import { runningEntryOf } from "../../store/model";
@@ -104,6 +105,7 @@ export default function Topbar({ selectedId, page, onOpenMenu }) {
       >
         <FestiveHeaderBackdrop />
         <FestiveSurface />
+        <FestiveScene />
         <ClockingAccent />
         <button type="button" onClick={onOpenMenu} aria-label="Open menu" className="grid size-10 shrink-0 place-items-center rounded-xl text-stone-600 hover:bg-stone-100 lg:hidden">
           <Menu className="size-5" />
