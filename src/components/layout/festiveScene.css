@@ -1,10 +1,12 @@
-/* The top bar's festival artwork. It sits above the bar's own background and below its controls. */
+/* The top bar's festival artwork: it fills the gap between the page name and the controls,
+   and is clipped to it so it never sits behind them. */
 .fs-scene {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
   overflow: hidden;
-  border-radius: inherit;
+  container-type: inline-size;
   pointer-events: none;
 }
 .fs-piece {
@@ -23,6 +25,12 @@
 .fs-navy { color: #1d4ed8; }
 html.dark .fs-ice { color: #e0f2fe; }
 html.dark .fs-navy { color: #93c5fd; }
+
+/* Too little room to look like anything. */
+@container (max-width: 180px) {
+  .fs-piece,
+  .fs-band { display: none; }
+}
 
 /* On a narrow bar the page name and buttons take all the room. */
 @media (max-width: 767px) {
@@ -66,7 +74,7 @@ html.dark .fs-navy { color: #93c5fd; }
   0% { transform: translateX(0); opacity: 0; }
   10% { opacity: 1; }
   70% { opacity: 1; }
-  100% { transform: translateX(26vw); opacity: 0; }
+  100% { transform: translateX(70cqw); opacity: 0; }
 }
 @keyframes fs-flicker {
   40% { transform: scale(0.9, 1.1) rotate(-3deg); }

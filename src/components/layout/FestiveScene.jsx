@@ -2,11 +2,11 @@ import { useFestive } from "@handysolver/festive";
 import "./festiveScene.css";
 
 /*
- * Each festival's own artwork inside the top bar, behind everything in it. Decoration only: no text,
+ * Each festival's own artwork in the empty part of the top bar. Decoration only: no text,
  * no clicks, hidden from screen readers. Which festival is on comes from the festive package.
  */
 
-/** One piece of artwork: `x` across the bar (%), `y` from its top (px), `size` px, drawn on a 40×40 grid. */
+/** One piece of artwork: `x` across the free space (0 left – 100 right), `y` from its top (px), `size` px, drawn on a 40×40 grid. */
 function Art({ x, y, size = 40, delay = 0, move, className = "", children }) {
   return (
     <svg
@@ -14,7 +14,7 @@ function Art({ x, y, size = 40, delay = 0, move, className = "", children }) {
       width={size}
       height={size}
       className={`fs-piece ${move ? `fs-${move}` : ""} ${className}`}
-      style={{ left: `${x}%`, top: y, animationDelay: `${delay}s` }}
+      style={{ left: `calc((100% - ${size}px) * ${x / 100})`, top: y, animationDelay: `${delay}s` }}
     >
       {children}
     </svg>
@@ -190,79 +190,79 @@ const TRICOLOUR = (
 const SCENES = {
   "new-year": (
     <>
-      <Firework x={17} y={4} size={46} color="#f59e0b" tip="#fde68a" />
-      <Balloon x={23} y={14} size={40} color="#6366f1" delay={-1} />
-      <Balloon x={26} y={20} size={34} color="#f59e0b" delay={-2.5} />
-      <Star x={31} y={10} size={12} color="#f59e0b" />
-      <Firework x={34} y={12} size={40} color="#ec4899" delay={-1.3} />
-      <MidnightClock x={40} y={12} size={40} />
-      <Firework x={46} y={3} size={54} color="#6366f1" tip="#f59e0b" delay={-0.6} />
-      <Star x={52} y={40} size={10} color="#6366f1" delay={-1.1} />
-      <Balloon x={55} y={16} size={38} color="#ec4899" delay={-0.4} />
-      <Firework x={63} y={10} size={42} color="#14b8a6" delay={-1.9} />
+      <Firework x={0} y={4} size={46} color="#f59e0b" tip="#fde68a" />
+      <Balloon x={13} y={14} size={40} color="#6366f1" delay={-1} />
+      <Balloon x={20} y={20} size={34} color="#f59e0b" delay={-2.5} />
+      <Star x={30} y={10} size={12} color="#f59e0b" />
+      <Firework x={37} y={12} size={40} color="#ec4899" delay={-1.3} />
+      <MidnightClock x={50} y={12} size={40} />
+      <Firework x={63} y={3} size={54} color="#6366f1" tip="#f59e0b" delay={-0.6} />
+      <Star x={76} y={40} size={10} color="#6366f1" delay={-1.1} />
+      <Balloon x={83} y={16} size={38} color="#ec4899" delay={-0.4} />
+      <Firework x={100} y={10} size={42} color="#14b8a6" delay={-1.9} />
     </>
   ),
   christmas: (
     <>
-      {[9, 15, 22, 29, 33, 38, 44, 50, 57, 63, 71, 78, 86, 93].map((x, i) => (
+      {[0, 7, 15, 24, 29, 35, 42, 49, 57, 64, 74, 82, 92, 100].map((x, i) => (
         <Snowflake key={x} x={x} y={-14} size={8 + (i % 3) * 3} delay={-((i * 1.7) % 6)} />
       ))}
-      <Tree x={18} y={14} size={48} />
-      <Tree x={21.5} y={26} size={36} />
-      <Gift x={25} y={36} size={26} color="#dc2626" ribbon="#fbbf24" />
-      <Gift x={27.5} y={42} size={20} color="#2563eb" ribbon="#fff" />
-      <Tree x={57} y={20} size={42} />
-      <Gift x={61} y={38} size={24} color="#16a34a" ribbon="#fecaca" />
+      <Tree x={0} y={14} size={48} />
+      <Tree x={8} y={26} size={36} />
+      <Gift x={16} y={36} size={26} color="#dc2626" ribbon="#fbbf24" />
+      <Gift x={22} y={42} size={20} color="#2563eb" ribbon="#fff" />
+      <Tree x={91} y={20} size={42} />
+      <Gift x={100} y={38} size={24} color="#16a34a" ribbon="#fecaca" />
     </>
   ),
   diwali: (
     <>
-      <Rangoli x={17} y={14} size={50} />
-      <Firework x={26} y={6} size={40} color="#f59e0b" tip="#fde68a" />
-      <Firework x={33} y={16} size={30} color="#db2777" delay={-1.4} />
-      <Rangoli x={42} y={20} size={44} />
-      <Firework x={51} y={4} size={46} color="#8b5cf6" tip="#fbbf24" delay={-0.7} />
-      <Firework x={60} y={14} size={32} color="#ea580c" delay={-2} />
+      <Rangoli x={0} y={14} size={50} />
+      <Firework x={21} y={6} size={40} color="#f59e0b" tip="#fde68a" />
+      <Firework x={37} y={16} size={30} color="#db2777" delay={-1.4} />
+      <Rangoli x={58} y={20} size={44} />
+      <Firework x={79} y={4} size={46} color="#8b5cf6" tip="#fbbf24" delay={-0.7} />
+      <Firework x={100} y={14} size={32} color="#ea580c" delay={-2} />
     </>
   ),
   dussehra: (
     <>
-      <BowAndArrow x={19} y={8} size={50} />
-      <FlyingArrow x={24} y={12} size={38} />
-      <Flame x={55} y={18} size={42} />
-      <Flame x={58.5} y={30} size={28} delay={-0.5} />
-      <Flame x={52.5} y={32} size={26} delay={-0.9} />
+      <BowAndArrow x={0} y={8} size={50} />
+      <FlyingArrow x={13} y={12} size={38} />
+      <Flame x={91} y={18} size={42} />
+      <Flame x={100} y={30} size={28} delay={-0.5} />
+      <Flame x={85} y={32} size={26} delay={-0.9} />
     </>
   ),
   "republic-day": (
     <>
       {TRICOLOUR}
-      <Flag x={19} y={12} size={44} />
-      <Chakra x={41} y={11} size={42} className="fs-navy" />
-      <Flag x={59} y={12} size={44} />
-      <Star x={28} y={16} size={10} color="#ff9933" />
-      <Star x={52} y={36} size={10} color="#138808" delay={-1} />
+      <Flag x={0} y={12} size={44} />
+      <Chakra x={55} y={11} size={42} className="fs-navy" />
+      <Flag x={100} y={12} size={44} />
+      <Star x={22} y={16} size={10} color="#ff9933" />
+      <Star x={82} y={36} size={10} color="#138808" delay={-1} />
     </>
   ),
   "independence-day": (
     <>
       {TRICOLOUR}
-      <Kite x={18} y={8} size={46} top="#ff9933" bottom="#138808" />
-      <Kite x={30} y={18} size={32} top="#ec4899" bottom="#8b5cf6" delay={-1.2} />
-      <Flag x={42} y={12} size={44} />
-      <Kite x={54} y={6} size={42} top="#138808" bottom="#ff9933" delay={-2.1} />
-      <Kite x={63} y={20} size={28} top="#0ea5e9" bottom="#f59e0b" delay={-0.6} />
+      <Kite x={0} y={8} size={46} top="#ff9933" bottom="#138808" />
+      <Kite x={27} y={18} size={32} top="#ec4899" bottom="#8b5cf6" delay={-1.2} />
+      <Flag x={53} y={12} size={44} />
+      <Kite x={80} y={6} size={42} top="#138808" bottom="#ff9933" delay={-2.1} />
+      <Kite x={100} y={20} size={28} top="#0ea5e9" bottom="#f59e0b" delay={-0.6} />
     </>
   ),
   holi: (
     <>
-      <Splash x={13} y={2} size={56} color="#ec4899" />
-      <Pichkari x={21} y={14} size={44} />
-      <Splash x={29} y={20} size={38} color="#06b6d4" delay={-1} />
-      <Splash x={36} y={2} size={44} color="#facc15" delay={-2} />
-      <Splash x={45} y={18} size={52} color="#8b5cf6" delay={-0.5} />
-      <Splash x={54} y={0} size={40} color="#22c55e" delay={-1.6} />
-      <Splash x={63} y={22} size={36} color="#f97316" delay={-2.4} />
+      <Splash x={0} y={2} size={56} color="#ec4899" />
+      <Pichkari x={16} y={14} size={44} />
+      <Splash x={32} y={20} size={38} color="#06b6d4" delay={-1} />
+      <Splash x={46} y={2} size={44} color="#facc15" delay={-2} />
+      <Splash x={64} y={18} size={52} color="#8b5cf6" delay={-0.5} />
+      <Splash x={82} y={0} size={40} color="#22c55e" delay={-1.6} />
+      <Splash x={100} y={22} size={36} color="#f97316" delay={-2.4} />
     </>
   ),
 };
